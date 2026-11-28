@@ -173,10 +173,10 @@
     {
       "id": "opencode-build-agent",
       "role": "agent",
-      "taskId": "DN-041/DN-042/Cooling",
+      "taskId": "DN-041/DN-042/source-provenance/cancellable-WUA",
       "status": "idle",
       "heartbeatUtc": "2026-11-27T00:00:00Z",
-      "notes": "Completed DN-041 threat-feed expansion (11 new feeds, CsvUrl parser), DN-042 WUA fail-closed verification, and Cooling fan-control tab. Build: 0 warnings/errors, 1386 tests pass. Committed as 7f67186 on main."
+      "notes": "Completed DN-041 threat-feed expansion (7f67186), DN-041 durable source provenance for persisted alerts (58caa7f), DN-042 cancellable WUA search (62f1cb8), and Cooling fan-control tab (7f67186). Build: 0 warnings/errors, 1387 Debug tests pass. All committed on main; agent idle."
     }
   ]
 }

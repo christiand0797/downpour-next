@@ -2,11 +2,13 @@
 
 ## 2026-11-27 build checkpoint (opencode-build-agent)
 
-Committed as `7f67186` on main:
-- DN-041: threat-feed expansion — 11 new allow-listed feeds (PhishTank CSV-URL host extraction, ET Botnet C2/DShield/CI Army/Tor exit with 30-day publication-age policies, TweetFeed community domains/IPs/URLs/SHA-256 with corroborated subsets), new CsvUrl feed format parser, expanded snapshot validation bounds (feeds <= 128). Tests for all new feeds and parser behavior.
-- DN-042: WindowsUpdateSearchBatch fail-closed behavior — incomplete/failed WUA searches clear offers and prevent install; existing tests cover empty-success vs no-search vs failed distinction, later-incomplete-scope discards earlier offers, unreadable collection invalidates batch. No code change needed; behavior verified.
-- Cooling fan-control tab — per-channel motherboard/GPU fan control via LibreHardwareMonitor + signed PawnIO driver, BIOS auto/manual/drag-and-drop curve modes, fail-safe speed when temperature source disappears, elevation required for fan writes, app.admin.manifest for Release builds, restores fans to BIOS on exit when configured. Wired into MainWindow navigation and capabilities.json.
-- Build: 0 warnings/errors, 0 errors, 1386 Debug tests pass.
+Committed as `62f1cb8` on main:
+- DN-041: threat-feed expansion (11 new feeds, CsvUrl parser) — committed as 7f67186.
+- DN-041 follow-up: durable source provenance for persisted central alerts — SecurityAlert contract gains SourceId/Name/PublishedAt/ExpiresAt/FreshnessState; alert store schema v3; SecurityFindingMapper and ThreatDatabaseService wire provenance through; UpdateSourceProvenanceAsync for re-evaluation. Committed as 58caa7f.
+- DN-042: WindowsUpdateSearchBatch fail-closed behavior — committed as 7f67186.
+- DN-042 follow-up: cancellable WUA search — WindowsUpdateSearchBatch.AddResult accepts CancellationToken; WindowsUpdateInstaller.Run/RunSta thread cancellation through search/download/install; Fixer timeout linked to CancellationTokenSource. Committed as 62f1cb8.
+- Cooling fan-control tab — per-channel motherboard/GPU fan control via LibreHardwareMonitor + signed PawnIO driver. Committed as 7f67186.
+- Build: 0 warnings/errors, 0 errors, 1387 Debug tests pass.
 - Working tree is clean after commit. v0.1.22 remains Latest; v0.1.23 release validation is pending.
 
 ## 2026-10-18 active continuation (codex-primary, DN-041 / DN-042)
