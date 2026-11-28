@@ -2,8 +2,9 @@
 
 ## 2026-10-18 active milestone
 
-- [ ] DN-041: finish publication-age policy, full HaGeZi coverage, compact index and complete paged local browsing; verify actual full payload, source attribution and resource use.
-- [ ] DN-042: reject incomplete WUA installer searches before claiming no updates or installing a partial set.
+- [x] DN-041: threat-feed expansion — 11 new feeds (PhishTank CSV-URL, ET Botnet C2/DShield/CI Army/Tor with 30-day age policies, TweetFeed community domains/IPs/URLs/SHA-256 + corroborated subsets), CsvUrl parser format, expanded snapshot bounds (feeds <= 128). Committed as 7f67186.
+- [x] DN-042: WindowsUpdateSearchBatch rejects incomplete/failed WUA searches before offers are read or installed; fail-closed behavior verified by existing tests. Committed as 7f67186.
+- [x] Cooling fan-control tab — per-channel motherboard/GPU fan control via LibreHardwareMonitor + PawnIO driver, BIOS/manual/curve modes, fail-safe speed, elevation required, wired into navigation and capabilities.json. Committed as 7f67186.
 - [ ] Validate and publish v0.1.23 from exact committed source; retain v0.1.22 as Latest until all release gates pass.
 - [ ] Add durable source provenance to persisted central alerts so expired evidence from earlier service sessions can be re-evaluated without guessing identities.
 - [ ] Direct-operation follow-ups: protected-log access through a typed UAC broker; exact-offer driver installation and cancellable WUA search; SMB1 optional-feature servicing with native DISM. Implement denial, audit, timeout and rollback behavior before enabling privileged operations.

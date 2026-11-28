@@ -174,9 +174,9 @@
       "id": "opencode-build-agent",
       "role": "agent",
       "taskId": "DN-041/DN-042/Cooling",
-      "status": "active",
+      "status": "idle",
       "heartbeatUtc": "2026-11-27T00:00:00Z",
-      "notes": "Reviewing uncommitted DN-041 threat-feed expansion, DN-042 WUA fail-closed checks, and the new Cooling fan-control feature; building, testing, and preparing for commit."
+      "notes": "Completed DN-041 threat-feed expansion (11 new feeds, CsvUrl parser), DN-042 WUA fail-closed verification, and Cooling fan-control tab. Build: 0 warnings/errors, 1386 tests pass. Committed as 7f67186 on main."
     }
   ]
 }

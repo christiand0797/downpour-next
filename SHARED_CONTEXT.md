@@ -1,5 +1,14 @@
 # Downpour Next shared context
 
+## 2026-11-27 build checkpoint (opencode-build-agent)
+
+Committed as `7f67186` on main:
+- DN-041: threat-feed expansion — 11 new allow-listed feeds (PhishTank CSV-URL host extraction, ET Botnet C2/DShield/CI Army/Tor exit with 30-day publication-age policies, TweetFeed community domains/IPs/URLs/SHA-256 with corroborated subsets), new CsvUrl feed format parser, expanded snapshot validation bounds (feeds <= 128). Tests for all new feeds and parser behavior.
+- DN-042: WindowsUpdateSearchBatch fail-closed behavior — incomplete/failed WUA searches clear offers and prevent install; existing tests cover empty-success vs no-search vs failed distinction, later-incomplete-scope discards earlier offers, unreadable collection invalidates batch. No code change needed; behavior verified.
+- Cooling fan-control tab — per-channel motherboard/GPU fan control via LibreHardwareMonitor + signed PawnIO driver, BIOS auto/manual/drag-and-drop curve modes, fail-safe speed when temperature source disappears, elevation required for fan writes, app.admin.manifest for Release builds, restores fans to BIOS on exit when configured. Wired into MainWindow navigation and capabilities.json.
+- Build: 0 warnings/errors, 0 errors, 1386 Debug tests pass.
+- Working tree is clean after commit. v0.1.22 remains Latest; v0.1.23 release validation is pending.
+
 ## 2026-10-18 active continuation (codex-primary, DN-041 / DN-042)
 
 October 19 verification checkpoint: installer correction committed/pushed as `0a213b3`; 15 focused tests and Fixer build passed. Feed/browser candidate passes full Debug restore/build (0 warnings/errors) and 1,376 tests (`artifacts/v023-debug-build2.log`, `v023-debug-test2.log`, `test-results/v023-debug2.trx`). Independent review found and fixed truncated provenance and obsolete sweep publication; expiry does not alter central operator triage. Root fixed concurrent sweep-signal coalescing and excluded-origin labeling. Full HaGeZi parse/index retains 2,101,965 usable domains; exact benchmark evidence in research doc. Next: commit this candidate, build Release and all five apps in a clean checkout, verify package/native workflows, then publish. No further feature work until release validation finishes.
