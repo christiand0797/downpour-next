@@ -5,6 +5,7 @@ using Downpour_Desktop.Pages;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Windows.UI;
@@ -20,6 +21,7 @@ public sealed partial class MainWindow : Window
     private readonly List<List<Line>> _auroraBands = [];
     private readonly List<Line> _lightningBolts = [];
     private readonly Random _random = new();
+    private MangaImpactLayer? _impactLayer;
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _rainTimer;
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _starTimer;
     private bool _closed;
@@ -46,6 +48,10 @@ public sealed partial class MainWindow : Window
     {
         _capabilities = CapabilityRegistry.Load(System.IO.Path.Combine(AppContext.BaseDirectory, "capabilities.json"));
         InitializeComponent();
+        _impactLayer = new MangaImpactLayer();
+        Grid.SetRowSpan(_impactLayer, 2);
+        ShellRoot.Children.Add(_impactLayer);
+        ShellRoot.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(ShellRoot_PointerPressed), true);
         Closed += Window_Closed;
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
@@ -108,6 +114,26 @@ public sealed partial class MainWindow : Window
         Activated -= Window_Activated;
         AppWindow.Changed -= AppWindow_Changed;
         NavFrame.Navigated -= NavFrame_Navigated;
+        ShellRoot.RemoveHandler(UIElement.PointerPressedEvent, new PointerEventHandler(ShellRoot_PointerPressed));
+    }
+
+    /// <summary>Fires the manga impact layer for the button or switch that was pressed.</summary>
+    private void ShellRoot_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        if (_closed || _impactLayer is null || AppPreferences.ReduceMotion) return;
+        if (e.OriginalSource is not DependencyObject source) return;
+        FrameworkElement? anchor = FindAncestor<Button>(source);
+        anchor ??= FindAncestor<ToggleSwitch>(source);
+        if (anchor is not null) _impactLayer.PlayAt(anchor);
+    }
+
+    private static T? FindAncestor<T>(DependencyObject start) where T : DependencyObject
+    {
+        for (var current = start; current is not null; current = current is UIElement element ? VisualTreeHelper.GetParent(element) : null)
+        {
+            if (current is T match) return match;
+        }
+        return null;
     }
 
     private void ShellRoot_SizeChanged(object sender, SizeChangedEventArgs e)

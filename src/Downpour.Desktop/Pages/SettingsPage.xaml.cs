@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Navigation;
 
 namespace Downpour_Desktop.Pages;
@@ -11,6 +12,7 @@ public sealed partial class SettingsPage : Page
     public System.Collections.ObjectModel.ObservableCollection<string> IntelResults { get; } = [];
     public System.Collections.ObjectModel.ObservableCollection<string> IntelLog { get; } = [];
     private bool _loading;
+    private bool _syncingStormIntensity;
 
     public SettingsPage()
     {
@@ -22,6 +24,9 @@ public sealed partial class SettingsPage : Page
         RainEffectsToggle.Toggled += RainEffects_Toggled;
         ReduceMotionToggle.Toggled += ReduceMotion_Toggled;
         AutoStormToggle.Toggled += AutoStorm_Toggled;
+        StormIntensitySlider.ValueChanged += StormIntensity_ValueChanged;
+        Loaded += SettingsPage_Loaded;
+        Unloaded += SettingsPage_Unloaded;
         NotificationsToggle.Toggled += (_, _) => Save(() => AppPreferences.NotificationsEnabled = NotificationsToggle.IsOn);
         MinimizeToTrayToggle.Toggled += (_, _) => Save(() => AppPreferences.MinimizeToTray = MinimizeToTrayToggle.IsOn);
         SoundAlarmToggle.Toggled += (_, _) => Save(() => AppPreferences.SoundAlarmEnabled = SoundAlarmToggle.IsOn);
@@ -182,6 +187,8 @@ public sealed partial class SettingsPage : Page
             RainEffectsToggle.IsOn = AppPreferences.RainEffectsEnabled;
             ReduceMotionToggle.IsOn = AppPreferences.ReduceMotion;
             AutoStormToggle.IsOn = AppPreferences.AutoStormCycle;
+            StormIntensitySlider.Value = StormModeController.CurrentMode;
+            StormIntensityLabel.Text = StormModeController.Modes[StormModeController.CurrentMode];
             NotificationsToggle.IsOn = AppPreferences.NotificationsEnabled;
             MinimizeToTrayToggle.IsOn = AppPreferences.MinimizeToTray;
             SoundAlarmToggle.IsOn = AppPreferences.SoundAlarmEnabled;
@@ -219,6 +226,44 @@ public sealed partial class SettingsPage : Page
             StormModeController.SetAutomaticCycling(AppPreferences.AutoStormCycle);
         }
         ShowSaveState();
+    }
+
+    private void SettingsPage_Loaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e) => StormModeController.ModeChanged += StormMode_ModeChanged;
+
+    private void SettingsPage_Unloaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e) => StormModeController.ModeChanged -= StormMode_ModeChanged;
+
+    private void StormMode_ModeChanged(int mode)
+    {
+        if (!DispatcherQueue.HasThreadAccess)
+        {
+            DispatcherQueue.TryEnqueue(() => SyncStormIntensity(mode));
+            return;
+        }
+        SyncStormIntensity(mode);
+    }
+
+    private void SyncStormIntensity(int mode)
+    {
+        mode = Math.Clamp(mode, 0, StormModeController.Modes.Length - 1);
+        _syncingStormIntensity = true;
+        try
+        {
+            StormIntensitySlider.Value = mode;
+            StormIntensityLabel.Text = StormModeController.Modes[mode];
+        }
+        finally
+        {
+            _syncingStormIntensity = false;
+        }
+    }
+
+    private void StormIntensity_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (_loading || _syncingStormIntensity) return;
+        var mode = Math.Clamp((int)Math.Round(e.NewValue), 0, StormModeController.Modes.Length - 1);
+        StormIntensityLabel.Text = StormModeController.Modes[mode];
+        StormModeController.SetAutomaticCycling(false);
+        StormModeController.SetMode(mode);
     }
 
     private void ShowSaveState() => SaveState.Text = AppPreferences.PersistenceAvailable
