@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="Downpour_Desktop.Pages.CoolingPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="using:Downpour_Desktop.Cooling"
+    xmlns:controls="using:Downpour_Desktop.Cooling"
+    mc:Ignorable="d">
+
+    <ScrollViewer Padding="24,10,24,28">
+        <StackPanel Spacing="14">
+
+            <!-- Header -->
+            <StackPanel Spacing="3">
+                <TextBlock Text="DOWNPOUR  /  MONITORING  /  COOLING" Style="{StaticResource HudEyebrowStyle}" />
+                <TextBlock Text="FAN CONTROL" Style="{StaticResource HudPageTitleStyle}" />
+                <TextBlock x:Name="StatusLineText" Text="Starting hardware layer…" Style="{StaticResource HudCaptionStyle}" />
+            </StackPanel>
+
+            <!-- Status chips -->
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Border Style="{StaticResource HudChipStyle}">
+                    <TextBlock x:Name="DriverChipText" Text="DRIVER" Style="{StaticResource HudCaptionStyle}" Foreground="{StaticResource HudCyanBrush}" />
+                </Border>
+                <Border Style="{StaticResource HudChipStyle}">
+                    <TextBlock x:Name="ElevationChipText" Text="ELEVATION" Style="{StaticResource HudCaptionStyle}" Foreground="{StaticResource HudCyanBrush}" />
+                </Border>
+                <Border Style="{StaticResource HudChipStyle}">
+                    <TextBlock x:Name="ChannelChipText" Text="CHANNELS" Style="{StaticResource HudCaptionStyle}" Foreground="{StaticResource HudCyanBrush}" />
+                </Border>
+            </StackPanel>
+
+            <!-- Warning / setup card -->
+            <Border x:Name="AlertCard" Style="{StaticResource HudAlertCardStyle}" Visibility="Collapsed">
+                <StackPanel Spacing="10">
+                    <TextBlock x:Name="AlertTitle" Text="NOTICE" Style="{StaticResource HudSectionTitleStyle}" />
+                    <TextBlock x:Name="AlertText" Text="" Style="{StaticResource HudCaptionStyle}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button x:Name="AlertPrimaryButton" Content="OPEN" Click="AlertPrimary_Click" Style="{StaticResource AccentButtonStyle}" />
+                        <Button x:Name="AlertSecondaryButton" Content="RESTART AS ADMIN" Click="AlertSecondary_Click" Visibility="Collapsed" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Master / detail -->
+            <Grid ColumnSpacing="14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="380" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Channel list -->
+                <Border Grid.Column="0" Style="{StaticResource HudCardStyle}">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="CHANNELS" Style="{StaticResource HudSectionTitleStyle}" />
+                        <ListView x:Name="ChannelList"
+                                  SelectionMode="Single"
+                                  SelectionChanged="ChannelList_SelectionChanged"
+                                  ScrollViewer.VerticalScrollMode="Disabled"
+                                  ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                            <ListView.ItemTemplate>
+                                <DataTemplate x:DataType="models:FanChannelState">
+                                    <StackPanel Spacing="6" Padding="0,6">
+                                        <Grid ColumnSpacing="8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{x:Bind Name}" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{StaticResource HudTextBrush}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="1" Text="{x:Bind ModeBadge, Mode=OneWay}" FontSize="10"
+                                                       CharacterSpacing="120" Foreground="{StaticResource HudMagentaBrush}" />
+                                        </Grid>
+                                        <TextBlock Text="{x:Bind Group}" Style="{StaticResource HudCaptionStyle}" />
+                                        <Grid ColumnSpacing="8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <ProgressBar Value="{x:Bind AppliedValue, Mode=OneWay}" Minimum="0" Maximum="100"
+                                                         Style="{StaticResource HudMeterStyle}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{x:Bind RpmText, Mode=OneWay}" FontSize="11"
+                                                       Foreground="{StaticResource HudTextDimBrush}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                    </StackPanel>
+                </Border>
+
+                <!-- Selected channel -->
+                <Border Grid.Column="1" Style="{StaticResource HudCardStyle}">
+                    <Grid>
+                        <TextBlock x:Name="EmptyDetail" Text="No fan channels detected yet."
+                                   Style="{StaticResource HudCaptionStyle}" VerticalAlignment="Center" />
+
+                        <StackPanel x:Name="DetailPanel" Spacing="14" Visibility="Collapsed">
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2">
+                                    <TextBlock x:Name="ChannelName" Text="FAN" FontSize="20" FontWeight="SemiBold"
+                                               Foreground="{StaticResource HudTextBrush}" />
+                                    <TextBlock x:Name="ChannelHardware" Text="" Style="{StaticResource HudCaptionStyle}" />
+                                </StackPanel>
+                                <Border Grid.Column="1" Style="{StaticResource HudChipStyle}" VerticalAlignment="Top">
+                                    <TextBlock x:Name="StatusChipText" Text="BIOS" Style="{StaticResource HudCaptionStyle}"
+                                               Foreground="{StaticResource HudGreenBrush}" />
+                                </Border>
+                            </Grid>
+
+                            <!-- Mode selector -->
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <ToggleButton x:Name="BiosToggle" Content="BIOS AUTO" Click="Mode_Click" />
+                                <ToggleButton x:Name="ManualToggle" Content="MANUAL" Click="Mode_Click" />
+                                <ToggleButton x:Name="CurveToggle" Content="CURVE" Click="Mode_Click" />
+                            </StackPanel>
+
+                            <!-- Live metrics -->
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Background="#2200E5FF" CornerRadius="2" Padding="12,8">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="SPEED" Style="{StaticResource HudEyebrowStyle}" />
+                                        <TextBlock x:Name="AppliedMetric" Text="--%" Style="{StaticResource HudMetricStyle}" FontSize="24" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="1" Background="#2200E5FF" CornerRadius="2" Padding="12,8">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="TACHOMETER" Style="{StaticResource HudEyebrowStyle}" />
+                                        <TextBlock x:Name="RpmMetric" Text="-- RPM" Style="{StaticResource HudMetricStyle}" FontSize="24" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="2" Background="#22FF2BD6" CornerRadius="2" Padding="12,8">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="SOURCE TEMP" Style="{StaticResource HudEyebrowStyle}" Foreground="{StaticResource HudMagentaBrush}" />
+                                        <TextBlock x:Name="TempMetric" Text="-- °C" Style="{StaticResource HudMetricStyle}" FontSize="24" Foreground="{StaticResource HudMagentaBrush}" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <Border Height="1" Background="{StaticResource HudStrokeMutedBrush}" />
+
+                            <!-- Automatic -->
+                            <StackPanel x:Name="AutoHint" Spacing="6">
+                                <TextBlock Text="FIRMWARE CONTROL" Style="{StaticResource HudEyebrowStyle}" />
+                                <TextBlock Text="This channel follows the motherboard/GPU's own fan curve. Pick MANUAL for a fixed speed or CURVE to drive it from a temperature sensor."
+                                           Style="{StaticResource HudCaptionStyle}" />
+                            </StackPanel>
+
+                            <!-- Manual -->
+                            <StackPanel x:Name="ManualSection" Spacing="8" Visibility="Collapsed">
+                                <TextBlock Text="MANUAL SPEED" Style="{StaticResource HudEyebrowStyle}" />
+                                <TextBlock x:Name="ManualValueText" Text="50%" Style="{StaticResource HudMetricStyle}" />
+                                <Slider x:Name="ManualSlider" Minimum="0" Maximum="100" StepFrequency="1"
+                                        ValueChanged="ManualSlider_ValueChanged" />
+                                <TextBlock Text="Drag the slider to set a fixed duty cycle. Some boards stop the fan entirely at 0%."
+                                           Style="{StaticResource HudCaptionStyle}" />
+                            </StackPanel>
+
+                            <!-- Curve -->
+                            <StackPanel x:Name="CurveSection" Spacing="10" Visibility="Collapsed">
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="260" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="FAN CURVE" Style="{StaticResource HudEyebrowStyle}" />
+                                        <TextBlock Text="Drag a point to shape the curve. Click empty space to add a point, right-click a point to remove it."
+                                                   Style="{StaticResource HudCaptionStyle}" />
+                                    </StackPanel>
+                                    <ComboBox x:Name="TempCombo" Grid.Column="1" Header="Temperature source"
+                                              HorizontalAlignment="Stretch" SelectionChanged="TempCombo_SelectionChanged" />
+                                </Grid>
+
+                                <controls:CurveEditor x:Name="Editor" Height="250" />
+
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Content="RESET CURVE" Click="ResetCurve_Click" />
+                                    <TextBlock x:Name="CurveSummaryText" Text="" Style="{StaticResource HudCaptionStyle}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- Footer -->
+            <Border Style="{StaticResource HudCardStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="6" VerticalAlignment="Center">
+                        <TextBlock Text="SAFETY" Style="{StaticResource HudEyebrowStyle}" />
+                        <ToggleSwitch x:Name="RestoreOnExitToggle" Header="Return all fans to BIOS control when the app closes"
+                                      Toggled="RestoreOnExit_Toggled" />
+                        <TextBlock Text="If a curve's temperature source stops reporting, its fan is driven to the safety speed instead of coasting."
+                                   Style="{StaticResource HudCaptionStyle}" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="RESTORE ALL TO BIOS" Click="RestoreAll_Click" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</Page>

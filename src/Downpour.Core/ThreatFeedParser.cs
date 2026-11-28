@@ -43,6 +43,7 @@ public static partial class ThreatFeedParser
             ThreatFeedFormat.Lines => ParseLines(feed, Text(payload), hostsFile: false),
             ThreatFeedFormat.HostsFile => ParseLines(feed, Text(payload), hostsFile: true),
             ThreatFeedFormat.UrlLines => ParseUrls(feed, Text(payload)),
+            ThreatFeedFormat.CsvUrl => ParseCsvUrl(feed, Text(payload)),
             ThreatFeedFormat.FeodoCsv => ParseFeodo(feed, Text(payload)),
             ThreatFeedFormat.SpamhausJsonLines => ParseSpamhaus(feed, Text(payload)),
             ThreatFeedFormat.ThreatFoxJson => ParseThreatFox(feed, payload),
@@ -201,6 +202,30 @@ public static partial class ThreatFeedParser
         foreach (var line in DataLines(text, feed.IndicatorLimit))
         {
             if (UrlHost(line) is not { } host ||
+                !TryClassify(host, out var indicator, feed.DefaultLabel) || indicator.Type is not (IndicatorType.Domain or IndicatorType.Ip))
+            {
+                rejected++;
+                continue;
+            }
+            // The malicious part of a URL on a shared platform is its path, not the platform; never index the platform itself.
+            if (indicator.Type == IndicatorType.Domain && SharedPlatforms.IsSharedPlatform(indicator.Value)) continue;
+            if (seen.Add(indicator.Value)) Add(indicators, indicator, feed.IndicatorLimit);
+        }
+        return new(indicators, rejected, []);
+    }
+
+    /// <summary>CSV feeds where the URL column's host is the indicator (e.g. PhishTank online-valid.csv).</summary>
+    private static ParsedThreatFeed ParseCsvUrl(ThreatFeedDefinition feed, string text)
+    {
+        var indicators = new List<ThreatIndicator>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var rejected = 0;
+        foreach (var line in DataLines(text, feed.IndicatorLimit))
+        {
+            var fields = line.Split(feed.Separator).Select(f => f.Trim().Trim('"').Trim()).ToArray();
+            var url = feed.Column < fields.Length ? fields[feed.Column] : "";
+            if (url.Length is 0) { rejected++; continue; }
+            if (UrlHost(url) is not { } host ||
                 !TryClassify(host, out var indicator, feed.DefaultLabel) || indicator.Type is not (IndicatorType.Domain or IndicatorType.Ip))
             {
                 rejected++;

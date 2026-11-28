@@ -27,6 +27,17 @@ Every 5 minutes the service matches established TCP connections with owning proc
 | Pegasus, Predator | Amnesty Security Lab | CC BY 4.0 | mercenary spyware servers (weighted like stalkerware) |
 | HaGeZi TIF mini, CERT Polska, ShadowWhisperer, Block List Project (ransomware, scam, crypto), Scam Blocklist, Spam404, NoCoin | respective projects | GPL-3.0 / MIT / Unlicense / CC | malware, ransomware, scam, phishing and cryptojacking domains |
 | ET block, FireHOL level 2/3/webclient/abusers, DShield, BruteForceBlocker, IPsum 5+ | respective projects | per source | attacker and abuse reputation |
+| ET Botnet C2 | Emerging Threats Open | free | Botnet command server IPs (T1071), 30-day publication-age policy |
+| ET DShield blocklist | Emerging Threats Open | free | DShield attacking IPs (T1071), 30-day publication-age policy |
+| ET CI Army blocklist | Emerging Threats Open | free | CI Army bad IPs (T1071), 30-day publication-age policy |
+| ET Tor exit nodes | Emerging Threats Open | free | Tor exit relay IPs (T1090.003), 30-day publication-age policy |
+| PhishTank | OpenDNS / Cisco | free (non-commercial) | Verified phishing hosts from `online-valid.csv` (T1566), CSV URL column parsed for host |
+| TweetFeed domains | TweetFeed.live | CC0 | Community-reported malicious domains (T1071), rolling 30-day window |
+| TweetFeed domains corroborated | TweetFeed.live | CC0 | Corroborated malicious domains, cross-listed with URLhaus/ThreatFox/MalwareBazaar (T1071) |
+| TweetFeed IPs | TweetFeed.live | CC0 | Community-reported malicious IPs (T1071), rolling 30-day window |
+| TweetFeed IPs corroborated | TweetFeed.live | CC0 | Corroborated malicious IPs, cross-listed with URLhaus/ThreatFox/MalwareBazaar (T1071) |
+| TweetFeed URLs | TweetFeed.live | CC0 | Community-reported malicious URLs, hosts extracted (T1189) |
+| TweetFeed SHA-256 hashes | TweetFeed.live | CC0 | Community-reported malicious file hashes (T1204) |
 | LOLRMM | lolrmm.io | Apache-2.0 | 358 remote-access tools: program names as context (T1219), service domains as low indicators |
 
 Separated-value feeds use the `Delimited` format (separator, value column, optional label column). LOLRMM program names that are

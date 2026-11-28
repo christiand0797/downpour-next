@@ -1,6 +1,7 @@
 using System.Globalization;
 using Downpour.Contracts;
 using Downpour.Core;
+using Downpour_Desktop.Cooling;
 using Downpour_Desktop.Pages;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -108,6 +109,10 @@ public sealed partial class MainWindow : Window
         Activated -= Window_Activated;
         AppWindow.Changed -= AppWindow_Changed;
         NavFrame.Navigated -= NavFrame_Navigated;
+
+        // The fan loop outlives the Cooling tab, so it is released here: it hands the fans back to
+        // the firmware first when that preference is on.
+        CoolingHost.Shutdown();
     }
 
     private void ShellRoot_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -495,6 +500,8 @@ public sealed partial class MainWindow : Window
             NavFrame.Navigate(typeof(NetworkPage));
         else if (capability.RouteId.Equals("performance", StringComparison.OrdinalIgnoreCase))
             NavFrame.Navigate(typeof(PerformancePage));
+        else if (capability.RouteId.Equals("cooling", StringComparison.OrdinalIgnoreCase))
+            NavFrame.Navigate(typeof(CoolingPage));
         else if (capability.RouteId.Equals("security-events", StringComparison.OrdinalIgnoreCase))
             NavFrame.Navigate(typeof(SecurityEventsPage));
         else if (capability.RouteId.Equals("alerts", StringComparison.OrdinalIgnoreCase))
@@ -641,6 +648,7 @@ public sealed partial class MainWindow : Window
         if (routeId is null && args.Content is RemediationPage) routeId = "remediation";
         if (routeId is null && args.Content is AntiStalkerPage) routeId = "anti-stalker";
         if (routeId is null && args.Content is AudioPage) routeId = "audio";
+        if (routeId is null && args.Content is CoolingPage) routeId = "cooling";
         if (routeId is null && args.Content is DevicesPage) routeId = "devices";
         if (routeId is null && args.Content is CvePage) routeId = "cve";
         if (routeId is null && args.Content is ThreatDatabasesPage) routeId = "threat-databases";

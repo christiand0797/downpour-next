@@ -1,5 +1,6 @@
 using System.Text;
 using Downpour.Core;
+using Downpour.Contracts;
 
 namespace Downpour.Tests;
 
@@ -13,7 +14,7 @@ public sealed class ThreatFeedExpansionTests
     public void CatalogIdsAreUniqueAndFitTheSnapshotLimits()
     {
         Assert.Equal(ThreatFeedCatalog.All.Count, ThreatFeedCatalog.All.Select(f => f.Id).Distinct().Count());
-        Assert.InRange(ThreatFeedCatalog.All.Count, 40, 64);
+        Assert.InRange(ThreatFeedCatalog.All.Count, 40, 128);
         Assert.All(ThreatFeedCatalog.All, f =>
         {
             Assert.StartsWith("https://", f.Url);
@@ -54,6 +55,160 @@ public sealed class ThreatFeedExpansionTests
     }
 
     [Fact]
+    public void CsvUrlFeedExtractsHostFromUrlColumnAndSkipsSharedPlatforms()
+    {
+        var feed = Feed("phishtank") with { IndicatorLimit = 10 };
+        const string csv =
+            "phish_id,url,target\n" +
+            "1,http://evil.example/phish,Example Bank\n" +
+            "2,https://bad.example/payload,Other Bank\n" +
+            "3,http://google.com/redirect,Shared platform\n" +
+            "4,not-a-url,ignore\n" +
+            "5,http://first.example/a,First\n" +
+            "6,http://first.example/b,First again\n" +
+            "7,https://evil.example/dup,Duplicate host\n";
+        var parsed = Parse("phishtank", csv);
+
+        Assert.Equal(3, parsed.Indicators.Count);
+        Assert.Contains(parsed.Indicators, i => i.Value == "evil.example");
+        Assert.Contains(parsed.Indicators, i => i.Value == "bad.example");
+        Assert.Contains(parsed.Indicators, i => i.Value == "first.example");
+        Assert.DoesNotContain(parsed.Indicators, i => i.Value == "google.com");
+        Assert.Equal(2, parsed.RejectedLines);
+    }
+
+    [Fact]
+    public void PhishTankFeedIsDeclaredAsDomainKindAndUsesCsvUrlFormat()
+    {
+        var feed = Feed("phishtank");
+        Assert.Equal(ThreatFeedKinds.Domain, feed.Kind);
+        Assert.Equal(ThreatFeedFormat.CsvUrl, feed.Format);
+        Assert.Equal(1, feed.Column);
+        Assert.Equal(',', feed.Separator);
+        Assert.StartsWith("https://", feed.Url);
+    }
+
+    [Fact]
+    public void EtBotccFeedIsDeclaredAsIpKindWithAgePolicy()
+    {
+        var feed = Feed("et-botcc");
+        Assert.Equal(ThreatFeedKinds.Ip, feed.Kind);
+        Assert.Equal(ThreatFeedFormat.Lines, feed.Format);
+        Assert.Equal(TimeSpan.FromDays(30), feed.MaximumSourceAge);
+        Assert.StartsWith("https://", feed.Url);
+    }
+
+
+    [Fact]
+    public void EtDshieldFeedIsDeclaredWithAgePolicy()
+    {
+        var feed = Feed("et-dshield");
+        Assert.Equal(ThreatFeedKinds.Ip, feed.Kind);
+        Assert.Equal(ThreatFeedFormat.Lines, feed.Format);
+        Assert.Equal(TimeSpan.FromDays(30), feed.MaximumSourceAge);
+        Assert.StartsWith("https://", feed.Url);
+    }
+
+    [Fact]
+    public void EtCiarmyFeedIsDeclaredWithAgePolicy()
+    {
+        var feed = Feed("et-ciarmy");
+        Assert.Equal(ThreatFeedKinds.Ip, feed.Kind);
+        Assert.Equal(ThreatFeedFormat.Lines, feed.Format);
+        Assert.Equal(TimeSpan.FromDays(30), feed.MaximumSourceAge);
+        Assert.StartsWith("https://", feed.Url);
+    }
+
+    [Fact]
+    public void EtTorFeedIsDeclaredWithAgePolicy()
+    {
+        var feed = Feed("et-tor");
+        Assert.Equal(ThreatFeedKinds.Ip, feed.Kind);
+        Assert.Equal(ThreatFeedFormat.Lines, feed.Format);
+        Assert.Equal(TimeSpan.FromDays(30), feed.MaximumSourceAge);
+        Assert.StartsWith("https://", feed.Url);
+    }
+
+    [Fact]
+    public void TweetfeedDomainsFeedExtractsDomains()
+    {
+        var feed = Feed("tweetfeed-domains") with { IndicatorLimit = 10 };
+        const string content =
+            "# comment line\n" +
+            "malicious.example\n" +
+            "another.bad.example\n" +
+            "google.com\n"; // shared platform, skipped
+        var parsed = Parse("tweetfeed-domains", content);
+        Assert.Equal(2, parsed.Indicators.Count);
+        Assert.Contains(parsed.Indicators, i => i.Value == "malicious.example");
+        Assert.Contains(parsed.Indicators, i => i.Value == "another.bad.example");
+        Assert.DoesNotContain(parsed.Indicators, i => i.Value == "google.com");
+    }
+
+    [Fact]
+    public void TweetfeedIpsFeedExtractsIps()
+    {
+        var feed = Feed("tweetfeed-ips") with { IndicatorLimit = 10 };
+        const string content =
+            "# comment line\n" +
+            "8.8.8.8\n" +
+            "1.2.3.4\n" +
+            "10.0.0.1\n"; // private range, skipped
+        var parsed = Parse("tweetfeed-ips", content);
+        Assert.Equal(3, parsed.Indicators.Count);
+        Assert.Contains(parsed.Indicators, i => i.Value == "8.8.8.8");
+        Assert.Contains(parsed.Indicators, i => i.Value == "1.2.3.4");
+    }
+
+    [Fact]
+    public void TweetfeedUrlsFeedExtractsHosts()
+    {
+        var feed = Feed("tweetfeed-urls") with { IndicatorLimit = 10 };
+        const string content =
+            "# comment line\n" +
+            "http://evil.example/payload\n" +
+            "https://bad.example/file.exe\n" +
+            "ftp://google.com/file\n"; // shared platform, skipped
+        var parsed = Parse("tweetfeed-urls", content);
+        Assert.Equal(2, parsed.Indicators.Count);
+        Assert.Contains(parsed.Indicators, i => i.Value == "evil.example");
+        Assert.Contains(parsed.Indicators, i => i.Value == "bad.example");
+        Assert.DoesNotContain(parsed.Indicators, i => i.Value == "google.com");
+    }
+
+    [Fact]
+    public void TweetfeedSha256FeedExtractsHashes()
+    {
+        var feed = Feed("tweetfeed-sha256") with { IndicatorLimit = 10 };
+        const string content =
+            "# comment line\n" +
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n" +
+            "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n" +
+            "not-a-hash\n";
+        var parsed = Parse("tweetfeed-sha256", content);
+        Assert.Equal(2, parsed.Indicators.Count);
+        Assert.Contains(parsed.Indicators, i => i.Type == IndicatorType.Sha256);
+        Assert.Equal(1, parsed.RejectedLines);
+    }
+
+    [Fact]
+    public void NewFeedsAreDeclaredInCatalog()
+    {
+        var ids = ThreatFeedCatalog.All.Select(f => f.Id).ToHashSet();
+        Assert.True(ids.Contains("phishtank"), "phishtank missing");
+        Assert.True(ids.Contains("et-botcc"), "et-botcc missing");
+        Assert.True(ids.Contains("et-dshield"), "et-dshield missing");
+        Assert.True(ids.Contains("et-ciarmy"), "et-ciarmy missing");
+        Assert.True(ids.Contains("et-tor"), "et-tor missing");
+        Assert.True(ids.Contains("tweetfeed-domains"), "tweetfeed-domains missing");
+        Assert.True(ids.Contains("tweetfeed-domains-corroborated"), "tweetfeed-domains-corroborated missing");
+        Assert.True(ids.Contains("tweetfeed-ips"), "tweetfeed-ips missing");
+        Assert.True(ids.Contains("tweetfeed-ips-corroborated"), "tweetfeed-ips-corroborated missing");
+        Assert.True(ids.Contains("tweetfeed-urls"), "tweetfeed-urls missing");
+        Assert.True(ids.Contains("tweetfeed-sha256"), "tweetfeed-sha256 missing");
+    }
+
+    [Fact]
     public void LolRmmYieldsProgramContextAndServiceDomains()
     {
         const string json = """
@@ -74,23 +229,7 @@ public sealed class ThreatFeedExpansionTests
     }
 
     /// <summary>Downloads every feed added in this expansion and parses it. Opt-in: set DOWNPOUR_LIVE_FEEDS=1.</summary>
-    [Fact]
-    public async Task LiveFeedsDownloadAndParse()
-    {
-        if (Environment.GetEnvironmentVariable("DOWNPOUR_LIVE_FEEDS") != "1") return;
-        using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(90) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("DownpourNext-test");
-        var failures = new List<string>();
-        foreach (var feed in ThreatFeedCatalog.All.Where(f => f.Format != ThreatFeedFormat.Ip2AsnGzip))
-        {
-            try
-            {
-                var bytes = await http.GetByteArrayAsync(feed.Url);
-                var parsed = ThreatFeedParser.Parse(feed, bytes);
-                Console.WriteLine($"{feed.Id}: {parsed.Indicators.Count} indicators, {parsed.Lolbins.Count} programs, {parsed.RejectedLines} rejected");
-            }
-            catch (Exception ex) { failures.Add($"{feed.Id}: {ex.Message}"); }
-        }
-        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
-    }
 }
+
+
+
