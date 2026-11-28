@@ -20,10 +20,14 @@ public sealed class DeviceClient(string pipeName = DeviceClient.PipeName)
     {
         try
         {
+            await using var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
+            using (var connect = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+            {
+                connect.CancelAfter(TimeSpan.FromSeconds(5));
+                await pipe.ConnectAsync(connect.Token);
+            }
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(TimeSpan.FromSeconds(45)); // the first device inventory can take a while on large PCs
-            await using var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
-            await pipe.ConnectAsync(timeout.Token);
             var body = BoundedJson.Serialize(new DeviceRequest(1, operation));
             var length = new byte[4];
             BinaryPrimitives.WriteInt32LittleEndian(length, body.Length);

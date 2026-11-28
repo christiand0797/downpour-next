@@ -4,6 +4,8 @@
 
 - [x] Task-action previews now report the resulting enabled state instead of the inverse (DN-102): `preview-enable-task` said the task would be disabled and `preview-disable-task` said enabled. The consent dialog prints **After this change: enabled / disabled / removed** from that field, so an inversion is visible to the person confirming. The row action button now has a screen-reader name (`Manage <task>`) instead of an unnamed glyph. 21 scheduled-task tests pass; Debug build 0 warnings/errors.
 - [x] The shell impact layer is capped at four concurrent bursts and refuses a press whose anchor is outside the visual tree (ArgumentException, InvalidOperationException, COMException) instead of letting a decorative effect throw out of a pointer handler.
+- [x] Service-backed pages no longer wait out a 45-second read budget to discover the service is absent: the persistence and device clients connect within 5 seconds, then keep the 45-second budget for a slow first capture. Runtime check on the Scheduled tasks route showed the truthful offline state within ~20 seconds; before the change it was still "Reading Task Scheduler" at 45 seconds.
+- [x] Scheduled task rows expose a readable name to UI Automation (task, state, folder), and the per-row action button names its task. The row-name announcement could not be observed because this debug build has no bundled service and therefore no rows; the offline state it did show was used to verify the timeout change instead.
 - [ ] Visual check of the new "After this change" line and the row button's accessible name in a real dialog (not viewed).
 - [ ] Full 1,547-test gate and the 179-route sweep remain blocked by DN-100 (100% CPU from Power Automate Desktop).
 

@@ -15,11 +15,16 @@ public sealed class PersistenceInventoryClient(string pipeName = PersistenceInve
     {
         try
         {
+            await using var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.In, PipeOptions.Asynchronous);
+            // A missing service must not hold the page for the whole read budget.
+            using (var connect = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+            {
+                connect.CancelAfter(TimeSpan.FromSeconds(5));
+                await pipe.ConnectAsync(connect.Token);
+            }
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             // Task Scheduler and WMI enumeration can take several seconds on a cold capture.
             timeout.CancelAfter(TimeSpan.FromSeconds(45));
-            await using var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.In, PipeOptions.Asynchronous);
-            await pipe.ConnectAsync(timeout.Token);
             var snapshot = await BoundedJson.DeserializeAsync<PersistenceSnapshot>(pipe, timeout.Token);
             return IsValid(snapshot) ? snapshot : null;
         }

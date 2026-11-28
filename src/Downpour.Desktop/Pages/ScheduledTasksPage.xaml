@@ -58,7 +58,7 @@
                 <TextBlock Grid.Column="6" FontSize="10" FontWeight="SemiBold" CharacterSpacing="65" Text="CHANGE" />
             </Grid>
 
-            <ListView x:Name="TaskList" Grid.Row="1" ItemsSource="{x:Bind Tasks}" SelectionMode="None" Background="{StaticResource DownpourSurfaceBrush}">
+            <ListView x:Name="TaskList" Grid.Row="1" ItemsSource="{x:Bind Tasks}" SelectionMode="None" Background="{StaticResource DownpourSurfaceBrush}" ContainerContentChanging="TaskList_ContainerContentChanging">
                 <ListView.ItemTemplate>
                     <DataTemplate>
                         <Grid Padding="12,8" ColumnSpacing="12">

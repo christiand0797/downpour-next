@@ -145,6 +145,13 @@ public sealed partial class ScheduledTasksPage : Page
         }
     }
 
+    /// <summary>Screen readers otherwise announce the row type; name each realised container after its task.</summary>
+    private void TaskList_ContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
+    {
+        if (args.ItemContainer is ListViewItem container && args.Item is ScheduledTaskRow row)
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(container, row.RowLabel);
+    }
+
     private void RowMenu_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.DataContext is not ScheduledTaskRow row) return;
@@ -317,6 +324,7 @@ public sealed class ScheduledTaskRow(PersistenceEntry entry)
     public string Action { get; } = entry.Value;
     public string Indicators { get; } = entry.Indicators.Count == 0 ? "—" : string.Join(" · ", entry.Indicators);
     public string ManageLabel { get; } = "Manage " + Leaf(entry.Name);
+    public string RowLabel { get; } = $"{Leaf(entry.Name)}, {entry.TaskDetail?.State ?? "Unknown"} state, in {entry.Location}";
     public string Change { get; } = entry.Change switch
     {
         PersistenceChanges.New => $"New {entry.ChangedAtUtc?.ToLocalTime():MM-dd}",
