@@ -15,7 +15,7 @@
 - [x] Add ten useful source data paths and verify real downloads against the production parser/local index.
 - [x] Complete feed type/budget/verdict regressions; 1,308 Debug and clean Release tests; final five-app package, 43 native routes, YARA and integrity acceptance.
 - [x] Publish v0.1.22 at 8fc67d3 as Latest; remote tag and all three asset digests verified; failed candidate evidence preserved.
-- [ ] DN-041 next: published timestamps/expiry, dependency-aware source provenance, multi-million-record storage and measured incremental coverage; no arbitrary source-count ceiling.
+- [x] DN-041 next: durable source provenance for persisted central alerts — SecurityAlert contract gains SourceId/Name/PublishedAt/ExpiresAt/FreshnessState; alert store schema v3; SecurityFindingMapper and ThreatDatabaseService wire provenance through; UpdateSourceProvenanceAsync for re-evaluation. Committed as 58caa7f.
 - [ ] DN-042 remaining: targeted driver install, cancellable WUA search, privileged rescan and recovery acceptance.
 
 

@@ -81,4 +81,21 @@ public sealed class WindowsUpdateSearchBatchTests
         Assert.Empty(batch.Updates);
         Assert.Contains("could not be read", batch.Failure);
     }
+
+    [Fact]
+    public void CancelledSearchInvalidatesBatchAndDiscardsOffers()
+    {
+        var batch = new WindowsUpdateSearchBatch<string>();
+        batch.AddResult(2, 0, () => ["earlier offer"]);
+        var cts = new CancellationTokenSource();
+        cts.Cancel();
+        var actual = Assert.Throws<OperationCanceledException>(() => batch.AddResult(2, 0, () => ["cancelled offer"], cts.Token));
+        var failure = batch.Failure;
+        Assert.False(batch.IsComplete);
+        Assert.Empty(batch.Updates);
+        Assert.Contains("cancelled", failure);
+        // A failed batch stays failed after cancellation.
+        Assert.False(batch.AddResult(2, 0, () => throw new InvalidOperationException("stays failed")));
+        Assert.Equal(failure, batch.Failure);
+    }
 }

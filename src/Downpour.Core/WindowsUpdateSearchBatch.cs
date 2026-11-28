@@ -15,6 +15,13 @@ public sealed class WindowsUpdateSearchBatch<T>
 
     public bool AddResult(int resultCode, int warningCount, Func<IEnumerable<T>> readUpdates)
     {
+        return AddResult(resultCode, warningCount, readUpdates, CancellationToken.None);
+    }
+
+    /// <summary>Adds a search result, checking cancellation before reading offers. A cancelled read
+    /// invalidates the batch just like a failed search — no partial offers are ever retained.</summary>
+    public bool AddResult(int resultCode, int warningCount, Func<IEnumerable<T>> readUpdates, CancellationToken cancellationToken)
+    {
         ArgumentNullException.ThrowIfNull(readUpdates);
         if (Failure is not null) return false;
         _searches++;
@@ -34,7 +41,17 @@ public sealed class WindowsUpdateSearchBatch<T>
             return false;
         }
 
-        try { _updates.AddRange(readUpdates()); }
+        try
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            _updates.AddRange(readUpdates());
+        }
+        catch (OperationCanceledException)
+        {
+            _updates.Clear();
+            Failure = "Windows Update search was cancelled before offers could be read; no complete result is available.";
+            throw;
+        }
         catch
         {
             _updates.Clear();
