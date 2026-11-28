@@ -2027,6 +2027,26 @@
     "Path, consent, protection and switch tests pass"
    ],
    "notes": "2026-11-28 buffy: implemented on top of the read-only view; 67 scheduled-task and persistence tests pass and the Debug build is clean. The COM mutation path was not exercised against live tasks and the row menu was not viewed. No release cut; full gates remain blocked by the 100% CPU load recorded in DN-100."
+  },
+  {
+   "id": "DN-102",
+   "title": "Make the scheduled-task consent preview truthful and harden decorative VFX",
+   "status": "completed",
+   "priority": "high",
+   "files": [
+    "src/Downpour.Service/ScheduledTaskActionPipeWorker.cs",
+    "src/Downpour.Desktop/Pages/ScheduledTasksPage.xaml",
+    "src/Downpour.Desktop/Pages/ScheduledTasksPage.xaml.cs",
+    "src/Downpour.Desktop/MangaImpactLayer.cs",
+    "tests/Downpour.Tests/ScheduledTaskActionTests.cs"
+   ],
+   "acceptance": [
+    "Previewing enable reports that the task will be enabled; previewing disable reports disabled; delete claims no enabled state",
+    "The confirmation dialog states the resulting state before the effects and risks",
+    "Every row action button has a screen-reader name naming its task",
+    "The impact layer caps concurrent bursts and cannot throw out of a pointer handler"
+   ],
+   "notes": "2026-11-28 buffy: the preview record's EnabledAfter was inverted (enable preview returned false), which nothing read. Fixed and now consumed by the confirmation dialog as 'After this change: enabled/disabled/removed', with three regression tests. Added an accessible name to the per-row action button and capped the impact layer at four simultaneous bursts with broader visual-tree failure handling. Debug build 0 warnings/errors; 21 scheduled-task tests pass. The dialog and accessible name were not viewed at runtime; the full gate remains blocked by DN-100."
   }
  ]
 }

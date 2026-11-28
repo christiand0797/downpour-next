@@ -117,7 +117,7 @@ public sealed class ScheduledTaskActionHandler(
         };
 
         return new ScheduledTaskActionPreview($"preview-{kind.ToString().ToLowerInvariant()}-task", taskPath,
-            kind == ScheduledTaskActionKind.Enable ? false : kind == ScheduledTaskActionKind.Disable ? true : null,
+            kind == ScheduledTaskActionKind.Enable ? true : kind == ScheduledTaskActionKind.Disable ? false : null,
             null, token, expires, effects, risks);
     }
 

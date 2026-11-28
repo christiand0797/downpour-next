@@ -1,5 +1,13 @@
 # Downpour Next TODO
 
+## 2026-11-28 daily enhancement: the consent preview tells the truth (buffy)
+
+- [x] Task-action previews now report the resulting enabled state instead of the inverse (DN-102): `preview-enable-task` said the task would be disabled and `preview-disable-task` said enabled. The consent dialog prints **After this change: enabled / disabled / removed** from that field, so an inversion is visible to the person confirming. The row action button now has a screen-reader name (`Manage <task>`) instead of an unnamed glyph. 21 scheduled-task tests pass; Debug build 0 warnings/errors.
+- [x] The shell impact layer is capped at four concurrent bursts and refuses a press whose anchor is outside the visual tree (ArgumentException, InvalidOperationException, COMException) instead of letting a decorative effect throw out of a pointer handler.
+- [ ] Visual check of the new "After this change" line and the row button's accessible name in a real dialog (not viewed).
+- [ ] Full 1,547-test gate and the 179-route sweep remain blocked by DN-100 (100% CPU from Power Automate Desktop).
+
+
 ## 2026-11-28 one release path, two channels (buffy)
 
 - [x] Reusable release tooling (DN-099): `Package-Portable.ps1` verifies each executable names the built commit, writes the SBOM and manifest, and re-hashes the archive; `Test-Portable.ps1` sweeps every packaged route, the YARA helper and the native window; `Cut-Release.ps1` runs the stable gates and verifies uploaded digests; `Invoke-Nightly.ps1` builds and publishes a dated prerelease from `main`, skipping unchanged HEAD and pruning older nightlies; `Register-NightlyTask.ps1` bootstraps the clone and registers `DownpourNightly`. Package re-ran against the 0.1.44 output (1,078 entries, 52 components) and the window smoke passed.

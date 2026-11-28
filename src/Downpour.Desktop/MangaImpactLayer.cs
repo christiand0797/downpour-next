@@ -15,6 +15,7 @@ namespace Downpour_Desktop;
 public sealed class MangaImpactLayer : Canvas
 {
     private const double BurstSize = 240;
+    private const int MaximumConcurrentBursts = 4;
 
     private readonly Random _random = new();
     private readonly List<Storyboard> _running = [];
@@ -30,6 +31,7 @@ public sealed class MangaImpactLayer : Canvas
     public void PlayAt(FrameworkElement anchor)
     {
         if (AppPreferences.ReduceMotion || XamlRoot is null) return;
+        if (_running.Count >= MaximumConcurrentBursts) return;
         if (anchor.ActualWidth <= 0 || anchor.ActualHeight <= 0 || ActualWidth <= 0 || ActualHeight <= 0) return;
 
         Point center;
@@ -38,7 +40,7 @@ public sealed class MangaImpactLayer : Canvas
             center = anchor.TransformToVisual(this).TransformPoint(
                 new Point(anchor.ActualWidth / 2, anchor.ActualHeight / 2));
         }
-        catch (ArgumentException)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.Runtime.InteropServices.COMException)
         {
             return;
         }

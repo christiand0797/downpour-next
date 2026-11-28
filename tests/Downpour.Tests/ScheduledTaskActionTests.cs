@@ -81,6 +81,35 @@ public sealed class ScheduledTaskActionTests : IDisposable
         Assert.Equal("denied-consent", replay.ResultCode);
     }
 
+    [Theory]
+    [InlineData(ScheduledTaskActionOperations.PreviewEnable, true)]
+    [InlineData(ScheduledTaskActionOperations.PreviewDisable, false)]
+    public void PreviewStatesTheResultingEnabledState(string operation, bool expected)
+    {
+        const string path = @"\Contoso\Nightly backup";
+        _backend.Tasks[path] = !expected;
+
+        var response = _handler.Handle(new ScheduledTaskActionRequest(1, Guid.NewGuid(), operation, path), null);
+
+        Assert.True(response.Accepted, response.Message);
+        Assert.Equal(expected, response.Preview!.EnabledAfter);
+        Assert.False(string.IsNullOrWhiteSpace(response.Preview.ConsentToken));
+    }
+
+    [Fact]
+    public void DeletePreviewDoesNotClaimAnEnabledState()
+    {
+        const string path = @"\Contoso\Cleanup";
+        _backend.Tasks[path] = true;
+
+        var response = _handler.Handle(new ScheduledTaskActionRequest(1, Guid.NewGuid(),
+            ScheduledTaskActionOperations.PreviewDelete, path), null);
+
+        Assert.True(response.Accepted, response.Message);
+        Assert.Null(response.Preview!.EnabledAfter);
+        Assert.Contains(response.Preview.ExpectedEffects, effect => effect.Contains("permanently removes", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void ProtectedTaskIsRefusedBeforeConsentIsMinted()
     {

@@ -76,7 +76,7 @@
                             <TextBlock Grid.Column="4" Text="{Binding NextRun}" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             <TextBlock Grid.Column="5" Text="{Binding LastRun}" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             <TextBlock Grid.Column="6" Text="{Binding Change}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding ChangeBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                            <Button Grid.Column="7" Width="30" Height="30" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" Background="Transparent" BorderThickness="0" Click="RowMenu_Click" ToolTipService.ToolTip="Enable, disable, or delete this task">
+                            <Button Grid.Column="7" Width="30" Height="30" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" Background="Transparent" BorderThickness="0" Click="RowMenu_Click" AutomationProperties.Name="{Binding ManageLabel}" ToolTipService.ToolTip="Enable, disable, or delete this task">
                                 <FontIcon Glyph="&#xE712;" FontSize="14" />
                             </Button>
                         </Grid>

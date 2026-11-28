@@ -202,6 +202,18 @@ public sealed partial class ScheduledTasksPage : Page
             TextWrapping = TextWrapping.Wrap,
             IsTextSelectionEnabled = true,
         });
+        panel.Children.Add(new TextBlock
+        {
+            Text = plan.EnabledAfter switch
+            {
+                true => "After this change: enabled",
+                false => "After this change: disabled",
+                null when isDelete => "After this change: removed from Task Scheduler",
+                null => "After this change: the resulting state is unknown",
+            },
+            FontWeight = FontWeights.SemiBold,
+            TextWrapping = TextWrapping.Wrap,
+        });
         panel.Children.Add(new TextBlock { Text = "What will happen", FontWeight = FontWeights.SemiBold });
         foreach (var effect in plan.ExpectedEffects)
             panel.Children.Add(new TextBlock { Text = "• " + effect, TextWrapping = TextWrapping.Wrap, FontSize = 12 });
@@ -304,6 +316,7 @@ public sealed class ScheduledTaskRow(PersistenceEntry entry)
     public string LastResult { get; } = entry.TaskDetail?.LastResult is { } result ? result.ToString() : "—";
     public string Action { get; } = entry.Value;
     public string Indicators { get; } = entry.Indicators.Count == 0 ? "—" : string.Join(" · ", entry.Indicators);
+    public string ManageLabel { get; } = "Manage " + Leaf(entry.Name);
     public string Change { get; } = entry.Change switch
     {
         PersistenceChanges.New => $"New {entry.ChangedAtUtc?.ToLocalTime():MM-dd}",
