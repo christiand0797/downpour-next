@@ -390,11 +390,25 @@ public sealed class ThreatDatabaseService(
                 if (match.FeedId.Split(',').Any(id => !_indexedFeeds.ContainsKey(id))) continue;
                 var key = $"{match.Where}\0{match.Indicator}";
                 // Re-report changed provenance too, so a current source never inherits an expired source's assessment.
+                var firstFeedId = match.FeedId.Split(',')[0];
+                string? srcName = null;
+                DateTimeOffset? srcPublished = null;
+                DateTimeOffset? srcExpires = null;
+                string? srcFreshness = null;
+                if (_feeds.TryGetValue(firstFeedId, out var state) && state.Parsed is { } parsed)
+                {
+                    var freshness = ThreatFeedFreshness.Evaluate(state.Definition, parsed, state.RetrievedAtUtc, now);
+                    srcName = state.Definition.Name;
+                    srcPublished = freshness.PublishedAtUtc;
+                    srcExpires = freshness.SourceExpiresAtUtc;
+                    srcFreshness = freshness.State;
+                }
                 if (!_matches.TryGetValue(key, out var previous) || previous.Verdict != match.Verdict || previous.Severity != match.Severity
                     || previous.FeedId != match.FeedId || previous.Confidence != match.Confidence)
                     newFindings.Add(SecurityFindingMapper.Create(SecurityFindingCatalog.ThreatDatabase, match.Where, match.Severity, match.Technique,
                         $"{ThreatVerdicts.Label(match.Verdict)} ({match.Confidence}%): {match.Label} — {match.Subject}",
-                        $"{match.FeedId.Split(',')[0]}:{match.Indicator}"));
+                        $"{firstFeedId}:{match.Indicator}",
+                        firstFeedId, srcName, srcPublished, srcExpires, srcFreshness));
                 _matches[key] = match;
             }
             foreach (var stale in _matches.Where(m => now - m.Value.SeenAtUtc > TimeSpan.FromDays(7)).Select(m => m.Key).ToList()) _matches.Remove(stale);

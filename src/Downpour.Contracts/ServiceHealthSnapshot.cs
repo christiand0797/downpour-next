@@ -134,7 +134,17 @@ public sealed record SecurityAlert(
     string State,
     bool IsVerified = false,
     string? IndicatorKind = null,
-    string? Indicator = null);
+    string? Indicator = null,
+    /// <summary>The allow-listed source that produced this alert (e.g. a threat database feed id). Null for Windows event alerts.</summary>
+    string? SourceId = null,
+    /// <summary>Human-readable name of the source.</summary>
+    string? SourceName = null,
+    /// <summary>When the source snapshot was published (provider metadata, not when each indicator was last seen).</summary>
+    DateTimeOffset? SourcePublishedAtUtc = null,
+    /// <summary>When the source's publication-age policy expires this copy.</summary>
+    DateTimeOffset? SourceExpiresAtUtc = null,
+    /// <summary>Source freshness at ingest time: fresh, expired, historical, or unknown.</summary>
+    string? SourceFreshnessState = null);
 
 public sealed record SecurityAlertSnapshot(
     int SchemaVersion,

@@ -56,7 +56,12 @@ public sealed class SecurityAlertClient(string pipeName = SecurityAlertClient.Pi
                 alert.FirstSeenUtc > alert.LastSeenUtc || alert.EventTimeUtc > snapshot.CapturedAtUtc.AddMinutes(1) ||
                 !(IsValidEventAlert(alert) || IsValidFindingAlert(alert)) ||
                 (alert.IndicatorKind is null) != (alert.Indicator is null) ||
-                (alert.IndicatorKind is not null && (!AlertIndicatorKinds.All.Contains(alert.IndicatorKind) || !Bounded(alert.Indicator!, 512))))
+                (alert.IndicatorKind is not null && (!AlertIndicatorKinds.All.Contains(alert.IndicatorKind) || !Bounded(alert.Indicator!, 512))) ||
+                alert.SourceId is not null && !Bounded(alert.SourceId, 32) ||
+                alert.SourceName is not null && !Bounded(alert.SourceName, 64) ||
+                alert.SourcePublishedAtUtc is { } sp && (sp.Offset != TimeSpan.Zero || sp > snapshot.CapturedAtUtc.AddMinutes(1)) ||
+                alert.SourceExpiresAtUtc is { } se && se.Offset != TimeSpan.Zero ||
+                alert.SourceFreshnessState is not null && !Bounded(alert.SourceFreshnessState, 16))
                 return false;
         }
         return snapshot.Warnings.All(warning => Bounded(warning, 512, allowEmpty: true));

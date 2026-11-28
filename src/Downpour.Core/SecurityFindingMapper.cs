@@ -52,6 +52,13 @@ public static class SecurityFindingMapper
         new(source, Bound(category, 128), severity, string.IsNullOrWhiteSpace(technique) ? "Posture" : Bound(technique, 32),
             Bound(Clean(summary), MaximumTitle), Bound(indicator, MaximumIndicator));
 
+    /// <summary>Creates a finding observation with durable source provenance (which feed, when published, when it expires, freshness).</summary>
+    public static SecurityFindingObservation Create(string source, string category, string severity, string technique, string summary, string indicator,
+        string? sourceId, string? sourceName, DateTimeOffset? sourcePublishedAtUtc, DateTimeOffset? sourceExpiresAtUtc, string? sourceFreshnessState) =>
+        new(source, Bound(category, 128), severity, string.IsNullOrWhiteSpace(technique) ? "Posture" : Bound(technique, 32),
+            Bound(Clean(summary), MaximumTitle), Bound(indicator, MaximumIndicator),
+            sourceId, sourceName, sourcePublishedAtUtc, sourceExpiresAtUtc, sourceFreshnessState);
+
     /// <summary>Stable 32-hex identity stored in the Provider column; scoped by source, category and indicator.</summary>
     public static string Identity(SecurityFindingObservation finding) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"downpour-finding-v1\0{finding.Source}\0{finding.Category}\0{finding.Indicator}")))[..32].ToLowerInvariant();

@@ -9,7 +9,7 @@ namespace Downpour.Service;
 /// <summary>Persists event-ID-backed alert observations and local triage state. It performs no system action.</summary>
 public sealed class SecurityAlertRepository(string databasePath)
 {
-    public const int CurrentSchemaVersion = 2;
+    public const int CurrentSchemaVersion = 3;
     public const int FalsePositiveConfirmationThreshold = 3;
     public const int MaximumAlertCount = 10_000;
     public const int MaximumSnapshotAlerts = 512;
@@ -43,7 +43,7 @@ public sealed class SecurityAlertRepository(string databasePath)
                 throw new IOException("SQLite did not enable WAL mode for the alert store.");
             await ExecuteAsync(connection, "PRAGMA synchronous=FULL;", cancellationToken);
             await ExecuteAsync(connection,
-                "CREATE TABLE IF NOT EXISTS alert_schema (version INTEGER NOT NULL CHECK(version BETWEEN 1 AND 2));" +
+                "CREATE TABLE IF NOT EXISTS alert_schema (version INTEGER NOT NULL CHECK(version BETWEEN 1 AND 3));" +
                 "INSERT INTO alert_schema(version) SELECT 1 WHERE NOT EXISTS(SELECT 1 FROM alert_schema);" +
                 "CREATE TABLE IF NOT EXISTS alerts (" +
                 "alert_id TEXT PRIMARY KEY CHECK(length(alert_id)=64), dedup_key TEXT NOT NULL UNIQUE CHECK(length(dedup_key)<=512), " +
@@ -71,9 +71,25 @@ public sealed class SecurityAlertRepository(string databasePath)
             if (version == 1)
             {
                 await ExecuteAsync(connection,
-                    "DROP TABLE alert_schema; CREATE TABLE alert_schema(version INTEGER NOT NULL CHECK(version BETWEEN 1 AND 2)); INSERT INTO alert_schema(version) VALUES(2);",
+                    "DROP TABLE alert_schema; CREATE TABLE alert_schema(version INTEGER NOT NULL CHECK(version BETWEEN 1 AND 3)); INSERT INTO alert_schema(version) VALUES(2);",
                     cancellationToken);
                 version = 2;
+            }
+            // Migrate version 2 databases: add durable source provenance columns to the alerts table.
+            // SQLite does not allow multiple ALTER TABLE statements in one command, and CHECK
+            // constraints are not enforced on ALTER TABLE ADD COLUMN, so each column is added
+            // in its own command without a CHECK constraint.
+            if (version == 2)
+            {
+                await ExecuteAsync(connection, "ALTER TABLE alerts ADD COLUMN source_id TEXT NULL;", cancellationToken);
+                await ExecuteAsync(connection, "ALTER TABLE alerts ADD COLUMN source_name TEXT NULL;", cancellationToken);
+                await ExecuteAsync(connection, "ALTER TABLE alerts ADD COLUMN source_published_at_utc TEXT NULL;", cancellationToken);
+                await ExecuteAsync(connection, "ALTER TABLE alerts ADD COLUMN source_expires_at_utc TEXT NULL;", cancellationToken);
+                await ExecuteAsync(connection, "ALTER TABLE alerts ADD COLUMN source_freshness_state TEXT NULL;", cancellationToken);
+                await ExecuteAsync(connection,
+                    "DROP TABLE alert_schema; CREATE TABLE alert_schema(version INTEGER NOT NULL CHECK(version BETWEEN 1 AND 3)); INSERT INTO alert_schema(version) VALUES(3);",
+                    cancellationToken);
+                version = 3;
             }
             if (version != CurrentSchemaVersion)
                 throw new InvalidDataException($"Unsupported alert store schema version {version}.");
@@ -191,9 +207,11 @@ public sealed class SecurityAlertRepository(string databasePath)
                 await using var command = connection.CreateCommand();
                 command.Transaction = transaction;
                 command.CommandText =
-                    "INSERT INTO alerts(alert_id,dedup_key,title,severity,technique,log_name,provider,event_id,record_id,event_time_utc,first_seen_utc,last_seen_utc,occurrences,state) " +
-                    "VALUES($id,$key,$title,$severity,$technique,$log,$provider,0,NULL,$seen,$seen,$seen,1,'Open') " +
-                    "ON CONFLICT(dedup_key) DO UPDATE SET title=excluded.title, severity=excluded.severity, technique=excluded.technique, last_seen_utc=excluded.last_seen_utc;";
+                    "INSERT INTO alerts(alert_id,dedup_key,title,severity,technique,log_name,provider,event_id,record_id,event_time_utc,first_seen_utc,last_seen_utc,occurrences,state,source_id,source_name,source_published_at_utc,source_expires_at_utc,source_freshness_state) " +
+                    "VALUES($id,$key,$title,$severity,$technique,$log,$provider,0,NULL,$seen,$seen,$seen,1,'Open',$srcId,$srcName,$srcPublished,$srcExpires,$srcFreshness) " +
+                    "ON CONFLICT(dedup_key) DO UPDATE SET title=excluded.title, severity=excluded.severity, technique=excluded.technique, last_seen_utc=excluded.last_seen_utc, " +
+                    "source_id=excluded.source_id, source_name=excluded.source_name, source_published_at_utc=excluded.source_published_at_utc, " +
+                    "source_expires_at_utc=excluded.source_expires_at_utc, source_freshness_state=excluded.source_freshness_state;";
                 command.Parameters.AddWithValue("$id", id);
                 command.Parameters.AddWithValue("$key", dedupKey);
                 command.Parameters.AddWithValue("$title", finding.Summary);
@@ -202,6 +220,11 @@ public sealed class SecurityAlertRepository(string databasePath)
                 command.Parameters.AddWithValue("$log", finding.Source);
                 command.Parameters.AddWithValue("$provider", identity);
                 command.Parameters.AddWithValue("$seen", seen);
+                command.Parameters.AddWithValue("$srcId", (object?)finding.SourceId ?? DBNull.Value);
+                command.Parameters.AddWithValue("$srcName", (object?)finding.SourceName ?? DBNull.Value);
+                command.Parameters.AddWithValue("$srcPublished", finding.SourcePublishedAtUtc is { } sp ? sp.ToUniversalTime().ToString("O") : (object)DBNull.Value);
+                command.Parameters.AddWithValue("$srcExpires", finding.SourceExpiresAtUtc is { } se ? se.ToUniversalTime().ToString("O") : (object)DBNull.Value);
+                command.Parameters.AddWithValue("$srcFreshness", (object?)finding.SourceFreshnessState ?? DBNull.Value);
                 await command.ExecuteNonQueryAsync(cancellationToken);
                 if (AlertIndicatorKinds.Classify(finding.Source, finding.Indicator) is { } kind)
                 {
@@ -232,7 +255,7 @@ public sealed class SecurityAlertRepository(string databasePath)
             var total = Convert.ToInt32(await ScalarAsync(connection, "SELECT COUNT(*) FROM alerts;", cancellationToken));
             var alerts = new List<SecurityAlert>(Math.Min(total, MaximumSnapshotAlerts));
             await using var command = connection.CreateCommand();
-            command.CommandText = "SELECT a.alert_id,a.title,a.severity,a.technique,a.log_name,a.provider,a.event_id,a.record_id,a.event_time_utc,a.first_seen_utc,a.last_seen_utc,a.occurrences,a.state,v.alert_id IS NOT NULL,i.kind,i.value " +
+            command.CommandText = "SELECT a.alert_id,a.title,a.severity,a.technique,a.log_name,a.provider,a.event_id,a.record_id,a.event_time_utc,a.first_seen_utc,a.last_seen_utc,a.occurrences,a.state,v.alert_id IS NOT NULL,i.kind,i.value,a.source_id,a.source_name,a.source_published_at_utc,a.source_expires_at_utc,a.source_freshness_state " +
                 "FROM alerts a LEFT JOIN alert_verifications v ON v.alert_id=a.alert_id LEFT JOIN alert_indicators i ON i.alert_id=a.alert_id ORDER BY a.last_seen_utc DESC,a.alert_id LIMIT $limit;";
             command.Parameters.AddWithValue("$limit", MaximumSnapshotAlerts);
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -241,7 +264,10 @@ public sealed class SecurityAlertRepository(string databasePath)
                 alerts.Add(new SecurityAlert(reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3),
                     reader.GetString(4), reader.GetString(5), reader.GetInt32(6), reader.IsDBNull(7) ? null : reader.GetInt64(7),
                     ParseUtc(reader.GetString(8)), ParseUtc(reader.GetString(9)), ParseUtc(reader.GetString(10)), reader.GetInt32(11), reader.GetString(12),
-                    reader.GetInt64(13) != 0, reader.IsDBNull(14) ? null : reader.GetString(14), reader.IsDBNull(15) ? null : reader.GetString(15)));
+                    reader.GetInt64(13) != 0, reader.IsDBNull(14) ? null : reader.GetString(14), reader.IsDBNull(15) ? null : reader.GetString(15),
+                    reader.IsDBNull(16) ? null : reader.GetString(16), reader.IsDBNull(17) ? null : reader.GetString(17),
+                    reader.IsDBNull(18) ? null : ParseUtc(reader.GetString(18)), reader.IsDBNull(19) ? null : ParseUtc(reader.GetString(19)),
+                    reader.IsDBNull(20) ? null : reader.GetString(20)));
             }
             return new SecurityAlertSnapshot(1, DateTimeOffset.UtcNow, total, alerts, [], await ReadHourlyAsync(connection, cancellationToken));
         }
@@ -447,6 +473,35 @@ public sealed class SecurityAlertRepository(string databasePath)
             }
             await transaction.CommitAsync(cancellationToken);
             return new AlertStateChangeResponse(1, request.RequestId, true, "updated");
+        }
+        finally { _gate.Release(); }
+    }
+
+    /// <summary>Refreshes the stored source provenance on one alert so expired evidence can be re-evaluated without guessing identities.</summary>
+    public async Task<int> UpdateSourceProvenanceAsync(string alertId, string? sourceId, string? sourceName,
+        DateTimeOffset? publishedAtUtc, DateTimeOffset? expiresAtUtc, string? freshnessState,
+        CancellationToken cancellationToken = default)
+    {
+        if (!IsValidAlertId(alertId)) return 0;
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            await using var connection = await OpenAsync(cancellationToken);
+            await using var transaction = connection.BeginTransaction();
+            await using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText =
+                "UPDATE alerts SET source_id=$srcId, source_name=$srcName, source_published_at_utc=$srcPublished, " +
+                "source_expires_at_utc=$srcExpires, source_freshness_state=$srcFreshness WHERE alert_id=$id;";
+            command.Parameters.AddWithValue("$id", alertId);
+            command.Parameters.AddWithValue("$srcId", (object?)sourceId ?? DBNull.Value);
+            command.Parameters.AddWithValue("$srcName", (object?)sourceName ?? DBNull.Value);
+            command.Parameters.AddWithValue("$srcPublished", publishedAtUtc is { } p ? p.ToUniversalTime().ToString("O") : (object)DBNull.Value);
+            command.Parameters.AddWithValue("$srcExpires", expiresAtUtc is { } e ? e.ToUniversalTime().ToString("O") : (object)DBNull.Value);
+            command.Parameters.AddWithValue("$srcFreshness", (object?)freshnessState ?? DBNull.Value);
+            var rows = await command.ExecuteNonQueryAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return rows;
         }
         finally { _gate.Release(); }
     }
