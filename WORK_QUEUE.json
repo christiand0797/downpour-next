@@ -2291,6 +2291,27 @@
     "Focused YARA and rule-quality tests pass; Debug build passes with 0 warnings and 0 errors"
    ],
    "notes": "2026-11-29 buffy: rule_quality.json decides which YARA matches may raise alerts; the old loader marked every rule low confidence when it was missing or unreadable, so deleting it silently suppressed all YARA findings. The regenerated manifest now pins it, RuleIntegrity requires it and fails closed, and RuleQuality.Load parses through DetectionQualityBudget, checks the recorded rule count against the loaded engine and throws (helper exit 6) instead of failing quiet. 6 new tests; the real helper integration test covers the intact path. The failure line was not viewed in a running build."
+  },
+  {
+   "id": "DN-114",
+   "title": "Mark encrypted DNS connections on the Network page",
+   "status": "completed",
+   "priority": "medium",
+   "files": [
+    "src/Downpour.Core/EncryptedDnsDetector.cs",
+    "src/Downpour.Desktop/Pages/NetworkPage.xaml",
+    "src/Downpour.Desktop/Pages/NetworkPage.xaml.cs",
+    "tests/Downpour.Tests/DetectionAndBehaviorTests.cs",
+    "docs/ENCRYPTED_DNS.md"
+   ],
+   "acceptance": [
+    "EncryptedDnsDetector has a product call site",
+    "A remote endpoint on port 853 is marked as an encrypted DNS port",
+    "The detail pane states that this is a port observation, not proof of DNS",
+    "Endpoint parsing handles brackets, malformed ports and missing hosts without resolving anything",
+    "Focused detector tests pass; Debug build passes with 0 warnings and 0 errors"
+   ],
+   "notes": "2026-11-29 buffy: the Network page now shows '· encrypted DNS port' for a connection whose remote endpoint is port 853 and adds a Port context field explaining the registered DNS-over-TLS port and the limits of a port observation. EncryptedDnsDetector gained a host:port overload with bracketed IPv6 and malformed-endpoint handling; 8 new theory cases. Read-only and nothing persisted. The row suffix and detail field were compiled but not viewed in a running build."
   }
  ]
 }

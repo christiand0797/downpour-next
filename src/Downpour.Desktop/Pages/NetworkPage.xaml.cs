@@ -41,13 +41,24 @@ public sealed partial class NetworkPage : Page
         return (endpoint[..colon].Trim('[', ']'), endpoint[(colon + 1)..]);
     }
 
+    private static IReadOnlyList<DetailField> ConnectionFields(NetworkConnectionRow row)
+    {
+        var fields = new List<DetailField>
+        {
+            new("Local endpoint", row.LocalEndpoint),
+            new("Remote endpoint", row.RemoteEndpoint),
+            new("State", row.State),
+        };
+        if (row.EncryptedDnsContext.Length > 0) fields.Add(new("Port context", row.EncryptedDnsContext));
+        return fields;
+    }
+
     public NetworkPage()
     {
         InitializeComponent();
         Charts.Row(ChartRow, _stateChart, _remoteChart, _portChart);
         EntityDetails.Attach(ConnectionList, item => item is NetworkConnectionRow c ? new DetailEntity(c.RemoteEndpoint, "TCP connection",
-            [new("Local endpoint", c.LocalEndpoint), new("Remote endpoint", c.RemoteEndpoint), new("State", c.State)],
-            Address: SplitEndpoint(c.RemoteEndpoint).Host, Kind: "connection") : null);
+            ConnectionFields(c), Address: SplitEndpoint(c.RemoteEndpoint).Host, Kind: "connection") : null);
         _refreshTimer = DispatcherQueue.GetForCurrentThread().CreateTimer();
         _refreshTimer.Interval = TimeSpan.FromSeconds(1);
         _refreshTimer.IsRepeating = true;
@@ -326,6 +337,20 @@ public sealed class NetworkConnectionRow : ObservableRow
 
     public string Key => $"{LocalEndpoint}\u001f{RemoteEndpoint}";
     public string LocalEndpoint { get => _localEndpoint; set => SetProperty(ref _localEndpoint, value); }
-    public string RemoteEndpoint { get => _remoteEndpoint; set => SetProperty(ref _remoteEndpoint, value); }
+    public string RemoteEndpoint
+    {
+        get => _remoteEndpoint;
+        set
+        {
+            if (!SetProperty(ref _remoteEndpoint, value)) return;
+            RaisePropertyChanged(nameof(RemoteEndpointDisplay));
+            RaisePropertyChanged(nameof(EncryptedDnsContext));
+        }
+    }
+    public bool IsEncryptedDns => EncryptedDnsDetector.IsEncryptedDnsEndpoint(RemoteEndpoint);
+    public string RemoteEndpointDisplay => IsEncryptedDns ? RemoteEndpoint + " · encrypted DNS port" : RemoteEndpoint;
+    public string EncryptedDnsContext => IsEncryptedDns
+        ? "Port 853 is the registered DNS-over-TLS port. This is a port observation, not proof the traffic is DNS."
+        : "";
     public string State { get => _state; set => SetProperty(ref _state, value); }
 }

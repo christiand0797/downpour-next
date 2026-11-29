@@ -35,6 +35,20 @@ public sealed class DetectionAndBehaviorTests
         Assert.Equal(expected, EncryptedDnsDetector.IsEncryptedDnsEndpoint(host, port));
     }
 
+    [Theory]
+    [InlineData("203.0.113.5:853", true)]
+    [InlineData("[2001:db8::1]:853", true)]
+    [InlineData("dns.google:443", true)]
+    [InlineData("203.0.113.5:443", false)]
+    [InlineData("not-an-endpoint", false)]
+    [InlineData(":853", false)]
+    [InlineData("host:notaport", false)]
+    [InlineData("host:99999", false)]
+    public void EncryptedDnsReadsEndpointStrings(string endpoint, bool expected)
+    {
+        Assert.Equal(expected, EncryptedDnsDetector.IsEncryptedDnsEndpoint(endpoint));
+    }
+
     [Fact]
     public void RuleQualityBudgetEnforcesRecordedNoise()
     {

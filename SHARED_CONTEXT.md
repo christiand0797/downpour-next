@@ -7,7 +7,8 @@
 - The Scanner page receives the fatal reason in a new optional `EngineProblem` field (client-capped at 600 characters) instead of the generic "start a scan to see the reason".
 - `ServiceIdentityPolicy` is wired at `PipeSecurityFactory`, the one place every named pipe gets its DACL. The factory validates the ACL it built and throws rather than applying a widened one; allow rules only, so a deny rule for a broad group is not misread as a grant.
 - `rule_quality.json` is now pinned in the same manifest. It decides which matches may raise alerts, and the old loader marked every rule low confidence when it was missing or unreadable — a deletion silently suppressed every YARA finding. `RuleQuality.Load` now parses through `DetectionQualityBudget`, requires the recorded rule count to match the loaded engine, and the helper exits 6 instead of failing quiet.
-- Verification: Debug build 0 warnings/0 errors; focused YARA helper, rule integrity, rule-quality, pipe and ACL tests pass. Neither the integrity line nor a refused pipe was observed in a running build. Full gates remain blocked by DN-100.
+- `EncryptedDnsDetector` now marks a Network row whose remote endpoint is port 853 with `· encrypted DNS port`; the detail pane says 853 is the registered DNS-over-TLS port and that this is a port observation, not proof the traffic is DNS. A new `host:port` overload handles bracketed IPv6 and malformed endpoints without resolving anything. Read-only; nothing persisted. `docs/ENCRYPTED_DNS.md`.
+- Verification: Debug build 0 warnings/0 errors; focused YARA helper, rule integrity, rule-quality, pipe, ACL and encrypted-DNS tests pass. Neither the integrity line nor a refused pipe was observed in a running build. Full gates remain blocked by DN-100.
 
 
 ## 2026-11-28 Scheduled tasks are visible and editable through the action broker (buffy, DN-101)

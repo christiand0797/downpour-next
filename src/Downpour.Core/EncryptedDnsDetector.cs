@@ -33,4 +33,13 @@ public static class EncryptedDnsDetector
                 return true;
         return false;
     }
+
+    /// <summary>Reads a host:port endpoint string (IPv6 in brackets) without resolving or contacting anything.</summary>
+    public static bool IsEncryptedDnsEndpoint(string? endpoint)
+    {
+        if (string.IsNullOrWhiteSpace(endpoint)) return false;
+        var colon = endpoint.LastIndexOf(':');
+        if (colon <= 0 || !int.TryParse(endpoint[(colon + 1)..], out var port) || port is < 0 or > 65535) return false;
+        return IsEncryptedDnsEndpoint(endpoint[..colon].Trim('[', ']'), port);
+    }
 }
