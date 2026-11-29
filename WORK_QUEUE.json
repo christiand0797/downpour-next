@@ -2066,6 +2066,27 @@
     "Debug build passes with 0 warnings and 0 errors"
    ],
    "notes": "2026-11-29 buffy: the header's auto-sized action column squeezed the star-sized title column to a sliver at narrow widths, and the title could not wrap inside a horizontal StackPanel. The title and badge now share a two-column grid, both text blocks wrap, and a SizeChanged handler drops the actions to a second row below 760 px and restores them beside the title above it. Debug build 0 warnings/0 errors; the layout was not viewed by hand."
+  },
+  {
+   "id": "DN-104",
+   "title": "Give every template list row a screen-reader name",
+   "status": "completed",
+   "priority": "medium",
+   "files": [
+    "src/Downpour.Core/RowName.cs",
+    "src/Downpour.Desktop/RowNaming.cs",
+    "src/Downpour.Desktop/MainWindow.xaml.cs",
+    "tests/Downpour.Tests/RowNameTests.cs",
+    "docs/ROW_ACCESSIBILITY.md"
+   ],
+   "acceptance": [
+    "A realized row's container carries a name composed from the text it shows",
+    "Icon fonts, collapsed text, blanks, duplicates and dash placeholders are excluded",
+    "Names are bounded by part count and characters, and never split a surrogate pair",
+    "A recycled container never keeps the previous row's name",
+    "Debug build passes with 0 warnings and 0 errors"
+   ],
+   "notes": "2026-11-29 buffy: 43 ListViews were left unnamed because naming them by hand needed a per-page field list; one hook at NavFrame_Navigated now reaches them all. RowName.Compose holds the text rules in Core with 7 tests; RowNaming walks the loaded page, hooks every ListViewBase, and recomputes names on ContainerContentChanging, Loaded and DataContextChanged. ItemsRepeater rows and code-built cards remain unnamed, and names were not observed with Narrator."
   }
  ]
 }

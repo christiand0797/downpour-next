@@ -635,6 +635,8 @@ public sealed partial class MainWindow : Window
     private void NavFrame_Navigated(object sender, Microsoft.UI.Xaml.Navigation.NavigationEventArgs args)
     {
         if (_closed) return;
+        // Rows are template content, so nothing names them until the page is on screen.
+        if (args.Content is FrameworkElement page) RowNaming.AttachToPage(page);
         var routeId = args.Content is CapabilityPage && args.Parameter is CapabilityDefinition capability
             ? capability.RouteId
             : args.Content is HomePage ? "dashboard"

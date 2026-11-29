@@ -1,5 +1,11 @@
 # Downpour Next TODO
 
+## 2026-11-29 list rows speak their own content (buffy)
+
+- [x] Screen-reader row names (DN-104): every table is template content, so a `ListViewItem` carried no automation name and a screen reader announced only "list item" — only the scheduled-task page had been fixed by hand. `RowName.Compose` (Core) turns a row's visible text into one bounded sentence, and `RowNaming` hooks every `ListViewBase` on the page the frame just navigated to: icon-glyph and collapsed text is skipped, recycling clears the name, re-realizing or a new data context recomputes it, and the walk is capped at 6 levels / 24 pieces. Dash-and-bullet placeholders, blanks and repeats are dropped; 8 pieces / 240 characters max; a surrogate pair is never split. 7 unit tests pass; Debug build 0 warnings / 0 errors. Not observed with Narrator. `docs/ROW_ACCESSIBILITY.md`.
+- [ ] Observe a named row with Narrator or a UI Automation client on a portable build; the debug build has no bundled service, so most tables only render their offline state.
+- [ ] `ItemsRepeater`-hosted rows and code-built cards are not named, and a late property update on an unchanged row object keeps the previous name until the row is re-realized.
+
 ## 2026-11-29 daily enhancement: the Parental header reflows, and DN-042 closes (buffy)
 
 - [x] Parental header crowding (DN-103): the header put three auto-width buttons in a second column, so at a narrow window the star-sized title column collapsed and the non-wrapping title clipped. The title and badge now share a wrapping grid, the description wraps, and a `SizeChanged` handler drops the three actions below the title (left-aligned) under 760 px of content width and puts them back beside it above that. Debug build 0 warnings/0 errors; layout not viewed by hand.
