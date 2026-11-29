@@ -15,8 +15,8 @@ public sealed class DiagnosticsReportTests
         new(1, Captured, true, 1234, Enumerable.Range(0, feeds).Select(i => Feed($"feed-{i:00}")).ToArray(),
             [], [], new ThreatDatabaseCoverage(0, 0, 0, 0, null, null), [], warnings ?? []);
 
-    private static DiagnosticsInputs Inputs(ThreatDatabaseSnapshot? databases = null, string? failure = null, string serviceHint = "The sensor service is running.") =>
-        new("0.1.44", ".NET 10.0.1", "X64", serviceHint, databases, failure);
+    private static DiagnosticsInputs Inputs(ThreatDatabaseSnapshot? databases = null, string? failure = null, string serviceHint = "The sensor service is running.", AlertRuleCoverageSummary? coverage = null, IReadOnlyList<RouteBudget>? refreshes = null) =>
+        new("0.1.44", ".NET 10.0.1", "X64", serviceHint, databases, failure, coverage, refreshes);
 
     private static DiagnosticSection Section(IReadOnlyList<DiagnosticSection> sections, string name) =>
         Assert.Single(sections, section => section.Name == name);
@@ -87,6 +87,47 @@ public sealed class DiagnosticsReportTests
         var service = Section(sections, "Sensor service").Lines;
         Assert.Equal("line one line two", service[^1]);
         Assert.DoesNotContain(service, line => line.Contains('\n') || line.Contains('\r'));
+    }
+
+    [Fact]
+    public void Compose_NamesTheRulesThatCannotBeObserved()
+    {
+        var coverage = new AlertRuleCoverageSummary(35, 33, 1, 1, 0, Captured, [
+            new AlertRuleCoverageEntry("Sysmon:1", "Microsoft-Windows-Sysmon/Operational", 1, "CannotFire", "Channel is not collected on this PC."),
+        ]);
+        var lines = Section(DiagnosticsReport.Compose(Inputs(Snapshot(1), coverage: coverage)), "What Downpour cannot see").Lines;
+        Assert.Equal("1 blind and 0 degraded input(s); 0 can be fixed locally. Everything else is observing normally.", lines[0]);
+        Assert.Contains("BLIND · Microsoft-Windows-Sysmon/Operational · Sysmon:1 · Channel is not collected on this PC.", lines);
+        Assert.Contains("1 rule(s) matched nothing in the observation window while their inputs were readable.", lines);
+    }
+
+    [Fact]
+    public void Compose_MakesNoBlindSpotClaimWithoutCoverage()
+    {
+        var lines = Section(DiagnosticsReport.Compose(Inputs()), "What Downpour cannot see").Lines;
+        Assert.Contains("makes no claim", Assert.Single(lines));
+    }
+
+    [Fact]
+    public void Compose_ReportsOnlyPagesThatMissTheRefreshBudget()
+    {
+        var routes = RefreshBudget.Evaluate([
+            new RefreshSample("NetworkPage", TimeSpan.FromMilliseconds(1200)),
+            new RefreshSample("NetworkPage", TimeSpan.FromMilliseconds(800)),
+            new RefreshSample("HomePage", TimeSpan.FromMilliseconds(40)),
+        ]);
+        var lines = Section(DiagnosticsReport.Compose(Inputs(refreshes: routes)), "Refresh cost").Lines;
+        Assert.Contains("1 of 2 measured page(s) refreshed slower than 250 ms; collection is not slowed by this report.", lines);
+        Assert.Contains(lines, line => line.Contains("NetworkPage") && line.Contains("quiet factor x5", StringComparison.Ordinal));
+        Assert.DoesNotContain(lines, line => line.Contains("HomePage", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Compose_SaysWhenEveryMeasuredPageFitsItsBudgetOrNothingWasMeasured()
+    {
+        var routes = RefreshBudget.Evaluate([new RefreshSample("HomePage", TimeSpan.FromMilliseconds(40))]);
+        Assert.Contains("inside its 250 ms budget", Section(DiagnosticsReport.Compose(Inputs(refreshes: routes)), "Refresh cost").Lines[0]);
+        Assert.Contains("No page refresh has been measured", Section(DiagnosticsReport.Compose(Inputs()), "Refresh cost").Lines[0]);
     }
 
     [Fact]

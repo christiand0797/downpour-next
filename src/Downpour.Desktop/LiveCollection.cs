@@ -161,9 +161,14 @@ public static class LiveRefresh
         {
             if (running || !App.IsMainWindowVisible) return;
             running = true;
+            var started = System.Diagnostics.Stopwatch.GetTimestamp();
             try { await refresh(); }
             catch (Exception ex) when (ex is OperationCanceledException or IOException or InvalidOperationException) { }
-            finally { running = false; }
+            finally
+            {
+                running = false;
+                RefreshTelemetry.Record(page.GetType().Name, System.Diagnostics.Stopwatch.GetElapsedTime(started));
+            }
         };
         page.Loaded += (_, _) => timer.Start();
         page.Unloaded += (_, _) => timer.Stop();

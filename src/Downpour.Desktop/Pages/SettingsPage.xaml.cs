@@ -202,6 +202,14 @@ public sealed partial class SettingsPage : Page
                 databaseFailure = "The sensor service did not answer within eight seconds, so database state is unknown.";
             }
 
+            Downpour.Contracts.AlertRuleCoverageSummary? coverage = null;
+            try
+            {
+                using var alertDeadline = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+                coverage = (await new Downpour.Core.SecurityAlertClient().TryGetSnapshotAsync(alertDeadline.Token))?.Coverage;
+            }
+            catch (OperationCanceledException) { }
+
             var version = DesktopRelease.CurrentVersion.ToString(3);
             var inputs = new Downpour.Core.DiagnosticsInputs(
                 version,
@@ -209,7 +217,9 @@ public sealed partial class SettingsPage : Page
                 System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString(),
                 App.SensorServiceStatusHint,
                 databases,
-                databaseFailure);
+                databaseFailure,
+                coverage,
+                RefreshTelemetry.Snapshot());
             var text = Downpour.Core.DiagnosticsBundle.Render(
                 Downpour.Core.DiagnosticsBundle.Build(Downpour.Core.DiagnosticsReport.Compose(inputs)), version);
 

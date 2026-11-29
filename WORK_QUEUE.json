@@ -2109,6 +2109,31 @@
     "Debug build passes with 0 warnings and 0 errors"
    ],
    "notes": "2026-11-29 buffy: DiagnosticsBundle had Build/Redact/Render but no producer, so nothing in the app could emit it. DiagnosticsReport (Core) now composes only install facts: version, runtime, architecture, the live service sentence, and the database snapshot summary. A live snapshot is stated as a live answer; an absent service is written as unknown with the client's reason instead of an empty-but-healthy table. Feeds are sorted by id and capped at 12 with a stated remainder, warnings are counted rather than repeated, and control characters are replaced so a feed name cannot reflow the file. The snapshot is requested once with an eight-second deadline. 7 unit tests; Debug build 0 warnings/0 errors. The row, picker and written file were not opened in a running build."
+  },
+  {
+   "id": "DN-106",
+   "title": "Report blind spots and refresh cost in the support bundle",
+   "status": "completed",
+   "priority": "medium",
+   "files": [
+    "src/Downpour.Core/AlertBlindSpots.cs",
+    "src/Downpour.Core/DiagnosticsReport.cs",
+    "src/Downpour.Desktop/RefreshTelemetry.cs",
+    "src/Downpour.Desktop/LiveCollection.cs",
+    "src/Downpour.Desktop/Pages/SettingsPage.xaml.cs",
+    "tests/Downpour.Tests/AlertBlindSpotsTests.cs",
+    "tests/Downpour.Tests/DiagnosticsReportTests.cs",
+    "docs/SUPPORT_BUNDLE.md"
+   ],
+   "acceptance": [
+    "BlindSpotDiagnosis and RefreshBudget acquire call sites",
+    "A rule that cannot fire is BLIND and one with uncheckable inputs is DEGRADED; a quiet rule is not a blind spot",
+    "Without coverage the bundle says it makes no claim",
+    "Refresh cost lists only pages over the 250 ms budget, with the quiet-mode factor",
+    "Measurement does not change refresh cadence",
+    "Debug build passes with 0 warnings and 0 errors"
+   ],
+   "notes": "2026-11-29 buffy: alert rule coverage is mapped to ranked blind spots (CannotFire to Blind, Unknown to Degraded, Silent excluded because its inputs were readable) and written with channel and reason. Refresh cost is measured in LiveRefresh with a bounded per-page sample set (32 pages x 64 samples) and evaluated by RefreshBudget; only over-budget pages are listed, and an in-budget session states the slowest route once. 18 unit tests pass; Debug build clean. The bundle was not opened in a running build, and refresh measurement has not been compared against a real slow page."
   }
  ]
 }
