@@ -2422,6 +2422,28 @@
     "Focused IoT tests pass; Debug build has 0 warnings and 0 errors"
    ],
    "notes": "2026-11-29 buffy: ScanLocalNetwork set every ARP entry to CLEAN with zero risk and no probes, and the page rendered CLEAN plus 'No botnet signatures detected'. Discovery now uses UNKNOWN; Summarize recomputes the summary and is called after each probe so metrics, badge and report follow the probes. GetIpNetTable failures set IoTSummary.DiscoveryFailed instead of returning an empty list. 14 focused tests pass; Debug build 0 warnings/0 errors. UI and report not viewed in a running build."
+  },
+  {
+   "id": "DN-120",
+   "title": "Stop claiming ransomware protection when part of the check did not run",
+   "status": "completed",
+   "priority": "high",
+   "files": [
+    "src/Downpour.Contracts/RansomwareDefense.cs",
+    "src/Downpour.Core/RansomwareDefenseInspector.cs",
+    "src/Downpour.Desktop/Pages/RansomwarePage.xaml",
+    "src/Downpour.Desktop/Pages/RansomwarePage.xaml.cs",
+    "tests/Downpour.Tests/RansomwareDefenseInspectorTests.cs",
+    "docs/RANSOMWARE_POSTURE.md"
+   ],
+   "acceptance": [
+    "An unreadable directory, unreadable canary, unknown VSS state or unanswered alert store produces LIMITED, not PROTECTED",
+    "No surface claims real-time canary monitoring or continuous entropy detection",
+    "Canary wording distinguishes not deployed, intact, and unreadable",
+    "The report records readable directories, deployed/unreadable canaries and whether the alert store was checked",
+    "Focused ransomware tests pass; Debug build has 0 warnings and 0 errors"
+   ],
+   "notes": "2026-11-29 buffy: OverallStatus fell through to PROTECTED for any coverage gap, the notice and dialog claimed real-time monitoring, and 'canaries verified intact' appeared with zero decoys. ComputeOverallStatus adds LIMITED; VolumeShadowCopyPosture.AlertsChecked records whether the store answered; page and report wording now state what ran. 33 focused tests pass; Debug build 0 warnings/0 errors. UI not viewed."
   }
  ]
 }

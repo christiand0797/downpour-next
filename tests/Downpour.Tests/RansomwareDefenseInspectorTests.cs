@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Downpour.Contracts;
 using Downpour.Core;
 
 namespace Downpour.Tests;
@@ -129,6 +130,51 @@ public sealed class RansomwareDefenseInspectorTests
                 Directory.Delete(tempDir, true);
             }
         }
+    }
+
+    private static VolumeShadowCopyPosture KnownVss() => new("Running", false, [], AlertsChecked: true);
+
+    [Fact]
+    public void OverallStatus_ProtectsOnlyWhenTheWholeCheckRan()
+    {
+        Assert.Equal("PROTECTED", RansomwareDefenseInspector.ComputeOverallStatus([], [], KnownVss(), readableDirectories: 2));
+        Assert.Equal("LIMITED", RansomwareDefenseInspector.ComputeOverallStatus([], [], KnownVss(), readableDirectories: 0));
+        Assert.Equal("LIMITED", RansomwareDefenseInspector.ComputeOverallStatus([], [],
+            new VolumeShadowCopyPosture("Unknown (service inventory unavailable)", false, []), readableDirectories: 2));
+        Assert.Equal("LIMITED", RansomwareDefenseInspector.ComputeOverallStatus([], [],
+            new VolumeShadowCopyPosture("Running", false, [], AlertsChecked: false), readableDirectories: 2));
+    }
+
+    [Fact]
+    public void OverallStatus_AnUnreadableCanaryIsLimitedNotProtected()
+    {
+        var canary = new RansomwareCanaryStatus("x.canary", "C:\\x", true, false, 0, "Read Error: denied");
+
+        Assert.Equal("LIMITED", RansomwareDefenseInspector.ComputeOverallStatus([], [canary], KnownVss(), readableDirectories: 1));
+    }
+
+    [Fact]
+    public void OverallStatus_FindingsOutrankCoverage()
+    {
+        var critical = new RansomwareThreatIndicator("Ransom Note", "note", "C:\\x", "CRITICAL", DateTimeOffset.UtcNow);
+        var high = new RansomwareThreatIndicator("Entropy Surge", "entropy", "C:\\x", "HIGH", DateTimeOffset.UtcNow);
+
+        Assert.Equal("UNDER_ATTACK", RansomwareDefenseInspector.ComputeOverallStatus([critical], [], KnownVss(), 0));
+        Assert.Equal("ELEVATED_RISK", RansomwareDefenseInspector.ComputeOverallStatus([high], [], KnownVss(), 0));
+    }
+
+    [Fact]
+    public void Report_DoesNotClaimTamperingWasCheckedWhenTheAlertStoreWasNotRead()
+    {
+        var posture = new RansomwareDefensePosture([], [], [],
+            new VolumeShadowCopyPosture("Running", false, [], AlertsChecked: false),
+            0, 0, "LIMITED", DateTimeOffset.UtcNow, "notice");
+
+        var report = RansomwareDefenseInspector.GenerateReport(posture);
+
+        Assert.Contains("Alert Store Checked: no", report);
+        Assert.Contains("Not fully checked", report);
+        Assert.DoesNotContain("No tampering detected", report);
     }
 
     [Fact]

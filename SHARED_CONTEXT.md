@@ -1,5 +1,13 @@
 # Downpour Next shared context
 
+## 2026-11-29 ransomware posture stops claiming protection it did not check (buffy, DN-120)
+
+- The Ransomware route mapped every status other than UNDER_ATTACK/ELEVATED_RISK to `PROTECTED` and the headline said "Ransomware Defense Active & Protected" even when no directory was readable, no canary was deployed, the VSS service state was unknown and the alert store never answered. `RansomwareDefenseInspector.ComputeOverallStatus` adds `LIMITED` for those coverage gaps; the page shows `LIMITED VISIBILITY` and "Partially Checked".
+- The notice, XAML subtitle and rollback dialog claimed "real-time" canary monitoring and active entropy detection. All three now say the checks run only when the assessment runs, and the metric is **Files Read**.
+- "Canary decoys verified intact" was printed with zero deployed decoys and with read errors. The page reports deployed/intact/read-error counts and states that a missing decoy cannot detect disruption.
+- `VolumeShadowCopyPosture.AlertsChecked` distinguishes an unanswered alert store from "no tampering"; the page and report print "Not fully checked" and `Alert Store Checked: no` instead. `docs/RANSOMWARE_POSTURE.md`.
+- Verification: Debug build 0 warnings / 0 errors; 33 focused ransomware tests pass. The page, colours and report were not viewed in a running build; `LIMITED` is unit-tested through the pure status function.
+
 ## 2026-11-29 IoT discovery no longer calls every device clean (buffy, DN-119)
 
 - The IoT route read the Windows ARP cache and stamped every discovered device `ThreatLevel: "CLEAN"` with `RiskScore: 0`, then showed a green CLEAN badge, "No botnet signatures detected" and "Standard network device. No isolation needed." — although discovery opens no sockets. Discovery now uses `IoTDeviceScanner.UnprobedThreatLevel` (`UNKNOWN`); the badge reads `NOT PROBED`, detail says "Not probed", and the report says `Devices Probed: 0 of N`.

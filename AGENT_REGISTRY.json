@@ -5,10 +5,10 @@
   {
    "id": "buffy",
    "role": "agent",
-   "taskId": "DN-119",
+   "taskId": "DN-120",
    "status": "completed",
    "heartbeatUtc": "2026-11-29T00:00:00Z",
-   "notes": "IoT truthfulness: ARP discovery no longer labels devices clean, probe results refresh the summary/badge/report, and ARP read failure is distinct from an empty cache. 14 focused tests pass; Debug build 0 warnings/0 errors."
+   "notes": "Ransomware truthfulness: coverage gaps produce LIMITED instead of PROTECTED, the continuous-monitoring claim is gone, canary wording distinguishes not deployed/read error/intact, and an unanswered alert store is not 'no tampering'. 33 focused tests pass; Debug build 0 warnings/0 errors."
   },
   {
    "id": "codex-primary",

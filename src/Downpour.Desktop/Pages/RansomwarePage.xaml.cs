@@ -58,6 +58,7 @@ public sealed partial class RansomwarePage : Page
             {
                 "UNDER_ATTACK" => "UNDER ATTACK",
                 "ELEVATED_RISK" => "ELEVATED RISK",
+                "LIMITED" => "LIMITED VISIBILITY",
                 _ => "PROTECTED"
             };
 
@@ -65,6 +66,7 @@ public sealed partial class RansomwarePage : Page
             {
                 "UNDER_ATTACK" => Color.FromArgb(0xFF, 0xFF, 0x7B, 0x72),
                 "ELEVATED_RISK" => Color.FromArgb(0xFF, 0xFA, 0xCA, 0x5E),
+                "LIMITED" => Color.FromArgb(0xFF, 0xFA, 0xCA, 0x5E),
                 _ => Color.FromArgb(0xFF, 0x56, 0xD3, 0x64)
             };
             OverallStatusText.Foreground = new SolidColorBrush(statusColor);
@@ -80,12 +82,21 @@ public sealed partial class RansomwarePage : Page
             {
                 "UNDER_ATTACK" => "High-Severity Ransomware Activity Detected!",
                 "ELEVATED_RISK" => "Ransomware Defense Warning: Elevated Risk Factors",
-                _ => "Ransomware Defense Active & Protected"
+                "LIMITED" => "Ransomware Defense Partially Checked",
+                _ => "Ransomware Defense: No Indicators Found"
             };
 
-            StatusDetail.Text = posture.ThreatIndicators.Count == 0
-                ? $"Monitored {posture.TotalFilesMonitored:N0} files across {posture.ProtectedDirectories.Count} directories. Canary decoys verified intact."
-                : $"Detected {posture.ThreatIndicators.Count} potential threat indicator(s). Review activity log and indicators list.";
+            var readableDirs = posture.ProtectedDirectories.Count(d => d.IsAccessible);
+            var deployedCanaries = posture.Canaries.Count(c => c.Exists);
+            var intactCanaries = posture.Canaries.Count(c => c.Status == "Active");
+            var unreadableCanaries = posture.Canaries.Count(c => c.Status.StartsWith("Read Error", StringComparison.Ordinal));
+            StatusDetail.Text = posture.ThreatIndicators.Count > 0
+                ? $"Detected {posture.ThreatIndicators.Count} potential threat indicator(s). Review activity log and indicators list."
+                : $"Read {posture.TotalFilesMonitored:N0} files in {readableDirs} of {posture.ProtectedDirectories.Count} configured directories"
+                    + (unreadableCanaries > 0 ? $"; {unreadableCanaries} canary file(s) could not be read"
+                        : deployedCanaries == 0 ? "; no canary decoy is deployed, so canary disruption cannot be detected"
+                        : $"; {intactCanaries} of {deployedCanaries} deployed canary decoy(s) verified intact")
+                    + ".";
 
             // Protected Directory Rows
             DirectoryRows.Clear();
@@ -112,7 +123,11 @@ public sealed partial class RansomwarePage : Page
 
             // VSS Card
             var vss = posture.VssPosture;
-            var vssText = $"VSS Service State: {vss.VssServiceStatus} | Anti-Recovery: {(vss.HasRecentVssTampering ? "TAMPERING FLAGGED" : "Nominal")}";
+            var vssKnown = !vss.VssServiceStatus.StartsWith("Unknown", StringComparison.OrdinalIgnoreCase);
+            var antiRecovery = vss.HasRecentVssTampering ? "TAMPERING FLAGGED"
+                : vssKnown && vss.AlertsChecked ? "No tampering signal in VSS state or retained alerts"
+                : $"Not fully checked — {(!vssKnown ? "VSS service state unknown" : "alert store did not answer")}";
+            var vssText = $"VSS Service State: {vss.VssServiceStatus} | Anti-Recovery: {antiRecovery}";
             if (vss.TamperingEvidence.Count > 0)
             {
                 vssText += $"\nEvidence: {string.Join("; ", vss.TamperingEvidence)}";
@@ -185,7 +200,7 @@ public sealed partial class RansomwarePage : Page
             var dialog = new ContentDialog
             {
                 Title = "File Rollback Guarded",
-                Content = "Automated file rollback and Volume Shadow Copy (VSS) snapshot restoration are strictly guarded under Downpour's least-privilege security policy (AGENTS.md & SECURITY.md).\r\n\r\nRestoring system volumes or overwriting files requires an audited action broker (DN-008) with verifiable operator consent and rollback proof.\r\n\r\nDecoy canary monitoring, anti-recovery detection, and passive entropy disruption analysis remain active.",
+                Content = "Automated file rollback and Volume Shadow Copy (VSS) snapshot restoration are strictly guarded under Downpour's least-privilege security policy (AGENTS.md & SECURITY.md).\r\n\r\nRestoring system volumes or overwriting files requires an audited action broker (DN-008) with verifiable operator consent and rollback proof.\r\n\r\nCanary decoys and document entropy are checked when you run an assessment; nothing watches them continuously.",
                 CloseButtonText = "OK",
                 XamlRoot = this.XamlRoot
             };

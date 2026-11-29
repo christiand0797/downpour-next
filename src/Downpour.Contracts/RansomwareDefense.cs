@@ -26,7 +26,8 @@ public sealed record RansomwareThreatIndicator(
 public sealed record VolumeShadowCopyPosture(
     string VssServiceStatus,
     bool HasRecentVssTampering,
-    IReadOnlyList<string> TamperingEvidence);
+    IReadOnlyList<string> TamperingEvidence,
+    bool AlertsChecked = true);
 
 public sealed record RansomwareDefensePosture(
     IReadOnlyList<RansomwareProtectedDirectory> ProtectedDirectories,

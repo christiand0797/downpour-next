@@ -1,5 +1,13 @@
 # Downpour Next TODO
 
+## 2026-11-29 ransomware posture stops claiming protection it did not check (buffy, DN-120)
+
+- [x] Overall status: the page mapped every status other than UNDER_ATTACK/ELEVATED_RISK to "PROTECTED" and the headline said "Ransomware Defense Active & Protected" even when no directory was readable, the only canaries were `Not Deployed`, the VSS state was unknown and the alert store never answered. `ComputeOverallStatus` now returns `LIMITED` when any of those happened; the page shows `LIMITED VISIBILITY` / "Partially Checked".
+- [x] Continuous-monitoring claim: the security notice, the XAML subtitle and the rollback dialog said canary monitoring and entropy detection were active in real time. They run only when the assessment runs; all three now say so, and the metric is **Files Read** instead of "Files Monitored".
+- [x] Canary wording: "Canary decoys verified intact" appeared with zero deployed decoys and with read errors. The page now states the deployed/intact/read-error counts and says a missing decoy cannot detect disruption.
+- [x] Alert store: a null snapshot was treated as "no tampering". `VolumeShadowCopyPosture.AlertsChecked` records whether the store answered; the page and report say "Not fully checked" instead of "Nominal"/"No tampering detected". 33 focused tests pass; Debug build 0 warnings / 0 errors. `docs/RANSOMWARE_POSTURE.md`.
+- [ ] The page, status colours and report were not viewed in a running build. The `LIMITED` path is unit-tested against the pure status function, not forced on screen.
+
 ## 2026-11-29 IoT discovery no longer calls every device clean (buffy, DN-119)
 
 - [x] Discovery labels: `ScanLocalNetwork` read the ARP cache and stamped every device `ThreatLevel: "CLEAN"`, `RiskScore: 0`, so an unprobed device showed a green CLEAN badge, "No botnet signatures detected" and "Standard network device. No isolation needed." while no port had been touched. `IoTDeviceScanner.UnprobedThreatLevel` (`UNKNOWN`) is now the discovery state; the page badge reads `NOT PROBED`, per-device detail says "Not probed", and the report says `Devices Probed: 0 of N`. `docs/IOT_INSPECTION.md`.

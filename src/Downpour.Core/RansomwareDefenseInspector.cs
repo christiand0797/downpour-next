@@ -202,22 +202,10 @@ public static class RansomwareDefenseInspector
 
         // 4. Compute Overall Posture Verdict
         var indList = indicators.OrderByDescending(i => i.Severity == "CRITICAL" ? 3 : i.Severity == "HIGH" ? 2 : 1).ToList();
+        var readableDirectories = protectedDirs.Count(d => d.IsAccessible);
+        var overallStatus = ComputeOverallStatus(indList, canaries, vssPosture, readableDirectories);
 
-        string overallStatus;
-        if (indList.Any(i => i.Severity == "CRITICAL") || canaries.Any(c => c.Status is "Encrypted" or "Tampered"))
-        {
-            overallStatus = "UNDER_ATTACK";
-        }
-        else if (indList.Any(i => i.Severity == "HIGH") || vssPosture.HasRecentVssTampering || vssPosture.VssServiceStatus == "Disabled")
-        {
-            overallStatus = "ELEVATED_RISK";
-        }
-        else
-        {
-            overallStatus = "PROTECTED";
-        }
-
-        const string notice = "File restoration and automated rollback actions are guarded under least-privilege security policy. Executing system rollback requires an audited action broker (DN-008). Real-time canary monitoring and passive entropy disruption detection are active.";
+        const string notice = "File restoration and automated rollback actions are guarded under least-privilege security policy. Executing system rollback requires an audited action broker (DN-008). Canary decoys and document entropy are checked when you run this assessment; nothing watches them continuously.";
 
         return new RansomwareDefensePosture(
             ProtectedDirectories: protectedDirs,
@@ -229,6 +217,28 @@ public static class RansomwareDefenseInspector
             OverallStatus: overallStatus,
             InspectedAtUtc: DateTimeOffset.UtcNow,
             SecurityNotice: notice);
+    }
+
+    /// <summary>
+    /// Under-attack and elevated-risk come from findings. When nothing was found but part of the check could not run,
+    /// the result is LIMITED rather than PROTECTED: an unread directory, an unreadable canary, an unknown VSS state
+    /// and an unanswered alert store all mean part of the scope was not inspected.
+    /// </summary>
+    internal static string ComputeOverallStatus(
+        IReadOnlyList<RansomwareThreatIndicator> indicators,
+        IReadOnlyList<RansomwareCanaryStatus> canaries,
+        VolumeShadowCopyPosture vss,
+        int readableDirectories)
+    {
+        if (indicators.Any(i => i.Severity == "CRITICAL") || canaries.Any(c => c.Status is "Encrypted" or "Tampered"))
+            return "UNDER_ATTACK";
+        if (indicators.Any(i => i.Severity == "HIGH") || vss.HasRecentVssTampering || vss.VssServiceStatus == "Disabled")
+            return "ELEVATED_RISK";
+        var limited = readableDirectories == 0
+            || canaries.Any(c => c.Status.StartsWith("Read Error", StringComparison.OrdinalIgnoreCase))
+            || vss.VssServiceStatus.StartsWith("Unknown", StringComparison.OrdinalIgnoreCase)
+            || !vss.AlertsChecked;
+        return limited ? "LIMITED" : "PROTECTED";
     }
 
     public static bool IsRansomNote(string fileName)
@@ -418,6 +428,7 @@ public static class RansomwareDefenseInspector
         }
 
         // 2. Query Alerts for VSS destruction patterns
+        var alertsChecked = false;
         try
         {
             var aClient = alertClient ?? new SecurityAlertClient();
@@ -427,6 +438,7 @@ public static class RansomwareDefenseInspector
 
             if (snapshot is not null)
             {
+                alertsChecked = true;
                 foreach (var alert in snapshot.Alerts)
                 {
                     var title = alert.Title ?? string.Empty;
@@ -458,7 +470,10 @@ public static class RansomwareDefenseInspector
             evidence.Add("Security alerts could not be read, so shadow-copy deletion activity was not checked.");
         }
 
-        return new VolumeShadowCopyPosture(vssStatus, hasTampering, evidence);
+        if (!alertsChecked && !evidence.Any(e => e.Contains("Security alerts could not be read", StringComparison.Ordinal)))
+            evidence.Add("The alert store did not answer, so shadow-copy deletion activity was not checked.");
+
+        return new VolumeShadowCopyPosture(vssStatus, hasTampering, evidence, alertsChecked);
     }
 
     public static string GenerateReport(RansomwareDefensePosture posture)
@@ -467,13 +482,19 @@ public static class RansomwareDefenseInspector
         sb.AppendLine("=== DOWNPOUR RANSOMWARE DEFENSE & POSTURE REPORT ===");
         sb.AppendLine($"Timestamp:         {posture.InspectedAtUtc:yyyy-MM-dd HH:mm:ss} UTC");
         sb.AppendLine($"Overall Status:    {posture.OverallStatus}");
-        sb.AppendLine($"Total Monitored:   {posture.TotalFilesMonitored:N0} files ({posture.TotalBytesMonitored / 1024.0 / 1024.0:F2} MiB)");
-        sb.AppendLine($"Protected Dirs:    {posture.ProtectedDirectories.Count} configured");
+        var readableDirectories = posture.ProtectedDirectories.Count(d => d.IsAccessible);
+        var deployedCanaries = posture.Canaries.Count(c => c.Exists);
+        var unreadableCanaries = posture.Canaries.Count(c => c.Status.StartsWith("Read Error", StringComparison.OrdinalIgnoreCase));
+        var vssKnown = !posture.VssPosture.VssServiceStatus.StartsWith("Unknown", StringComparison.OrdinalIgnoreCase);
+        sb.AppendLine($"Total Read:        {posture.TotalFilesMonitored:N0} files ({posture.TotalBytesMonitored / 1024.0 / 1024.0:F2} MiB)");
+        sb.AppendLine($"Protected Dirs:    {posture.ProtectedDirectories.Count} configured ({readableDirectories} readable)");
+        sb.AppendLine($"Canary Decoys:     {deployedCanaries} deployed ({unreadableCanaries} unreadable)");
         sb.AppendLine();
 
         sb.AppendLine("=== VOLUME SHADOW COPY (VSS) POSTURE ===");
         sb.AppendLine($"VSS Service State: {posture.VssPosture.VssServiceStatus}");
-        sb.AppendLine($"Tampering Flagged: {(posture.VssPosture.HasRecentVssTampering ? "[!] YES - Anti-Recovery Detected" : "No tampering detected")}");
+        sb.AppendLine($"Alert Store Checked: {(posture.VssPosture.AlertsChecked ? "yes" : "no")}");
+        sb.AppendLine($"Tampering Flagged: {(posture.VssPosture.HasRecentVssTampering ? "[!] YES - Anti-Recovery Detected" : vssKnown && posture.VssPosture.AlertsChecked ? "No tampering signal in the VSS state or retained alerts" : "Not fully checked (VSS state unknown or alert store unavailable)")}");
         if (posture.VssPosture.TamperingEvidence.Count > 0)
         {
             sb.AppendLine("Evidence:");
@@ -505,7 +526,7 @@ public static class RansomwareDefenseInspector
         sb.AppendLine($"=== DETECTED THREAT INDICATORS ({posture.ThreatIndicators.Count}) ===");
         if (posture.ThreatIndicators.Count == 0)
         {
-            sb.AppendLine("  No ransom notes, suspicious extensions, canary disruptions, or VSS tampering found.");
+            sb.AppendLine("  No ransom notes, suspicious extensions, canary disruptions, or VSS tampering found in the files and alerts that could be read.");
         }
         else
         {
