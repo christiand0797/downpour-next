@@ -52,6 +52,7 @@
                     <TextBlock Text="CHANGES SINCE THE PREVIOUS SCAN" FontSize="11" FontWeight="SemiBold" CharacterSpacing="85" Foreground="{StaticResource HudTextDimBrush}" />
                     <TextBlock x:Name="DigestCount" Grid.Column="1" FontSize="10" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="First scan of this view." TextTrimming="CharacterEllipsis" />
                 </Grid>
+                <TextBlock x:Name="LedgerText" FontSize="10" Foreground="{ThemeResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
                 <ItemsControl ItemsSource="{x:Bind DigestRows}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>

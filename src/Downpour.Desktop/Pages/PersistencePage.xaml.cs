@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.IO;
 using Downpour.Contracts;
 using Downpour.Core;
 using Microsoft.UI.Xaml;
@@ -14,6 +15,8 @@ public sealed partial class PersistencePage : Page
     private const string AllCategories = "All categories";
     private static readonly LocalChangeArea[] DigestAreas = [LocalChangeArea.Autorun, LocalChangeArea.ScheduledTask, LocalChangeArea.Driver];
     private readonly PersistenceInventoryClient _client = new();
+    private readonly ChangeLedgerStore _ledger = ChangeLedgerStore.Open(Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DownpourNext", "state", "change-ledger.v1.json"));
     private IReadOnlyList<PersistenceEntry> _entries = [];
     private IReadOnlyList<PersistenceEntry>? _digestBaseline;
     private bool _requestInFlight;
@@ -125,6 +128,7 @@ public sealed partial class PersistencePage : Page
         var baseline = _digestBaseline;
         _digestBaseline = entries;
         DigestRows.Clear();
+        RenderLedger();
         if (baseline is null)
         {
             DigestCount.Text = "First scan of this view · the digest compares with the next scan.";
@@ -144,6 +148,36 @@ public sealed partial class PersistencePage : Page
             ? "No listed autostart, task, or driver item appeared or disappeared since the previous scan."
             : $"{changes.Count:N0} change{(changes.Count == 1 ? "" : "s")} since the previous scan · showing {(changes.Count > 8 ? "the top 8" : "all")}";
         NoDigest.Visibility = DigestRows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (changes.Count > 0) _ = PersistChangesAsync(changes, DateTimeOffset.UtcNow);
+    }
+
+    /// <summary>
+    /// The durable half of the digest: the session comparison above answers "since the previous scan", while the ledger
+    /// answers "what appeared last Tuesday" after a restart. It keeps only the change keys already shown here, drops a
+    /// repeat within an hour, and retains 90 days or 2,000 entries.
+    /// </summary>
+    private void RenderLedger()
+    {
+        if (_ledger.LoadProblem is { } problem)
+        {
+            LedgerText.Text = $"Change history unavailable: {problem} A new history is kept from this scan.";
+            return;
+        }
+        LedgerText.Text = _ledger.Count == 0
+            ? "Change history: nothing recorded yet; changes are kept for 90 days."
+            : $"Change history: {_ledger.Count:N0} change(s) kept for 90 days · " +
+              $"{_ledger.Since(DateTimeOffset.UtcNow - TimeSpan.FromDays(1)).Count:N0} in the last 24 hours";
+    }
+
+    private async Task PersistChangesAsync(IReadOnlyList<LocalChange> changes, DateTimeOffset at)
+    {
+        var result = await Task.Run(() => _ledger.AppendAsync(changes, at));
+        if (!result.Persisted)
+        {
+            LedgerText.Text = "Change history could not be saved; the digest above is still correct for this scan.";
+            return;
+        }
+        RenderLedger();
     }
 
     private static IEnumerable<(LocalChangeArea Area, string Key, string Label)> Flatten(IEnumerable<PersistenceEntry> entries) =>

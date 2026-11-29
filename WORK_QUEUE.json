@@ -2202,6 +2202,28 @@
     "Desktop build passes with 0 warnings and 0 errors"
    ],
    "notes": "2026-11-29 buffy: the Emergency page builds the kit at load from NetworkInterface.GetIsNetworkAvailable() and the shipped case-pack export, validates it, and renders each step with a bold title and its detail. A validation failure replaces the list with the refusal text rather than showing a plan that could change the host. Desktop build clean; the kit was not viewed in a running build. The plan itself is covered by FollowUpOperatorFoundationsTests."
+  },
+  {
+   "id": "DN-110",
+   "title": "Keep the local change digest durable across restarts",
+   "status": "completed",
+   "priority": "high",
+   "files": [
+    "src/Downpour.Core/ChangeLedger.cs",
+    "src/Downpour.Core/ChangeLedgerStore.cs",
+    "src/Downpour.Desktop/Pages/PersistencePage.xaml",
+    "src/Downpour.Desktop/Pages/PersistencePage.xaml.cs",
+    "tests/Downpour.Tests/ChangeLedgerStoreTests.cs",
+    "docs/CHANGE_LEDGER.md"
+   ],
+   "acceptance": [
+    "ChangeLedger acquires a durable file-backed call site",
+    "A torn or unreadable history starts empty and says so instead of failing the page",
+    "Writes replace the file atomically and off the UI thread",
+    "The page states how much history is kept and how much happened in the last day",
+    "Debug build passes with 0 warnings and 0 errors"
+   ],
+   "notes": "2026-11-29 buffy: ChangeLedgerStore gives the ledger a file at LOCALAPPDATA\\DownpourNext\\state\\change-ledger.v1.json. Saves go through a .tmp file and a replacing move, appends are serialized by a semaphore and run off the UI thread, and a corrupt or unreadable file starts an empty history with a stated reason instead of failing the page. The Persistence page appends each scan's ranked changes and shows how many are kept and how many happened in the last 24 hours; a failed save says so while the session digest remains correct. 4 new tests cover reopen, hourly dedupe, corrupt-file recovery and failed save; all 13 tests in the two relevant classes pass, Debug build clean. The history line was not viewed in a running build and no restart was observed."
   }
  ]
 }
