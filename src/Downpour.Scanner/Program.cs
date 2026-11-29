@@ -30,12 +30,23 @@ YaraEngine engine;
 try
 {
     engine = YaraEngine.LoadDirectory(Path.Combine(AppContext.BaseDirectory, "yara_rules"));
-    engine.LowConfidence = RuleQuality.Load(Path.Combine(AppContext.BaseDirectory, "rule_quality.json"));
 }
 catch (InvalidOperationException ex)
 {
     Write(new ScannerReady(1, YaraX.PinnedVersion, 0, [], ex.Message));
     return 4;
+}
+
+try
+{
+    engine.LowConfidence = RuleQuality.Load(Path.Combine(AppContext.BaseDirectory, "rule_quality.json"), engine.RuleCount);
+}
+catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or JsonException)
+{
+    engine.Dispose();
+    var reason = ex.Message.Length <= 300 ? ex.Message : ex.Message[..300];
+    Write(new ScannerReady(1, YaraX.PinnedVersion, 0, [], "The bundled rule-quality measurements are unusable: " + reason));
+    return 6;
 }
 
 using (engine)

@@ -1,25 +1,29 @@
 using System.Text.Json;
+using Downpour.Core;
 
 namespace Downpour.Scanner;
 
-/// <summary>Reads rule_quality.json. A missing or unreadable file marks every rule low confidence (fail quiet, not loud).</summary>
+/// <summary>
+/// Reads <c>rule_quality.json</c> through <see cref="DetectionQualityBudget"/>. A missing, unreadable or stale file is an
+/// error: the previous fallback marked every rule low confidence, which silently suppressed every YARA finding instead of
+/// reporting that the measurements were unusable. The helper validates the file against its pinned hash before calling
+/// this, so a normal start cannot reach the failure path.
+/// </summary>
 public static class RuleQuality
 {
     public const string AllRules = "*";
+    public const int MaximumFileBytes = 1024 * 1024;
 
-    public static IReadOnlySet<string> Load(string path)
+    public static IReadOnlySet<string> Load(string path, int ruleCount)
     {
-        try
-        {
-            if (!File.Exists(path) || new FileInfo(path).Length > 1024 * 1024) return new HashSet<string> { AllRules };
-            using var document = JsonDocument.Parse(File.ReadAllBytes(path));
-            if (!document.RootElement.TryGetProperty("lowConfidence", out var rules) || rules.ValueKind != JsonValueKind.Object)
-                return new HashSet<string> { AllRules };
-            return rules.EnumerateObject().Select(rule => rule.Name).ToHashSet(StringComparer.Ordinal);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
-        {
-            return new HashSet<string> { AllRules };
-        }
+        if (ruleCount < 1) throw new ArgumentOutOfRangeException(nameof(ruleCount));
+        var file = new FileInfo(path);
+        if (!file.Exists) throw new InvalidDataException("The rule-quality measurements are missing.");
+        if (file.Length is < 1 or > MaximumFileBytes) throw new InvalidDataException("The rule-quality measurements have an unusable size.");
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var budget = DetectionQualityBudget.Load(stream);
+        if (budget.RuleCount != ruleCount)
+            throw new InvalidDataException($"The rule-quality measurements cover {budget.RuleCount} rules but this build loaded {ruleCount}.");
+        return budget.CleanFileMatches.Keys.ToHashSet(StringComparer.Ordinal);
     }
 }

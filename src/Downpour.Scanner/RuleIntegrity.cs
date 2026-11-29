@@ -5,7 +5,7 @@ namespace Downpour.Scanner;
 
 /// <summary>
 /// Outcome of the rule integrity check. <see cref="Problem"/> covers the manifest itself; <see cref="Violations"/> covers
-/// individual rule files. Nothing is loaded unless both are empty.
+/// individual trust inputs. Nothing is loaded unless both are empty.
 /// </summary>
 public sealed record RuleIntegrityReport(IReadOnlyList<ContentViolation> Violations, string? Problem)
 {
@@ -32,16 +32,19 @@ public sealed record RuleIntegrityReport(IReadOnlyList<ContentViolation> Violati
 }
 
 /// <summary>
-/// Verifies the bundled rule files against <c>yara_rules.sha256</c> before YARA-X is allowed to compile them. A missing,
-/// changed or extra <c>.yar</c> file stops the load entirely: rules are a trust input, and a dropped file can add
-/// detection while an edited file can make a rule never match. The manifest is local and unsigned, so this detects
-/// drift and partial updates rather than proving publisher authenticity.
+/// Verifies the bundled rule files and the rule-quality measurements against <c>yara_rules.sha256</c> before YARA-X is
+/// allowed to compile anything. A missing, changed or extra trust input stops the load entirely: rules decide what is
+/// detected, and <c>rule_quality.json</c> decides which matches may raise alerts, so a dropped file or an edited quality
+/// list can silence findings without touching an executable. The manifest is local and unsigned, so this detects drift
+/// and partial updates rather than proving publisher authenticity.
 /// </summary>
 public static class RuleIntegrity
 {
     public const string ManifestFileName = "yara_rules.sha256";
     public const string RulesDirectoryName = "yara_rules";
+    public const string QualityFileName = "rule_quality.json";
     public const int MaximumManifestBytes = 64 * 1024;
+    public const int MaximumQualityBytes = 1024 * 1024;
     public const int MaximumRules = 200;
 
     public static RuleIntegrityReport Verify(string baseDirectory)
@@ -87,10 +90,22 @@ public static class RuleIntegrity
                     actual[RulesDirectoryName + "/" + Path.GetFileName(file)] = Convert.ToHexString(SHA256.HashData(stream));
                 }
             }
+
+            var qualityPath = Path.Combine(baseDirectory, QualityFileName);
+            if (File.Exists(qualityPath))
+            {
+                var quality = new FileInfo(qualityPath);
+                if ((quality.Attributes & FileAttributes.ReparsePoint) != 0)
+                    return new([], "The bundled rule-quality measurements are a link.");
+                if (quality.Length is < 1 or > MaximumQualityBytes)
+                    return new([], "The bundled rule-quality measurements have an unusable size.");
+                using var stream = new FileStream(qualityPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                actual[QualityFileName] = Convert.ToHexString(SHA256.HashData(stream));
+            }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            return new([], "The bundled YARA rule files could not be read for their integrity check.");
+            return new([], "The bundled YARA trust inputs could not be read for their integrity check.");
         }
 
         return new(TrustedContentIntegrity.Verify(pinned, actual), null);
@@ -110,19 +125,24 @@ public static class RuleIntegrity
             if (path.StartsWith('*')) path = path[1..];
             if (hash.Length != 64 || !hash.All(char.IsAsciiHexDigit))
                 return (pinned, "The bundled YARA rule manifest has a malformed hash.");
-            if (!path.StartsWith(RulesDirectoryName + "/", StringComparison.OrdinalIgnoreCase) ||
-                path.Length <= RulesDirectoryName.Length + 5 ||
-                path.IndexOf('/', RulesDirectoryName.Length + 1) >= 0 ||
-                !path.EndsWith(".yar", StringComparison.OrdinalIgnoreCase) ||
-                path.Any(char.IsControl) || path.Contains(':'))
-                return (pinned, "The bundled YARA rule manifest has an unsafe rule path.");
+            if (path.Contains(':') || path.Any(char.IsControl))
+                return (pinned, "The bundled YARA rule manifest has an unsafe path.");
+            var isQuality = path.Equals(QualityFileName, StringComparison.OrdinalIgnoreCase);
+            var isRule = path.StartsWith(RulesDirectoryName + "/", StringComparison.OrdinalIgnoreCase) &&
+                path.Length > RulesDirectoryName.Length + 5 &&
+                path.IndexOf('/', RulesDirectoryName.Length + 1) < 0 &&
+                path.EndsWith(".yar", StringComparison.OrdinalIgnoreCase);
+            if (!isQuality && !isRule)
+                return (pinned, "The bundled YARA rule manifest names a file outside the rules and quality inputs.");
             if (!pinned.TryAdd(path, hash))
-                return (pinned, "The bundled YARA rule manifest names a rule file twice.");
-            if (pinned.Count > MaximumRules)
+                return (pinned, "The bundled YARA rule manifest names a trust input twice.");
+            if (pinned.Count > MaximumRules + 1)
                 return (pinned, $"The bundled YARA rule manifest names more than {MaximumRules} rule files.");
         }
-        return pinned.Count == 0
-            ? (pinned, "The bundled YARA rule manifest names no rule file.")
-            : (pinned, null);
+        if (!pinned.ContainsKey(QualityFileName))
+            return (pinned, "The bundled YARA rule manifest does not pin rule_quality.json.");
+        if (!pinned.Keys.Any(path => path.StartsWith(RulesDirectoryName + "/", StringComparison.OrdinalIgnoreCase)))
+            return (pinned, "The bundled YARA rule manifest names no rule file.");
+        return (pinned, null);
     }
 }

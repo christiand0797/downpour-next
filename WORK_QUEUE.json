@@ -2267,6 +2267,30 @@
     "Focused pipe tests pass; Debug build passes with 0 warnings and 0 errors"
    ],
    "notes": "2026-11-29 buffy: the factory every named pipe uses now validates its own DACL and throws rather than returning a widened one. Only allow rules are inspected, so a deny ACE for a broad group is not misread as a grant. 3 new tests cover the real ACL, both broad groups and the deny case. The refusal path is compiled and unit-tested, not observed in a running service."
+  },
+  {
+   "id": "DN-113",
+   "title": "Pin the rule-quality measurements that decide which matches alert",
+   "status": "completed",
+   "priority": "high",
+   "files": [
+    "src/Downpour.Scanner/RuleIntegrity.cs",
+    "src/Downpour.Scanner/RuleQuality.cs",
+    "src/Downpour.Scanner/Program.cs",
+    "src/Downpour.Scanner/yara_rules.sha256",
+    "src/Downpour.Core/DetectionQualityBudget.cs",
+    "tests/Downpour.Tests/YaraRuleIntegrityTests.cs",
+    "tests/Downpour.Tests/RuleQualityTests.cs",
+    "docs/YARA_RULE_INTEGRITY.md"
+   ],
+   "acceptance": [
+    "rule_quality.json is a pinned trust input in the same manifest as the rules",
+    "Deleting or changing the quality file stops the scanner before any rule is compiled",
+    "A stale or malformed quality file is an error instead of marking every rule low confidence",
+    "DetectionQualityBudget has a call site and validates the schema and rule count",
+    "Focused YARA and rule-quality tests pass; Debug build passes with 0 warnings and 0 errors"
+   ],
+   "notes": "2026-11-29 buffy: rule_quality.json decides which YARA matches may raise alerts; the old loader marked every rule low confidence when it was missing or unreadable, so deleting it silently suppressed all YARA findings. The regenerated manifest now pins it, RuleIntegrity requires it and fails closed, and RuleQuality.Load parses through DetectionQualityBudget, checks the recorded rule count against the loaded engine and throws (helper exit 6) instead of failing quiet. 6 new tests; the real helper integration test covers the intact path. The failure line was not viewed in a running build."
   }
  ]
 }
