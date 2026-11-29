@@ -19,27 +19,36 @@ public sealed class SigmaAmsiEventProcessor
     internal const int MaximumDedupEntries = 4096;
     internal int DedupEntryCount => _recentAlerts.Count;
     internal string? AmsiWarning { get; private set; }
+    internal string? BundledRulesProblem { get; }
+    internal int BundledRuleCount { get; }
 
     public SigmaAmsiEventProcessor(ILogger<SigmaAmsiEventProcessor> logger) : this(logger, null, null) { }
 
     internal SigmaAmsiEventProcessor(ILogger<SigmaAmsiEventProcessor> logger,
-        Func<string, string, AmsiScanOutcome>? scan, TimeProvider? timeProvider = null)
+        Func<string, string, AmsiScanOutcome>? scan, TimeProvider? timeProvider = null, string? rulesBaseDirectory = null)
     {
         _logger = logger;
         _scan = scan ?? ((text, name) => AmsiIntegration.ScanStringWithStatus(text, name));
         _time = timeProvider ?? TimeProvider.System;
         
         var builtin = SigmaEngine.GetBuiltinRules();
-        var rulesDir = SigmaEngine.GetDefaultRulesDirectory();
+        var baseDirectory = rulesBaseDirectory ?? AppContext.BaseDirectory;
+        var rulesDir = Path.Combine(baseDirectory, SigmaRuleIntegrity.DirectoryName);
         List<SigmaRule> bundled = [];
+        var integrity = SigmaRuleIntegrity.Verify(baseDirectory);
 
-        if (Directory.Exists(rulesDir))
+        if (!integrity.IsIntact)
         {
-            var files = Directory.GetFiles(rulesDir, "*.yml", SearchOption.TopDirectoryOnly)
-                .Concat(Directory.GetFiles(rulesDir, "*.yaml", SearchOption.TopDirectoryOnly))
-                .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
-                .ToList();
-
+            BundledRulesProblem = integrity.Describe();
+            _logger.LogError("{Problem}", BundledRulesProblem);
+        }
+        else if (!Directory.Exists(rulesDir))
+        {
+            _logger.LogWarning("Bundled Sigma rules directory not found at {RulesDir}.", rulesDir);
+        }
+        else
+        {
+            var files = SigmaEngine.EnumerateRuleFiles(rulesDir);
             bundled = SigmaEngine.LoadFromYamlFiles(files, out var report);
 
             if (report.UnsupportedRulesCount > 0)
@@ -53,10 +62,7 @@ public sealed class SigmaAmsiEventProcessor
                     report.ValidRulesLoaded, rulesDir);
             }
         }
-        else
-        {
-            _logger.LogWarning("Bundled Sigma rules directory not found at {RulesDir}.", rulesDir);
-        }
+        BundledRuleCount = bundled.Count;
 
         // Bundled v29 rules win over built-ins with the same title, so one script block does not raise two alerts.
         var bundledTitles = new HashSet<string>(bundled.Select(rule => rule.Title), StringComparer.OrdinalIgnoreCase);

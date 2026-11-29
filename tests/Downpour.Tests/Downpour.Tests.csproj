@@ -27,6 +27,7 @@
     <Content Include="..\..\capabilities.json" Link="capabilities.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="replay\alert-replay-corpus.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\src\Downpour.Service\sigma_rules\**\*" Link="sigma_rules\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\src\Downpour.Service\sigma_rules.sha256" Link="sigma_rules.sha256" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

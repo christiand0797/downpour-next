@@ -2312,6 +2312,32 @@
     "Focused detector tests pass; Debug build passes with 0 warnings and 0 errors"
    ],
    "notes": "2026-11-29 buffy: the Network page now shows '· encrypted DNS port' for a connection whose remote endpoint is port 853 and adds a Port context field explaining the registered DNS-over-TLS port and the limits of a port observation. EncryptedDnsDetector gained a host:port overload with bracketed IPv6 and malformed-endpoint handling; 8 new theory cases. Read-only and nothing persisted. The row suffix and detail field were compiled but not viewed in a running build."
+  },
+  {
+   "id": "DN-115",
+   "title": "Pin the bundled Sigma rules before the service loads them",
+   "status": "completed",
+   "priority": "high",
+   "files": [
+    "src/Downpour.Service/SigmaRuleIntegrity.cs",
+    "src/Downpour.Service/SigmaEngine.cs",
+    "src/Downpour.Service/SigmaAmsiEventProcessor.cs",
+    "src/Downpour.Service/SigmaAmsiPushWorker.cs",
+    "src/Downpour.Service/Downpour.Service.csproj",
+    "src/Downpour.Service/sigma_rules.sha256",
+    "src/Downpour.Service/sigma_rules/README.md",
+    "tests/Downpour.Tests/SigmaRuleIntegrityTests.cs",
+    "tests/Downpour.Tests/Downpour.Tests.csproj",
+    "docs/SIGMA_RULE_INTEGRITY.md"
+   ],
+   "acceptance": [
+    "Every bundled Sigma rule file is pinned and verified before compilation",
+    "A missing, changed or unexpected rule skips the whole bundled set; built-in rules remain active",
+    "The failure is visible as a CRITICAL integrity finding and an Alerts source warning",
+    "The loader and the integrity check share one file enumeration, including .json",
+    "Focused Sigma tests pass; Debug build passes with 0 warnings and 0 errors"
+   ],
+   "notes": "2026-11-29 buffy: sigma_rules was loaded from a user-writable folder with no pin, and the loader ignored the .json files the README promised. sigma_rules.sha256 now pins all 19 .yml files (and any .yaml/.json added later), SigmaRuleIntegrity verifies before compilation, and a violation skips the whole bundled set while built-ins stay. The worker stores a CRITICAL Downpour/Integrity finding and sets a 'Sigma rules' source warning. SigmaEngine.EnumerateRuleFiles is the shared list. 8 new tests include the processor refusing a tampered copy. The finding was not viewed on the Alerts page."
   }
  ]
 }

@@ -71,7 +71,18 @@ public static class SigmaEngine
     /// </summary>
     public static string GetDefaultRulesDirectory() => Path.Combine(AppContext.BaseDirectory, "sigma_rules");
 
-    private const long MaximumRuleFileBytes = 1024 * 1024;
+    public const long MaximumRuleFileBytes = 1024 * 1024;
+    public static readonly string[] RuleFileExtensions = [".yml", ".yaml", ".json"];
+
+    /// <summary>The files the service would load, in one place so the loader and its integrity check cannot disagree.</summary>
+    public static IReadOnlyList<string> EnumerateRuleFiles(string directory)
+    {
+        if (!Directory.Exists(directory)) return [];
+        return RuleFileExtensions
+            .SelectMany(extension => Directory.GetFiles(directory, "*" + extension, SearchOption.TopDirectoryOnly))
+            .OrderBy(file => file, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
 
     public static List<SigmaRule> LoadBundledRules(string? directoryPath = null)
     {
@@ -90,10 +101,7 @@ public static class SigmaEngine
             return [];
         }
 
-        var files = Directory.GetFiles(dir, "*.yml", SearchOption.TopDirectoryOnly)
-            .Concat(Directory.GetFiles(dir, "*.yaml", SearchOption.TopDirectoryOnly))
-            .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        var files = EnumerateRuleFiles(dir);
 
         return LoadFromYamlFiles(files, out report);
     }

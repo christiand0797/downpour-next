@@ -68,14 +68,36 @@ public sealed class SigmaAmsiPushWorker(
         try
         {
             Apply(settings.Current);
+            var storageReady = false;
             try
             {
                 await alerts.InitializeAsync(stoppingToken);
+                storageReady = true;
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { return; }
             catch (Exception exception)
             {
                 logger.LogWarning(exception, "Sigma/AMSI worker started, but persistent alert storage is not ready.");
+            }
+
+            if (processor.BundledRulesProblem is { } sigmaProblem)
+            {
+                alertSnapshots.SetSourceWarnings("Sigma rules", [sigmaProblem]);
+                if (storageReady)
+                {
+                    try
+                    {
+                        var finding = SecurityFindingMapper.Create(SecurityFindingCatalog.Integrity, "Sigma rules", "CRITICAL", "T1562.001",
+                            "Bundled Sigma rules failed their integrity check; built-in rules remain active", sigmaProblem);
+                        await alerts.IngestFindingsAsync([finding], DateTimeOffset.UtcNow, stoppingToken);
+                        alertSnapshots.Publish(await alerts.ReadSnapshotAsync(stoppingToken));
+                    }
+                    catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { return; }
+                    catch (Exception exception)
+                    {
+                        logger.LogWarning(exception, "The Sigma rule integrity finding could not be stored.");
+                    }
+                }
             }
 
             while (await channel.Reader.WaitToReadAsync(stoppingToken))
