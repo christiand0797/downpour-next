@@ -8,7 +8,6 @@ public sealed record DefensePillarStatus(
     string Title,
     string Status,
     string Summary,
-    int Score,
     string RouteId);
 
 /// <summary>
@@ -22,7 +21,8 @@ public sealed record DefenseWatcherFinding(
     string Description,
     string MitreTechnique,
     string ObservedState,
-    bool IsFlagged);
+    bool IsFlagged,
+    bool IsChecked = true);
 
 /// <summary>
 /// Point-in-time snapshot of the overall defense posture, attack surface exposure, and active watchers.
@@ -34,4 +34,5 @@ public sealed record DefenseSuiteSnapshot(
     IReadOnlyList<DefensePillarStatus> Pillars,
     IReadOnlyList<DefenseWatcherFinding> WatcherFindings,
     int HighRiskFindingsCount,
-    int CleanFindingsCount);
+    int CleanFindingsCount,
+    int UnknownFindingsCount = 0);

@@ -2375,6 +2375,29 @@
     "Focused Audio and case-file tests pass; Debug build passes with 0 warnings and 0 errors"
    ],
    "notes": "2026-11-29 buffy: AudioEngineInstances can be > 0 while AudioEnginePath is null because ImagePath returns null when OpenProcess/QueryFullProcessImageNameW fails. The Audio page said 'not running (no audio in use)' and 'audio engine idle', and the case file said 'not running', which was false. Both now say 'running, path unavailable' and the monitor adds a warning. The consent-store and CPU-sampling catches also add warnings instead of silently showing 'not set' or 0.0%. 1 new case-file test; 33 focused tests passed. The UI branch was not viewed in a running build and the path-unreadable path was not forced."
+  },
+  {
+   "id": "DN-118",
+   "title": "Stop reporting a defense check that could not run as clean",
+   "status": "completed",
+   "priority": "high",
+   "files": [
+    "src/Downpour.Contracts/DefenseSuite.cs",
+    "src/Downpour.Core/DefenseSuiteCoordinator.cs",
+    "src/Downpour.Desktop/Pages/DefenseSuitePage.xaml",
+    "src/Downpour.Desktop/Pages/DefenseSuitePage.xaml.cs",
+    "tests/Downpour.Tests/DefenseSuiteCoordinatorTests.cs",
+    "docs/DEFENSE_SUITE.md"
+   ],
+   "acceptance": [
+    "A watcher that cannot read its source is reported as not checked, never as clean",
+    "Unread checks do not count toward the clean total and do not change the score",
+    "The page, badge and exported report distinguish checked-clean from not checked",
+    "A missing Defender policy value is not reported as enabled",
+    "No watcher claims a mitigation it does not read",
+    "Focused Defense Suite tests pass; Debug build has 0 warnings and 0 errors"
+   ],
+   "notes": "2026-11-29 buffy: all watcher catch blocks returned CleanFinding, and null registry keys fell through to clean, so skipped checks were counted in 'verified clean'. DefenseWatcherFinding.IsChecked and DefenseSuiteSnapshot.UnknownFindingsCount now separate the states; Unknown rows show NOT CHECKED and the page badge PARTIALLY VERIFIED. The Defender policy check no longer reads key absence as enabled, an unreadable LSA/UAC key is unknown, and the fabricated DEP_ASLR check was removed. The four pillars no longer display fixed percentages (DefensePillarStatus.Score removed). 8 focused tests pass; Debug build 0 warnings/0 errors. Page, badge and report not viewed in a running build."
   }
  ]
 }

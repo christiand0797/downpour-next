@@ -44,7 +44,8 @@ public sealed class DefenseSuiteCoordinator
         int attackSurface = 100 - defenseScore;
 
         int highRiskCount = criticals + highs;
-        int cleanCount = findings.Count(f => !f.IsFlagged);
+        int cleanCount = findings.Count(f => f.IsChecked && !f.IsFlagged);
+        int unknownCount = findings.Count(f => !f.IsChecked);
 
         return new DefenseSuiteSnapshot(
             CapturedAtUtc: now,
@@ -53,7 +54,8 @@ public sealed class DefenseSuiteCoordinator
             Pillars: pillars,
             WatcherFindings: findings,
             HighRiskFindingsCount: highRiskCount,
-            CleanFindingsCount: cleanCount);
+            CleanFindingsCount: cleanCount,
+            UnknownFindingsCount: unknownCount);
     }
 
     /// <summary>
@@ -66,33 +68,29 @@ public sealed class DefenseSuiteCoordinator
             new DefensePillarStatus(
                 PillarId: "aegis",
                 Title: "Project AEGIS",
-                Status: "Active",
+                Status: "Available",
                 Summary: "Layer 4 context-aware NLP phishing, social engineering, and QR/credential lure analysis.",
-                Score: 95,
                 RouteId: "aegis"),
 
             new DefensePillarStatus(
                 PillarId: "ransomware",
                 Title: "Ransomware Defense",
-                Status: "Protected",
+                Status: "Available",
                 Summary: "Canary honeypot tripwires, VSS shadow-copy resiliency, and Shannon entropy disruption monitoring.",
-                Score: 92,
                 RouteId: "ransomware"),
 
             new DefensePillarStatus(
                 PillarId: "hardening",
                 Title: "Hardening & Firmware",
-                Status: "Hardened",
+                Status: "Available",
                 Summary: "BitLocker encryption, Secure Boot state, TPM cryptographic validation, and LSA-PPL posture.",
-                Score: 90,
                 RouteId: "hardening"),
 
             new DefensePillarStatus(
                 PillarId: "emergency",
                 Title: "Emergency Response",
-                Status: "Armed",
+                Status: "Available",
                 Summary: "One-click incident containment, volatile forensic snapshots, and guarded emergency lockdown.",
-                Score: 100,
                 RouteId: "emergency")
         ];
     }
@@ -111,7 +109,6 @@ public sealed class DefenseSuiteCoordinator
         findings.Add(InspectStartupFolderAutostart());
         findings.Add(InspectSmbNetworkShares());
         findings.Add(InspectWindowsDefenderRealtime());
-        findings.Add(InspectMemoryExploitationGuard());
 
         return findings;
     }
@@ -128,18 +125,21 @@ public sealed class DefenseSuiteCoordinator
         sb.AppendLine($"- **Assessment Date**: `{snapshot.CapturedAtUtc:yyyy-MM-dd HH:mm:ss} UTC`");
         sb.AppendLine($"- **Overall Defense Posture Score**: **{snapshot.OverallDefenseScore}/100**");
         sb.AppendLine($"- **Attack Surface Exposure**: **{snapshot.AttackSurfaceExposure}/100**");
-        sb.AppendLine($"- **Active Defense Watchers**: **{snapshot.WatcherFindings.Count}**");
+        sb.AppendLine($"- **Checks that ran**: **{snapshot.WatcherFindings.Count - snapshot.UnknownFindingsCount}** of **{snapshot.WatcherFindings.Count}**");
+        sb.AppendLine($"- **Checks that could not run (unknown, not clean)**: **{snapshot.UnknownFindingsCount}**");
         sb.AppendLine($"- **High-Risk Exposure Findings**: **{snapshot.HighRiskFindingsCount}**");
         sb.AppendLine();
 
         sb.AppendLine("## 1. Core Defense Pillars Status");
         sb.AppendLine();
-        sb.AppendLine("| Pillar | Status | Score | Functional Summary | Route |");
-        sb.AppendLine("|--------|--------|-------|--------------------|-------|");
+        sb.AppendLine("| Pillar | Module state | Functional Summary | Route |");
+        sb.AppendLine("|--------|--------------|--------------------|-------|");
         foreach (var p in snapshot.Pillars)
         {
-            sb.AppendLine($"| **{p.Title}** | `{p.Status}` | {p.Score}/100 | {p.Summary} | `{p.RouteId}` |");
+            sb.AppendLine($"| **{p.Title}** | `{p.Status}` | {p.Summary} | `{p.RouteId}` |");
         }
+        sb.AppendLine();
+        sb.AppendLine("Module state is availability in this build, not a measured protection level; the watcher results below are the measured part.");
         sb.AppendLine();
 
         sb.AppendLine("## 2. Advanced Attack Surface Watchers");
@@ -148,7 +148,7 @@ public sealed class DefenseSuiteCoordinator
         sb.AppendLine("|---------|----------|----------|--------------|--------|-----------------|");
         foreach (var w in snapshot.WatcherFindings)
         {
-            string flagText = w.IsFlagged ? "⚠️ FLAGGED" : "✅ CLEAN";
+            string flagText = w.IsFlagged ? "⚠️ FLAGGED" : w.IsChecked ? "✅ CLEAN" : "➖ NOT CHECKED";
             sb.AppendLine($"| **{w.Title}** | {w.Category} | `{w.Severity}` | `{w.MitreTechnique}` | {flagText} | {w.ObservedState} |");
         }
         sb.AppendLine();
@@ -156,10 +156,16 @@ public sealed class DefenseSuiteCoordinator
         sb.AppendLine("## 3. Recommended Remediation & Hardening");
         sb.AppendLine();
         var flagged = snapshot.WatcherFindings.Where(f => f.IsFlagged).ToList();
-        if (flagged.Count == 0)
+        var uncheckedCount = snapshot.WatcherFindings.Count(f => !f.IsChecked);
+        if (flagged.Count == 0 && uncheckedCount == 0)
         {
             sb.AppendLine("> [!NOTE]");
-            sb.AppendLine("> All defense watchers report optimal baseline security. No critical attack surface exposures detected.");
+            sb.AppendLine($"> All {snapshot.WatcherFindings.Count} defense checks ran and report within their baseline tolerances. No attack surface exposures were flagged.");
+        }
+        else if (flagged.Count == 0)
+        {
+            sb.AppendLine("> [!WARNING]");
+            sb.AppendLine($"> {uncheckedCount} defense check(s) could not run on this machine. Their state is unknown, not clean, and the score covers only the checks that ran.");
         }
         else
         {
@@ -168,6 +174,8 @@ public sealed class DefenseSuiteCoordinator
             {
                 sb.AppendLine($"{step++}. **{f.Title}**: {f.Description} (Current: {f.ObservedState})");
             }
+            if (uncheckedCount > 0)
+                sb.AppendLine($"{step++}. **Unverified, not a finding**: {uncheckedCount} check(s) could not run, so their state is unknown.");
         }
         sb.AppendLine();
 
@@ -191,10 +199,12 @@ public sealed class DefenseSuiteCoordinator
             using var ifeoKey = Registry.LocalMachine.OpenSubKey(ifeoKeyPath);
             if (ifeoKey is null)
             {
-                return CleanFinding("IFEO_HIJACK", "Persistence", "IFEO Process Execution Hijack", "T1546.012", "Key inaccessible or default");
+                return UnknownFinding("IFEO_HIJACK", "Persistence", "IFEO Process Execution Hijack", "T1546.012",
+                    "The IFEO registry key could not be read, so debugger redirects cannot be ruled out.");
             }
 
             var hijacked = new List<string>();
+            var unreadable = 0;
             foreach (var subName in ifeoKey.GetSubKeyNames())
             {
                 try
@@ -206,7 +216,7 @@ public sealed class DefenseSuiteCoordinator
                         hijacked.Add($"{subName} -> {debuggerVal}");
                     }
                 }
-                catch { }
+                catch { unreadable++; }
             }
 
             if (hijacked.Count > 0)
@@ -224,11 +234,17 @@ public sealed class DefenseSuiteCoordinator
                     IsFlagged: true);
             }
 
+            if (unreadable > 0)
+            {
+                return UnknownFinding("IFEO_HIJACK", "Persistence", "IFEO Process Execution Hijack", "T1546.012",
+                    $"{unreadable} IFEO subkey(s) could not be read; no redirect was found in the rest, so the state is unknown.");
+            }
             return CleanFinding("IFEO_HIJACK", "Persistence", "IFEO Process Execution Hijack", "T1546.012", "No debugger redirects detected in IFEO");
         }
         catch (Exception ex)
         {
-            return CleanFinding("IFEO_HIJACK", "Persistence", "IFEO Process Execution Hijack", "T1546.012", $"Inspection skipped: {ex.Message}");
+            return UnknownFinding("IFEO_HIJACK", "Persistence", "IFEO Process Execution Hijack", "T1546.012",
+                $"The IFEO check failed ({ex.GetType().Name}), so debugger redirects cannot be ruled out.");
         }
     }
 
@@ -242,7 +258,12 @@ public sealed class DefenseSuiteCoordinator
         try
         {
             using var lsaKey = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Lsa");
-            if (lsaKey is not null)
+            if (lsaKey is null)
+            {
+                return UnknownFinding("LSA_PPL", "Defense Evasion", "LSA Protection (RunAsPPL)", "T1003",
+                    "The LSA policy key could not be read, so LSA protection state is unknown.");
+            }
+
             {
                 var ppl = lsaKey.GetValue("RunAsPPL");
                 int val = ppl is int i ? i : (ppl is not null && int.TryParse(ppl.ToString(), out int parsed) ? parsed : 0);
@@ -265,7 +286,8 @@ public sealed class DefenseSuiteCoordinator
         }
         catch (Exception ex)
         {
-            return CleanFinding("LSA_PPL", "Defense Evasion", "LSA Protection (RunAsPPL)", "T1003", $"Inspection skipped: {ex.Message}");
+            return UnknownFinding("LSA_PPL", "Defense Evasion", "LSA Protection (RunAsPPL)", "T1003",
+                $"The LSA check failed ({ex.GetType().Name}), so LSA protection state is unknown.");
         }
     }
 
@@ -316,11 +338,13 @@ public sealed class DefenseSuiteCoordinator
                 return CleanFinding("UAC_POLICY", "Privilege Escalation", "UAC Elevation Enforcement", "T1548.002", $"UAC enabled (ConsentPrompt={promptVal})");
             }
 
-            return CleanFinding("UAC_POLICY", "Privilege Escalation", "UAC Elevation Enforcement", "T1548.002", "Default UAC policy verified");
+            return UnknownFinding("UAC_POLICY", "Privilege Escalation", "UAC Elevation Enforcement", "T1548.002",
+                "The UAC policy key could not be read, so UAC enforcement cannot be determined.");
         }
         catch (Exception ex)
         {
-            return CleanFinding("UAC_POLICY", "Privilege Escalation", "UAC Elevation Enforcement", "T1548.002", $"Inspection skipped: {ex.Message}");
+            return UnknownFinding("UAC_POLICY", "Privilege Escalation", "UAC Elevation Enforcement", "T1548.002",
+                $"The UAC check failed ({ex.GetType().Name}), so UAC enforcement cannot be determined.");
         }
     }
 
@@ -361,7 +385,8 @@ public sealed class DefenseSuiteCoordinator
         }
         catch (Exception ex)
         {
-            return CleanFinding("CERT_STORE", "Credential Access", "Trusted Root CA Store Monitor", "T1553.004", $"Store check skipped: {ex.Message}");
+            return UnknownFinding("CERT_STORE", "Credential Access", "Trusted Root CA Store Monitor", "T1553.004",
+                $"The root store check failed ({ex.GetType().Name}), so the trusted roots are unknown.");
         }
     }
 
@@ -376,6 +401,11 @@ public sealed class DefenseSuiteCoordinator
 
             string commonStartup = Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup);
             if (!string.IsNullOrEmpty(commonStartup) && Directory.Exists(commonStartup)) startupDirs.Add(commonStartup);
+            if (startupDirs.Count == 0)
+            {
+                return UnknownFinding("STARTUP_FOLDER", "Persistence", "Startup Folder Autostart Drops", "T1547.001",
+                    "Neither startup folder was readable, so startup drops cannot be ruled out.");
+            }
 
             var suspiciousFiles = new List<string>();
             string[] autostartExts = [".bat", ".cmd", ".vbs", ".js", ".exe", ".scr", ".pif", ".ps1"];
@@ -409,7 +439,8 @@ public sealed class DefenseSuiteCoordinator
         }
         catch (Exception ex)
         {
-            return CleanFinding("STARTUP_FOLDER", "Persistence", "Startup Folder Autostart Drops", "T1547.001", $"Check skipped: {ex.Message}");
+            return UnknownFinding("STARTUP_FOLDER", "Persistence", "Startup Folder Autostart Drops", "T1547.001",
+                $"The startup folder check failed ({ex.GetType().Name}), so startup drops cannot be ruled out.");
         }
     }
 
@@ -440,13 +471,17 @@ public sealed class DefenseSuiteCoordinator
                         ObservedState: $"Active share(s): {string.Join(", ", nonAdminShares)}",
                         IsFlagged: true);
                 }
+
+                return CleanFinding("SMB_SHARES", "Lateral Movement", "SMB Network Shares Exposure", "T1021.002", "No non-administrative SMB shares exposed");
             }
 
-            return CleanFinding("SMB_SHARES", "Lateral Movement", "SMB Network Shares Exposure", "T1021.002", "No non-administrative SMB shares exposed");
+            return UnknownFinding("SMB_SHARES", "Lateral Movement", "SMB Network Shares Exposure", "T1021.002",
+                "The SMB shares key could not be read, so share exposure is unknown.");
         }
         catch (Exception ex)
         {
-            return CleanFinding("SMB_SHARES", "Lateral Movement", "SMB Network Shares Exposure", "T1021.002", $"Check skipped: {ex.Message}");
+            return UnknownFinding("SMB_SHARES", "Lateral Movement", "SMB Network Shares Exposure", "T1021.002",
+                $"The SMB shares check failed ({ex.GetType().Name}), so share exposure is unknown.");
         }
     }
 
@@ -460,40 +495,47 @@ public sealed class DefenseSuiteCoordinator
         try
         {
             using var defKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows Defender\Real-Time Protection");
-            if (defKey is not null)
+            if (defKey is null)
             {
-                var disabledVal = defKey.GetValue("DisableRealtimeMonitoring");
-                if (disabledVal is int d && d == 1)
-                {
-                    return new DefenseWatcherFinding(
-                        WatcherId: "DEFENDER_RTP",
-                        Category: "Defense Evasion",
-                        Severity: "Critical",
-                        Title: "Defender Real-Time Protection",
-                        Description: "Windows Defender Real-Time Protection is configured as disabled via policy registry key.",
-                        MitreTechnique: "T1562.001",
-                        ObservedState: "DisableRealtimeMonitoring=1",
-                        IsFlagged: true);
-                }
+                return UnknownFinding("DEFENDER_RTP", "Defense Evasion", "Defender Real-Time Protection Policy", "T1562.001",
+                    "The Defender policy key could not be read, so real-time protection state is unknown.");
             }
 
-            return CleanFinding("DEFENDER_RTP", "Defense Evasion", "Defender Real-Time Protection", "T1562.001", "Real-Time Protection enabled");
+            var disabledVal = defKey.GetValue("DisableRealtimeMonitoring");
+            if (disabledVal is not int policy)
+            {
+                return UnknownFinding("DEFENDER_RTP", "Defense Evasion", "Defender Real-Time Protection Policy", "T1562.001",
+                    "The disable policy is not set; Windows Security's live real-time state is not read by this check, so it is unknown.");
+            }
+
+            if (policy == 1)
+            {
+                return new DefenseWatcherFinding(
+                    WatcherId: "DEFENDER_RTP",
+                    Category: "Defense Evasion",
+                    Severity: "Critical",
+                    Title: "Defender Real-Time Protection Policy",
+                    Description: "Windows Defender Real-Time Protection is configured as disabled via policy registry key.",
+                    MitreTechnique: "T1562.001",
+                    ObservedState: "DisableRealtimeMonitoring=1",
+                    IsFlagged: true);
+            }
+
+            return new DefenseWatcherFinding(
+                WatcherId: "DEFENDER_RTP",
+                Category: "Defense Evasion",
+                Severity: "Clean",
+                Title: "Defender Real-Time Protection Policy",
+                Description: "Group Policy does not disable real-time monitoring. Windows Security's live state is not read by this check.",
+                MitreTechnique: "T1562.001",
+                ObservedState: $"DisableRealtimeMonitoring={policy}",
+                IsFlagged: false);
         }
         catch (Exception ex)
         {
-            return CleanFinding("DEFENDER_RTP", "Defense Evasion", "Defender Real-Time Protection", "T1562.001", $"Check skipped: {ex.Message}");
+            return UnknownFinding("DEFENDER_RTP", "Defense Evasion", "Defender Real-Time Protection Policy", "T1562.001",
+                $"The Defender policy check failed ({ex.GetType().Name}), so real-time protection state is unknown.");
         }
-    }
-
-    public static DefenseWatcherFinding InspectMemoryExploitationGuard()
-    {
-        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-        {
-            return CleanFinding("DEP_ASLR", "Execution", "System DEP & ASLR Mitigation", "T1055", "Non-Windows platform");
-        }
-
-        // On Windows 10/11 64-bit, DEP and ASLR are inbox system mitigations
-        return CleanFinding("DEP_ASLR", "Execution", "System DEP & ASLR Mitigation", "T1055", "System-wide hardware DEP and bottom-up ASLR active");
     }
 
     private static DefenseWatcherFinding CleanFinding(string id, string category, string title, string mitre, string state)
@@ -506,6 +548,22 @@ public sealed class DefenseSuiteCoordinator
             Description: "Posture verified and within baseline security tolerances.",
             MitreTechnique: mitre,
             ObservedState: state,
-            IsFlagged: false);
+            IsFlagged: false,
+            IsChecked: true);
+    }
+
+    /// <summary>A check that could not read its source. Deliberately not flagged and not counted as clean.</summary>
+    private static DefenseWatcherFinding UnknownFinding(string id, string category, string title, string mitre, string state)
+    {
+        return new DefenseWatcherFinding(
+            WatcherId: id,
+            Category: category,
+            Severity: "Unknown",
+            Title: title,
+            Description: "This check could not run on this machine, so its state is unknown. It is not evidence of a clean result.",
+            MitreTechnique: mitre,
+            ObservedState: state,
+            IsFlagged: false,
+            IsChecked: false);
     }
 }

@@ -25,6 +25,7 @@ public sealed class DefenseSuiteCoordinatorTests
         Assert.Equal(0, snapshot.AttackSurfaceExposure);
         Assert.Equal(0, snapshot.HighRiskFindingsCount);
         Assert.Equal(4, snapshot.CleanFindingsCount);
+        Assert.Equal(0, snapshot.UnknownFindingsCount);
         Assert.Equal(4, snapshot.Pillars.Count);
         Assert.Contains(snapshot.Pillars, p => p.PillarId == "aegis" && p.RouteId == "aegis");
         Assert.Contains(snapshot.Pillars, p => p.PillarId == "ransomware" && p.RouteId == "ransomware");
@@ -81,8 +82,9 @@ public sealed class DefenseSuiteCoordinatorTests
         var findings = DefenseSuiteCoordinator.RunAllWatchers();
 
         Assert.NotNull(findings);
-        Assert.NotEmpty(findings);
-        Assert.True(findings.Count >= 8);
+        Assert.Equal(7, findings.Count);
+        Assert.Equal(7, findings.Select(f => f.WatcherId).Distinct().Count());
+        Assert.DoesNotContain(findings, f => f.WatcherId == "DEP_ASLR");
 
         foreach (var finding in findings)
         {
@@ -96,15 +98,21 @@ public sealed class DefenseSuiteCoordinatorTests
     }
 
     [Fact]
-    public void InspectMemoryExploitationGuard_ReturnsCleanMitigationFinding()
+    public void AnUncheckedWatcherIsUnknownAndNotCountedAsClean()
     {
-        var finding = DefenseSuiteCoordinator.InspectMemoryExploitationGuard();
+        var coordinator = new DefenseSuiteCoordinator();
+        var findings = new List<DefenseWatcherFinding>
+        {
+            new("UAC_POLICY", "Privilege Escalation", "Clean", "UAC", "Clean", "T1548.002", "EnableLUA=1", false),
+            new("DEFENDER_RTP", "Defense Evasion", "Unknown", "Defender policy", "Not read", "T1562.001", "Policy value not set", false, false)
+        };
 
-        Assert.NotNull(finding);
-        Assert.Equal("DEP_ASLR", finding.WatcherId);
-        Assert.Equal("Execution", finding.Category);
-        Assert.Equal("T1055", finding.MitreTechnique);
-        Assert.False(finding.IsFlagged);
+        var snapshot = coordinator.EvaluateDefensePosture(findings);
+
+        Assert.Equal(1, snapshot.CleanFindingsCount);
+        Assert.Equal(1, snapshot.UnknownFindingsCount);
+        Assert.Equal(0, snapshot.HighRiskFindingsCount);
+        Assert.False(findings[1].IsFlagged);
     }
 
     [Fact]
@@ -141,12 +149,30 @@ public sealed class DefenseSuiteCoordinatorTests
         var coordinator = new DefenseSuiteCoordinator();
         var cleanFindings = new List<DefenseWatcherFinding>
         {
-            new("DEP_ASLR", "Execution", "Clean", "System DEP & ASLR Mitigation", "Clean", "T1055", "Active", false)
+            new("UAC_POLICY", "Privilege Escalation", "Clean", "UAC Elevation Enforcement", "Clean", "T1548.002", "EnableLUA=1", false)
         };
 
         var snapshot = coordinator.EvaluateDefensePosture(cleanFindings);
         string report = coordinator.GenerateDefensePostureReport(snapshot);
 
-        Assert.Contains("All defense watchers report optimal baseline security", report);
+        Assert.Contains("defense checks ran and report within their baseline tolerances", report);
+    }
+
+    [Fact]
+    public void GenerateDefensePostureReport_WhenACheckCouldNotRun_DoesNotCallItClean()
+    {
+        var coordinator = new DefenseSuiteCoordinator();
+        var findings = new List<DefenseWatcherFinding>
+        {
+            new("UAC_POLICY", "Privilege Escalation", "Clean", "UAC", "Clean", "T1548.002", "EnableLUA=1", false),
+            new("CERT_STORE", "Credential Access", "Unknown", "Root store", "Not read", "T1553.004", "Store unavailable", false, false)
+        };
+
+        var snapshot = coordinator.EvaluateDefensePosture(findings);
+        var report = coordinator.GenerateDefensePostureReport(snapshot);
+
+        Assert.Contains("NOT CHECKED", report);
+        Assert.Contains("could not run", report);
+        Assert.DoesNotContain("defense checks ran and report within their baseline tolerances", report);
     }
 }

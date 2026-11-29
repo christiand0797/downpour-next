@@ -3,6 +3,14 @@
  "updatedAt": "2026-11-29",
  "agents": [
   {
+   "id": "buffy",
+   "role": "agent",
+   "taskId": "DN-118",
+   "status": "completed",
+   "heartbeatUtc": "2026-11-29T00:00:00Z",
+   "notes": "Defense Suite truthfulness: unread checks are Unknown and not counted as clean; removed the fabricated DEP_ASLR check and the fixed pillar percentages. 8 focused tests pass; Debug build 0 warnings/0 errors."
+  },
+  {
    "id": "codex-primary",
    "role": "primary",
    "taskId": "DN-041",

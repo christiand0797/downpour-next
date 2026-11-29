@@ -60,7 +60,7 @@
                     <StackPanel Spacing="4">
                         <TextBlock Text="DEFENSE POSTURE SCORE" FontSize="11" FontWeight="Bold" Foreground="{StaticResource HudTextDimBrush}" />
                         <TextBlock x:Name="MetricDefenseScore" Text="100/100" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource HudGreenBrush}" />
-                        <TextBlock Text="Aggregated system resilience" FontSize="12" Foreground="{StaticResource HudTextFaintBrush}" />
+                        <TextBlock Text="From flagged watcher findings only" FontSize="12" Foreground="{StaticResource HudTextFaintBrush}" />
                     </StackPanel>
                 </Border>
 
@@ -68,15 +68,15 @@
                     <StackPanel Spacing="4">
                         <TextBlock Text="ATTACK SURFACE EXPOSURE" FontSize="11" FontWeight="Bold" Foreground="{StaticResource HudTextDimBrush}" />
                         <TextBlock x:Name="MetricAttackSurface" Text="0%" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource HudCyanBrush}" />
-                        <TextBlock Text="Calculated exposure penalty" FontSize="12" Foreground="{StaticResource HudTextFaintBrush}" />
+                        <TextBlock Text="Penalty from flagged findings" FontSize="12" Foreground="{StaticResource HudTextFaintBrush}" />
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Column="2" Background="{StaticResource HudPanelBrush}" BorderBrush="{StaticResource HudStrokeMutedBrush}" BorderThickness="1" CornerRadius="8" Padding="14">
                     <StackPanel Spacing="4">
                         <TextBlock Text="ACTIVE DEFENSE WATCHERS" FontSize="11" FontWeight="Bold" Foreground="{StaticResource HudTextDimBrush}" />
-                        <TextBlock x:Name="MetricActiveWatchers" Text="8" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource HudVioletBrush}" />
-                        <TextBlock Text="Continuous posture verifiers" FontSize="12" Foreground="{StaticResource HudTextFaintBrush}" />
+                        <TextBlock x:Name="MetricActiveWatchers" Text="7" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource HudVioletBrush}" />
+                        <TextBlock Text="Checks run on this page" FontSize="12" Foreground="{StaticResource HudTextFaintBrush}" />
                     </StackPanel>
                 </Border>
 
@@ -118,8 +118,8 @@
                                 <StackPanel Grid.Column="0" Spacing="4">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <TextBlock Text="Project AEGIS" FontWeight="SemiBold" Foreground="{StaticResource HudTextBrush}" FontSize="13" />
-                                        <Border Background="{StaticResource HudGreenTintBrush}" CornerRadius="3" Padding="6,1" VerticalAlignment="Center">
-                                            <TextBlock Text="ACTIVE 95%" FontSize="10" FontWeight="Bold" Foreground="{StaticResource HudGreenBrush}" />
+                                        <Border Background="{StaticResource HudPanelBrush}" BorderBrush="{StaticResource HudStrokeMutedBrush}" BorderThickness="1" CornerRadius="3" Padding="6,1" VerticalAlignment="Center">
+                                            <TextBlock Text="AVAILABLE" FontSize="10" FontWeight="Bold" Foreground="{StaticResource HudTextDimBrush}" />
                                         </Border>
                                     </StackPanel>
                                     <TextBlock Text="Context-aware NLP phishing, social engineering, and QR credential lure analysis."
@@ -144,8 +144,8 @@
                                 <StackPanel Grid.Column="0" Spacing="4">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <TextBlock Text="Ransomware Defense" FontWeight="SemiBold" Foreground="{StaticResource HudTextBrush}" FontSize="13" />
-                                        <Border Background="{StaticResource HudGreenTintBrush}" CornerRadius="3" Padding="6,1" VerticalAlignment="Center">
-                                            <TextBlock Text="PROTECTED 92%" FontSize="10" FontWeight="Bold" Foreground="{StaticResource HudGreenBrush}" />
+                                        <Border Background="{StaticResource HudPanelBrush}" BorderBrush="{StaticResource HudStrokeMutedBrush}" BorderThickness="1" CornerRadius="3" Padding="6,1" VerticalAlignment="Center">
+                                            <TextBlock Text="AVAILABLE" FontSize="10" FontWeight="Bold" Foreground="{StaticResource HudTextDimBrush}" />
                                         </Border>
                                     </StackPanel>
                                     <TextBlock Text="Canary honeypot tripwires, VSS shadow-copy resiliency, and Shannon entropy monitoring."
@@ -170,8 +170,8 @@
                                 <StackPanel Grid.Column="0" Spacing="4">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <TextBlock Text="Hardening &amp; Firmware" FontWeight="SemiBold" Foreground="{StaticResource HudTextBrush}" FontSize="13" />
-                                        <Border Background="{StaticResource HudGreenTintBrush}" CornerRadius="3" Padding="6,1" VerticalAlignment="Center">
-                                            <TextBlock Text="HARDENED 90%" FontSize="10" FontWeight="Bold" Foreground="{StaticResource HudGreenBrush}" />
+                                        <Border Background="{StaticResource HudPanelBrush}" BorderBrush="{StaticResource HudStrokeMutedBrush}" BorderThickness="1" CornerRadius="3" Padding="6,1" VerticalAlignment="Center">
+                                            <TextBlock Text="AVAILABLE" FontSize="10" FontWeight="Bold" Foreground="{StaticResource HudTextDimBrush}" />
                                         </Border>
                                     </StackPanel>
                                     <TextBlock Text="BitLocker encryption, Secure Boot state, TPM cryptographic validation, and LSA-PPL."
@@ -196,8 +196,8 @@
                                 <StackPanel Grid.Column="0" Spacing="4">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <TextBlock Text="Emergency Response" FontWeight="SemiBold" Foreground="{StaticResource HudTextBrush}" FontSize="13" />
-                                        <Border Background="{StaticResource HudGreenTintBrush}" CornerRadius="3" Padding="6,1" VerticalAlignment="Center">
-                                            <TextBlock Text="ARMED 100%" FontSize="10" FontWeight="Bold" Foreground="{StaticResource HudGreenBrush}" />
+                                        <Border Background="{StaticResource HudPanelBrush}" BorderBrush="{StaticResource HudStrokeMutedBrush}" BorderThickness="1" CornerRadius="3" Padding="6,1" VerticalAlignment="Center">
+                                            <TextBlock Text="AVAILABLE" FontSize="10" FontWeight="Bold" Foreground="{StaticResource HudTextDimBrush}" />
                                         </Border>
                                     </StackPanel>
                                     <TextBlock Text="One-click incident containment, volatile forensic snapshots, and guarded emergency lockdown."
@@ -226,7 +226,7 @@
                         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
                             <TextBlock Text="Advanced Attack Surface Watchers" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource HudTextBrush}" />
                             <Border x:Name="WatchersCountBadge" Background="{StaticResource HudGreenTintBrush}" CornerRadius="4" Padding="6,1" VerticalAlignment="Center">
-                                <TextBlock x:Name="WatchersCountBadgeText" Text="8 VERIFIED" FontSize="10" FontWeight="Bold" Foreground="{StaticResource HudGreenBrush}" />
+                                <TextBlock x:Name="WatchersCountBadgeText" Text="7 VERIFIED" FontSize="10" FontWeight="Bold" Foreground="{StaticResource HudGreenBrush}" />
                             </Border>
                         </StackPanel>
                         <TextBlock Grid.Column="1" Text="Live MITRE ATT&amp;CK Host Posture" FontSize="11" Foreground="{StaticResource HudTextFaintBrush}" VerticalAlignment="Center" />

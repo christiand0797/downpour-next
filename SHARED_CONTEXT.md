@@ -1,5 +1,14 @@
 # Downpour Next shared context
 
+## 2026-11-29 an unread defense check is no longer called clean (buffy, DN-118)
+
+- Every Defense Suite watcher catch block returned `CleanFinding`, so a denied IFEO key, an unreadable certificate store, an unreadable startup folder, an unreadable SMB shares key and a failed Defender policy read all rendered green. The notification then said "All baseline tolerances verified clean" and `CleanFindingsCount` included checks that never ran.
+- `DefenseWatcherFinding.IsChecked` now separates *ran and found nothing* from *could not look*. Unread checks are severity `Unknown`, counted in the new `DefenseSuiteSnapshot.UnknownFindingsCount`, excluded from `CleanFindingsCount`, shown as `NOT CHECKED`, and the page badge reads `PARTIALLY VERIFIED`. The report states checks that ran and prints a warning instead of a clean baseline.
+- An absent `SOFTWARE\Microsoft\Windows Defender\Real-Time Protection` key no longer means "Real-Time Protection enabled". The check needs the disable policy value; absent is `NOT CHECKED`, and a clean result says only that Group Policy does not disable monitoring. An unreadable LSA or UAC key is also `NOT CHECKED` instead of "default policy verified".
+- `DEP_ASLR` claimed system-wide DEP and ASLR were active without reading anything; it is removed rather than shown as a passing check. Per-process mitigation evidence remains on Hardening.
+- The four pillar cards no longer show invented `ACTIVE 95%` / `PROTECTED 92%` / `HARDENED 90%` / `ARMED 100%` values, and `DefensePillarStatus.Score` is gone; they state `AVAILABLE` and the report says module state is availability, not measured protection. `docs/DEFENSE_SUITE.md`.
+- Verification: Debug build 0 warnings / 0 errors; 8 focused Defense Suite tests pass. The page, badge and report were not viewed in a running build; the score still reads 100/100 when every check ran and none flagged.
+
 ## 2026-11-29 rules are verified before they are loaded (buffy, DN-111/DN-112)
 
 - The scanner now refuses to compile any rule when `yara_rules.sha256` and the bundled `.yar` files disagree. `RuleIntegrity` parses the manifest, hashes every top-level rule file and calls `TrustedContentIntegrity.Verify`; a missing, changed or extra file, a link, an oversized file, more than 200 files or a malformed manifest is fatal and the helper exits 5 before creating a compiler. Includes are already disabled; this closes the dropped-file path too.

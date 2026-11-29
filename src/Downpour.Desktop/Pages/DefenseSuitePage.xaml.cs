@@ -65,6 +65,15 @@ public sealed partial class DefenseSuitePage : Page
                 MetricDefenseScore.Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 248, 113, 113));
             }
 
+            if (snapshot.HighRiskFindingsCount == 0 && snapshot.UnknownFindingsCount > 0 && snapshot.OverallDefenseScore >= 90)
+            {
+                StatusBadge.Background = new SolidColorBrush(ColorHelper.FromArgb(255, 69, 26, 3));
+                StatusBadge.BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(255, 217, 119, 6));
+                StatusBadgeText.Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 251, 191, 36));
+                StatusBadgeText.Text = "PARTIALLY VERIFIED";
+                MetricDefenseScore.Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 251, 191, 36));
+            }
+
             if (snapshot.HighRiskFindingsCount > 0)
             {
                 MetricFlaggedExposures.Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 248, 113, 113));
@@ -75,9 +84,19 @@ public sealed partial class DefenseSuitePage : Page
             else
             {
                 MetricFlaggedExposures.Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 52, 211, 153));
-                WatchersCountBadge.Background = new SolidColorBrush(ColorHelper.FromArgb(255, 6, 78, 59));
-                WatchersCountBadgeText.Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 52, 211, 153));
-                WatchersCountBadgeText.Text = $"{snapshot.WatcherFindings.Count} VERIFIED";
+                if (snapshot.UnknownFindingsCount > 0)
+                {
+                    WatchersCountBadge.Background = new SolidColorBrush(ColorHelper.FromArgb(255, 69, 26, 3));
+                    WatchersCountBadge.BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(255, 217, 119, 6));
+                    WatchersCountBadgeText.Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 251, 191, 36));
+                    WatchersCountBadgeText.Text = $"{snapshot.CleanFindingsCount} VERIFIED · {snapshot.UnknownFindingsCount} NOT CHECKED";
+                }
+                else
+                {
+                    WatchersCountBadge.Background = new SolidColorBrush(ColorHelper.FromArgb(255, 6, 78, 59));
+                    WatchersCountBadgeText.Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 52, 211, 153));
+                    WatchersCountBadgeText.Text = $"{snapshot.CleanFindingsCount} VERIFIED";
+                }
             }
 
             _watcherItems.Clear();
@@ -87,11 +106,16 @@ public sealed partial class DefenseSuitePage : Page
             }
 
             NotificationInfoBar.IsOpen = true;
-            NotificationInfoBar.Severity = snapshot.HighRiskFindingsCount > 0 ? InfoBarSeverity.Warning : InfoBarSeverity.Success;
+            var unknown = snapshot.UnknownFindingsCount;
+            var ran = snapshot.WatcherFindings.Count - unknown;
+            NotificationInfoBar.Severity = snapshot.HighRiskFindingsCount > 0 || unknown > 0 ? InfoBarSeverity.Warning : InfoBarSeverity.Success;
             NotificationInfoBar.Title = "Defense Posture Evaluated";
             NotificationInfoBar.Message = snapshot.HighRiskFindingsCount > 0
-                ? $"Evaluated {snapshot.WatcherFindings.Count} defense watchers. Found {snapshot.HighRiskFindingsCount} flagged exposure(s) requiring attention."
-                : $"Evaluated {snapshot.WatcherFindings.Count} defense watchers. All baseline tolerances verified clean.";
+                ? $"Evaluated {ran} of {snapshot.WatcherFindings.Count} checks. Found {snapshot.HighRiskFindingsCount} flagged exposure(s) requiring attention."
+                    + (unknown > 0 ? $" {unknown} check(s) could not run; their state is unknown." : "")
+                : unknown > 0
+                    ? $"Evaluated {ran} of {snapshot.WatcherFindings.Count} checks; every check that ran is within its baseline. {unknown} check(s) could not run and are not counted as clean."
+                    : $"Evaluated {snapshot.WatcherFindings.Count} checks. All report within their baseline tolerances.";
         }
         catch (Exception ex)
         {
@@ -157,6 +181,7 @@ public sealed class WatcherItemViewModel
     public string MitreTechnique { get; }
     public string ObservedDetail { get; }
     public bool IsFlagged { get; }
+    public bool IsChecked { get; }
 
     public string StatusBadgeText { get; }
     public SolidColorBrush StatusBadgeBackground { get; }
@@ -173,6 +198,7 @@ public sealed class WatcherItemViewModel
         MitreTechnique = finding.MitreTechnique;
         ObservedDetail = finding.ObservedState;
         IsFlagged = finding.IsFlagged;
+        IsChecked = finding.IsChecked;
 
         if (finding.IsFlagged)
         {
@@ -195,6 +221,13 @@ public sealed class WatcherItemViewModel
                 StatusBadgeBorder = new SolidColorBrush(ColorHelper.FromArgb(255, 67, 56, 202));
                 StatusBadgeForeground = new SolidColorBrush(ColorHelper.FromArgb(255, 167, 139, 250));
             }
+        }
+        else if (!finding.IsChecked)
+        {
+            StatusBadgeText = "NOT CHECKED";
+            StatusBadgeBackground = new SolidColorBrush(ColorHelper.FromArgb(255, 31, 41, 55));
+            StatusBadgeBorder = new SolidColorBrush(ColorHelper.FromArgb(255, 107, 114, 128));
+            StatusBadgeForeground = new SolidColorBrush(ColorHelper.FromArgb(255, 209, 213, 219));
         }
         else
         {
