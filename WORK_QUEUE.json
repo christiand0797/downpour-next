@@ -2356,6 +2356,25 @@
     "The paths exist in the Debug publish output"
    ],
    "notes": "2026-11-29 buffy: Build-Portable.ps1 checked the executables and the YARA DLL but not the manifests, so a content-item regression could ship a scanner that refuses every YARA rule or a service that skips every bundled Sigma rule. service/scanner/yara_rules.sha256, service/scanner/rule_quality.json and service/sigma_rules.sha256 are now required files in the staging check. The full package build was not rerun under the 100% CPU load; the paths were verified in the Debug output."
+  },
+  {
+   "id": "DN-117",
+   "title": "Stop reporting a running audio engine as stopped when its path is unreadable",
+   "status": "completed",
+   "priority": "medium",
+   "files": [
+    "src/Downpour.Service/AudioShieldMonitor.cs",
+    "src/Downpour.Desktop/Pages/AudioPage.xaml.cs",
+    "src/Downpour.Core/CaseFileBuilder.cs",
+    "tests/Downpour.Tests/CaseFileBuilderTests.cs"
+   ],
+   "acceptance": [
+    "A listed audiodg.exe with no readable path is described as running with an unavailable path, not stopped or idle",
+    "The unreadable path, unreadable consent state and failed CPU sample are visible as warnings",
+    "The case file text and JSON agree with the UI",
+    "Focused Audio and case-file tests pass; Debug build passes with 0 warnings and 0 errors"
+   ],
+   "notes": "2026-11-29 buffy: AudioEngineInstances can be > 0 while AudioEnginePath is null because ImagePath returns null when OpenProcess/QueryFullProcessImageNameW fails. The Audio page said 'not running (no audio in use)' and 'audio engine idle', and the case file said 'not running', which was false. Both now say 'running, path unavailable' and the monitor adds a warning. The consent-store and CPU-sampling catches also add warnings instead of silently showing 'not set' or 0.0%. 1 new case-file test; 33 focused tests passed. The UI branch was not viewed in a running build and the path-unreadable path was not forced."
   }
  ]
 }

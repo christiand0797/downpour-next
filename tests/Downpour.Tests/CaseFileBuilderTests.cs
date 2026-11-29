@@ -53,4 +53,20 @@ public sealed class CaseFileBuilderTests
         Assert.Contains("Unsigned program is listening", text);
         Assert.Contains("\"audio\":", text);
     }
+
+    [Fact]
+    public void CaseFileDoesNotCallARunningEngineStoppedWhenItsPathIsUnreadable()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var audio = new AudioSnapshot(1, now, [], [], [],
+            new AudioPosture(null, null, "Running", "Running", 0, null, null, 1, 0, 0), [],
+            ["An audiodg.exe process was listed but its path could not be read; the path and signature check were skipped."]);
+
+        var text = CaseFileBuilder.Build(new CaseFileInputs(now, "0.1.20", "Windows", null, null, null, null, null, null, [], [], audio));
+
+        Assert.Contains("Engine: audiodg.exe running, path unavailable", text);
+        Assert.DoesNotContain("Engine: audiodg.exe not running", text);
+        Assert.Contains("signature not checked", text);
+        Assert.Contains("path could not be read", text);
+    }
 }

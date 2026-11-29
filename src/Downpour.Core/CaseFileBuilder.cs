@@ -106,7 +106,9 @@ public static class CaseFileBuilder
             foreach (var e in audio.Effects.Where(e => !e.Microsoft || e.Signed != true))
                 md.AppendLine($"- Audio effect DLL: {Clean(e.Name)} · {Clean(e.DllPath ?? "DLL missing")} · {Signed(e.Signed, e.Signer)}");
             var p = audio.Posture;
-            md.AppendLine($"- Engine: audiodg.exe {Clean(p.AudioEnginePath ?? "not running")} (signature {(p.AudioEngineSigned switch { true => "Microsoft", false => "FAILED", _ => "not checked" })}, {p.AudioEngineCpuPercent:0.0}% CPU) · Windows Audio {p.AudioService} · Endpoint Builder {p.EndpointBuilder} · microphone access for apps {(p.MicrophoneAccessAllowed switch { true => "on", false => "off", _ => "not set" })}");
+            var engineState = p.AudioEnginePath is { } enginePath ? Clean(enginePath)
+                : p.AudioEngineInstances > 0 ? "running, path unavailable" : "not running";
+            md.AppendLine($"- Engine: audiodg.exe {engineState} (signature {(p.AudioEngineSigned switch { true => "Microsoft", false => "FAILED", _ => "not checked" })}, {p.AudioEngineCpuPercent:0.0}% CPU) · Windows Audio {p.AudioService} · Endpoint Builder {p.EndpointBuilder} · microphone access for apps {(p.MicrophoneAccessAllowed switch { true => "on", false => "off", _ => "not set" })}");
             foreach (var i in audio.Issues) md.AppendLine($"- {i.Severity} · {i.Category} · {Clean(i.Title)}: {Clean(i.Detail)}");
             md.AppendLine();
         }

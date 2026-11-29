@@ -192,7 +192,8 @@ public sealed partial class AudioPage : Page
         {
             true => "audiodg.exe signed by Microsoft",
             false => "audiodg.exe failed the signature check",
-            _ => posture.AudioEnginePath is null ? "audio engine idle" : "signature not checked yet",
+            _ => posture.AudioEnginePath is not null ? "signature not checked yet"
+                : posture.AudioEngineInstances > 0 ? "running, path unavailable" : "audio engine idle",
         };
 
         var threats = s.Issues.Count(i => i.Category != AudioIssueCategories.Glitch && i.Severity != AudioThreatAnalyzer.Info);
@@ -349,12 +350,18 @@ public sealed partial class AudioPage : Page
     private void RenderPosture(AudioPosture p)
     {
         PosturePanel.Children.Clear();
+        var enginePath = p.AudioEnginePath;
+        var engineText = enginePath is { } path
+            ? $"{path} · {p.AudioEngineInstances} running · {p.AudioEngineCpuPercent:0.0}% CPU"
+            : p.AudioEngineInstances > 0
+                ? $"running · path unavailable · {p.AudioEngineCpuPercent:0.0}% CPU"
+                : "not running (no audio in use)";
         (string Label, string Value, bool Good)[] lines =
         [
             ("Windows Audio service", p.AudioService, p.AudioService == "Running"),
             ("Audio Endpoint Builder service", p.EndpointBuilder, p.EndpointBuilder == "Running"),
-            ("Audio engine (audiodg.exe)", p.AudioEnginePath is null ? "not running (no audio in use)" : $"{p.AudioEnginePath} · {p.AudioEngineInstances} running · {p.AudioEngineCpuPercent:0.0}% CPU",
-                p.AudioEnginePath is null || p.AudioEnginePath.EndsWith(@"\System32\audiodg.exe", StringComparison.OrdinalIgnoreCase)),
+            ("Audio engine (audiodg.exe)", engineText,
+                enginePath is null || enginePath.EndsWith(@"\System32\audiodg.exe", StringComparison.OrdinalIgnoreCase)),
             ("Audio engine signature", p.AudioEngineSigned switch { true => "Microsoft", false => "FAILED", _ => "not checked" }, p.AudioEngineSigned != false),
             ("Microphone access for apps", p.MicrophoneAccessAllowed switch { true => "On", false => "Off", _ => "Not set" }, true),
             ("Desktop apps may use the microphone", p.DesktopAppsMicrophoneAllowed switch { true => "Yes", false => "No", _ => "Not set" }, true),

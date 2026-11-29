@@ -332,7 +332,10 @@ public sealed partial class AudioShieldProvider(FileSignatureChecker signatures)
             using var desktop = consent?.OpenSubKey("NonPackaged");
             desktopAllowed = Allow(desktop?.GetValue("Value") as string);
         }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException) { }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        {
+            warnings.Add($"Microphone or desktop-app access could not be read ({ex.GetType().Name}); an unreadable value is shown as not set.");
+        }
 
         var engines = Process.GetProcessesByName("audiodg");
         string? enginePath = null;
@@ -349,13 +352,18 @@ public sealed partial class AudioShieldProvider(FileSignatureChecker signatures)
                         cpu = Math.Clamp((total - last.Cpu).TotalMilliseconds / ((now - last.At).TotalMilliseconds * Environment.ProcessorCount) * 100, 0, 100);
                     _engineSample = (total, now, engine.Id);
                 }
-                catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or NotSupportedException) { }
+                catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or NotSupportedException)
+                {
+                    warnings.Add($"The audio engine CPU percentage could not be sampled ({ex.GetType().Name}); 0.0% is not a measurement.");
+                }
             }
         }
         finally
         {
             foreach (var engine in engines) engine.Dispose();
         }
+        if (enginePath is null && engines.Length > 0)
+            warnings.Add("An audiodg.exe process was listed but its path could not be read; the path and signature check were skipped.");
         bool? engineSigned = enginePath is null ? null : signatures.Check(enginePath) switch
         {
             { Signed: true, Microsoft: true } => true,
