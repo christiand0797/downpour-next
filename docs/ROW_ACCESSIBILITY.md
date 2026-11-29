@@ -11,6 +11,10 @@ that was just navigated to. When the page is loaded, the behavior walks its visu
 `ListViewBase`, and subscribes to `ContainerContentChanging`. Each realized container gets a name
 composed from its own visible `TextBlock`s in visual-tree order.
 
+A page that names its own rows keeps that wording: the behavior does not overwrite an existing name,
+and only clears names it wrote itself. The scheduled-task rows rely on this to announce their state
+and folder.
+
 - Icon glyphs (`Segoe MDL2 Assets`, `Segoe Fluent Icons`) are skipped, so a row does not announce a
   private-use code point.
 - Collapsed text blocks are skipped.
@@ -32,6 +36,8 @@ Examples: `svchost.exe, 1204, Running, Automatic`; `TCP, 10.0.0.5:443, 52.1.1.9:
 ## What this does not cover
 
 - `ItemsRepeater` and non-list controls (cards, chart hosts) are not hooked; they are not row tables.
+- A list that is realized after the page has loaded — inside an unopened tab, flyout or expander — is
+  not reached by the one walk at load. The tables on a page's initial surface are covered.
 - A row whose bound text changes without a new data context keeps its previous name until it is
   re-realized. List paging, refresh and one-second live updates all replace or re-realize rows, so
   this is limited to late property notifications on an unchanged row object.

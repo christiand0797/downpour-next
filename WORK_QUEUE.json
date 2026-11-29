@@ -2086,7 +2086,7 @@
     "A recycled container never keeps the previous row's name",
     "Debug build passes with 0 warnings and 0 errors"
    ],
-   "notes": "2026-11-29 buffy: 43 ListViews were left unnamed because naming them by hand needed a per-page field list; one hook at NavFrame_Navigated now reaches them all. RowName.Compose holds the text rules in Core with 7 tests; RowNaming walks the loaded page, hooks every ListViewBase, and recomputes names on ContainerContentChanging, Loaded and DataContextChanged. ItemsRepeater rows and code-built cards remain unnamed, and names were not observed with Narrator."
+   "notes": "2026-11-29 buffy: 43 ListViews were left unnamed because naming them by hand needed a per-page field list; one hook at NavFrame_Navigated now reaches them all. RowName.Compose holds the text rules in Core with 7 tests; RowNaming walks the loaded page, hooks every ListViewBase, and recomputes names on ContainerContentChanging, Loaded and DataContextChanged. It never overwrites a name a page set itself (the scheduled-task rows keep their state-and-folder wording) and clears only names it wrote. ItemsRepeater rows, code-built cards and lists realized after the page loads remain unnamed, and names were not observed with Narrator."
   }
  ]
 }

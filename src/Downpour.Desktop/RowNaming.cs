@@ -19,6 +19,9 @@ public static class RowNaming
     private static readonly DependencyProperty HookedProperty = DependencyProperty.RegisterAttached(
         "Hooked", typeof(bool), typeof(RowNaming), new PropertyMetadata(false));
 
+    private static readonly DependencyProperty NamedHereProperty = DependencyProperty.RegisterAttached(
+        "NamedHere", typeof(bool), typeof(RowNaming), new PropertyMetadata(false));
+
     /// <summary>Attaches row naming to every list in the page, including lists realized later.</summary>
     public static void AttachToPage(FrameworkElement page)
     {
@@ -63,7 +66,8 @@ public static class RowNaming
         if (args.ItemContainer is not ListViewItem container) return;
         if (args.InRecycleQueue)
         {
-            AutomationProperties.SetName(container, string.Empty);
+            // Only clear a name this behavior wrote; a page's own wording is left alone.
+            if ((bool)container.GetValue(NamedHereProperty)) AutomationProperties.SetName(container, string.Empty);
             return;
         }
         Attach(container);
@@ -71,13 +75,12 @@ public static class RowNaming
 
     private static void Attach(ListViewItem container)
     {
-        if (!(bool)container.GetValue(HookedProperty))
-        {
-            container.SetValue(HookedProperty, true);
-            container.DataContextChanged += Container_Changed;
-            container.Loaded += Container_Loaded;
-        }
-        Name(container);
+        if ((bool)container.GetValue(HookedProperty)) return;
+        container.SetValue(HookedProperty, true);
+        container.DataContextChanged += Container_Changed;
+        container.Loaded += Container_Loaded;
+        // Naming waits for Loaded: the page's own content-changing handler runs first and wins.
+        if (container.IsLoaded) Name(container);
     }
 
     private static void Container_Changed(FrameworkElement sender, DataContextChangedEventArgs args) => Name((ListViewItem)sender);
@@ -86,8 +89,11 @@ public static class RowNaming
 
     private static void Name(ListViewItem container)
     {
+        // A page that named the row on purpose keeps its wording (the scheduled-task rows do).
+        if (!(bool)container.GetValue(NamedHereProperty) && !string.IsNullOrEmpty(AutomationProperties.GetName(container))) return;
         var parts = new List<string?>(MaxCollectedParts);
         Collect(container, parts, 0);
+        container.SetValue(NamedHereProperty, true);
         AutomationProperties.SetName(container, RowName.Compose(parts) ?? string.Empty);
     }
 
