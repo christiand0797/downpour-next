@@ -176,6 +176,69 @@ public sealed partial class SettingsPage : Page
     private void TestAlarm_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e) =>
         AlertNotifier.PlayAlarm(AppPreferences.SoundAlarmIncludesHigh ? "HIGH" : "CRITICAL");
 
+    /// <summary>
+    /// Writes the local support bundle. The service snapshot is read once, on a short deadline, and an absent
+    /// service is recorded as unknown rather than as a healthy state.
+    /// </summary>
+    private async void ExportDiagnostics_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+    {
+        DiagnosticsButton.IsEnabled = false;
+        DiagnosticsState.Text = "Gathering local facts…";
+        try
+        {
+            await App.EnsureSensorServiceAsync();
+            Downpour.Contracts.ThreatDatabaseSnapshot? databases = null;
+            string? databaseFailure = null;
+            var client = new Downpour.Core.ThreatDatabaseClient();
+            try
+            {
+                using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+                var response = await client.GetSnapshotAsync(deadline.Token);
+                if (response is { Accepted: true, Snapshot: { } snapshot }) databases = snapshot;
+                else databaseFailure = client.FailureMessage;
+            }
+            catch (OperationCanceledException)
+            {
+                databaseFailure = "The sensor service did not answer within eight seconds, so database state is unknown.";
+            }
+
+            var version = DesktopRelease.CurrentVersion.ToString(3);
+            var inputs = new Downpour.Core.DiagnosticsInputs(
+                version,
+                System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
+                System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString(),
+                App.SensorServiceStatusHint,
+                databases,
+                databaseFailure);
+            var text = Downpour.Core.DiagnosticsBundle.Render(
+                Downpour.Core.DiagnosticsBundle.Build(Downpour.Core.DiagnosticsReport.Compose(inputs)), version);
+
+            var picker = new Windows.Storage.Pickers.FileSavePicker
+            {
+                SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.DocumentsLibrary,
+                SuggestedFileName = $"Downpour-diagnostics-{DateTimeOffset.Now:yyyyMMdd-HHmmss}",
+            };
+            picker.FileTypeChoices.Add("Text diagnostics", new List<string> { ".txt" });
+            WinRT.Interop.InitializeWithWindow.Initialize(picker, App.MainWindowHandle);
+            var file = await picker.PickSaveFileAsync();
+            if (file is null)
+            {
+                DiagnosticsState.Text = "Diagnostics export cancelled.";
+                return;
+            }
+            await Windows.Storage.FileIO.WriteTextAsync(file, text);
+            DiagnosticsState.Text = $"Saved {text.Length:N0} characters. Review before sharing; nothing was uploaded.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException or InvalidOperationException)
+        {
+            DiagnosticsState.Text = $"Diagnostics export failed: {ex.Message}";
+        }
+        finally
+        {
+            DiagnosticsButton.IsEnabled = true;
+        }
+    }
+
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);

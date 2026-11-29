@@ -2087,6 +2087,28 @@
     "Debug build passes with 0 warnings and 0 errors"
    ],
    "notes": "2026-11-29 buffy: 43 ListViews were left unnamed because naming them by hand needed a per-page field list; one hook at NavFrame_Navigated now reaches them all. RowName.Compose holds the text rules in Core with 7 tests; RowNaming walks the loaded page, hooks every ListViewBase, and recomputes names on ContainerContentChanging, Loaded and DataContextChanged. It never overwrites a name a page set itself (the scheduled-task rows keep their state-and-folder wording) and clears only names it wrote. ItemsRepeater rows, code-built cards and lists realized after the page loads remain unnamed, and names were not observed with Narrator."
+  },
+  {
+   "id": "DN-105",
+   "title": "Export a redacted support bundle from Settings",
+   "status": "completed",
+   "priority": "medium",
+   "files": [
+    "src/Downpour.Core/DiagnosticsReport.cs",
+    "src/Downpour.Desktop/Pages/SettingsPage.xaml",
+    "src/Downpour.Desktop/Pages/SettingsPage.xaml.cs",
+    "tests/Downpour.Tests/DiagnosticsReportTests.cs",
+    "docs/SUPPORT_BUNDLE.md"
+   ],
+   "acceptance": [
+    "DiagnosticsBundle, previously unused, has a call site",
+    "The bundle states app, runtime, architecture, service and database facts only",
+    "An absent service is worded as unknown instead of a healthy state",
+    "Paths, key headers and long tokens are redacted before the file is written",
+    "No user content, alert titles or indicator values are included",
+    "Debug build passes with 0 warnings and 0 errors"
+   ],
+   "notes": "2026-11-29 buffy: DiagnosticsBundle had Build/Redact/Render but no producer, so nothing in the app could emit it. DiagnosticsReport (Core) now composes only install facts: version, runtime, architecture, the live service sentence, and the database snapshot summary. A live snapshot is stated as a live answer; an absent service is written as unknown with the client's reason instead of an empty-but-healthy table. Feeds are sorted by id and capped at 12 with a stated remainder, warnings are counted rather than repeated, and control characters are replaced so a feed name cannot reflow the file. The snapshot is requested once with an eight-second deadline. 7 unit tests; Debug build 0 warnings/0 errors. The row, picker and written file were not opened in a running build."
   }
  ]
 }

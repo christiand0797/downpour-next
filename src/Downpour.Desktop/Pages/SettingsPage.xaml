@@ -236,6 +236,15 @@
                         </StackPanel>
                         <Button Grid.Column="1" Content="Open reports folder" Click="OpenReportsFolder_Click" VerticalAlignment="Center" />
                     </Grid>
+                    <Grid ColumnSpacing="10" Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="Support bundle" FontWeight="SemiBold" />
+                            <TextBlock x:Name="DiagnosticsState" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                                       Text="Saves app, runtime, service and threat-database facts to one local text file. Paths and tokens are redacted; file contents, alert titles and indicator values are never included. Nothing is uploaded." />
+                        </StackPanel>
+                        <Button Grid.Column="1" x:Name="DiagnosticsButton" Content="Export diagnostics…" Click="ExportDiagnostics_Click" VerticalAlignment="Center" />
+                    </Grid>
                 </StackPanel>
             </Border>
             <Border Padding="18" CornerRadius="12" Background="{StaticResource DownpourSurfaceBrush}" BorderBrush="{StaticResource DownpourStrokeBrush}" BorderThickness="1">
