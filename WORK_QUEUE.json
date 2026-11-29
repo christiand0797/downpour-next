@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "updatedAt": "2026-11-28",
+ "updatedAt": "2026-11-29",
  "tasks": [
   {
    "id": "DN-001",
@@ -845,7 +845,7 @@
    "title": "Hardware-ID-aware Microsoft driver matching and missing-device rescan",
    "status": "in_progress",
    "priority": "high",
-   "notes": "Owner handoff 2026-10-08. Preserve user-controlled action approval; no claims of sentience, universal driver availability or detection based solely on source count. Implement after latest verified release. | 2026-10-13 root delegates driver_plan: exact bounded hardware/compatible matching, truthful batch labels, search completion and refreshed device rows; no new privileged actions in this slice. | Candidate exact-ID matching, bounded identifier arrays/payload, partial/failure outcomes, fresh device metadata and honest batch install scope implemented. Targeted installer, cancellable WUA job and privileged rescan remain open; see research document. | 2026-10-17 root claims installer search-completion correctness slice; source_health owns WindowsUpdateInstaller and reusable result policy tests. Do not treat partial/aborted search as no updates."
+   "notes": "Owner handoff 2026-10-08. Preserve user-controlled action approval; no claims of sentience, universal driver availability or detection based solely on source count. Implement after latest verified release. | 2026-10-13 root delegates driver_plan: exact bounded hardware/compatible matching, truthful batch labels, search completion and refreshed device rows; no new privileged actions in this slice. | Candidate exact-ID matching, bounded identifier arrays/payload, partial/failure outcomes, fresh device metadata and honest batch install scope implemented. Targeted installer, cancellable WUA job and privileged rescan remain open; see research document. | 2026-10-17 root claims installer search-completion correctness slice; source_health owns WindowsUpdateInstaller and reusable result policy tests. Do not treat partial/aborted search as no updates. | 2026-11-29 buffy: verified the guard is wired, not only unit-tested. WindowsUpdateInstaller.RunSta sends every software/driver scope through WindowsUpdateSearchBatch and returns a failed run ('... No updates were downloaded or installed.') on any partial, warned, aborted or unreadable search, so an incomplete result never reaches the 'no applicable updates' branch or installs the successful half. The search-completion checkbox is closed; targeted driver install, cancellable WUA search and privileged rescan remain open."
   },
   {
    "id": "DN-043",
@@ -2049,6 +2049,23 @@
     "The impact layer caps concurrent bursts and cannot throw out of a pointer handler"
    ],
    "notes": "2026-11-28 buffy: the preview record's EnabledAfter was inverted (enable preview returned false), which nothing read. Fixed and now consumed by the confirmation dialog as 'After this change: enabled/disabled/removed', with three regression tests. Added an accessible name to each row container and the per-row action button, and capped the impact layer at four simultaneous bursts with broader visual-tree failure handling. Also split the persistence and device clients' 5-second connect timeout from their 45-second read budget, so an absent service reports offline within seconds; a runtime check showed the offline state at ~20 seconds where the page previously sat on 'Reading Task Scheduler' at 45 seconds. Debug build 0 warnings/errors; 21 scheduled-task and 64 persistence/device tests pass. The dialog and row-name announcement were not viewed (this debug build has no bundled service, so no rows); the full gate remains blocked by DN-100."
+  },
+  {
+   "id": "DN-103",
+   "title": "Reflow the Parental Controls header at narrow widths",
+   "status": "completed",
+   "priority": "medium",
+   "files": [
+    "src/Downpour.Desktop/Pages/ParentalControlsPage.xaml",
+    "src/Downpour.Desktop/Pages/ParentalControlsPage.xaml.cs"
+   ],
+   "acceptance": [
+    "The title and badge wrap instead of clipping when the content area is narrow",
+    "The three header actions move below the title below 760 px of content width",
+    "Wide layouts keep the actions beside the title",
+    "Debug build passes with 0 warnings and 0 errors"
+   ],
+   "notes": "2026-11-29 buffy: the header's auto-sized action column squeezed the star-sized title column to a sliver at narrow widths, and the title could not wrap inside a horizontal StackPanel. The title and badge now share a two-column grid, both text blocks wrap, and a SizeChanged handler drops the actions to a second row below 760 px and restores them beside the title above it. Debug build 0 warnings/0 errors; the layout was not viewed by hand."
   }
  ]
 }

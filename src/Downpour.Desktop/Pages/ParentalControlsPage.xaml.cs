@@ -57,6 +57,19 @@ public sealed partial class ParentalControlsPage : Page
         }
     }
 
+    // Keeps the three actions beside the title while there is room, then drops them below it. Without
+    // this the auto-sized button column squeezes the title to a few characters on a narrow window.
+    private void HeaderGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var narrow = e.NewSize.Width < 760;
+        Grid.SetRow(HeaderActions, narrow ? 1 : 0);
+        Grid.SetColumn(HeaderActions, narrow ? 0 : 1);
+        Grid.SetColumnSpan(HeaderActions, narrow ? 2 : 1);
+        Grid.SetColumnSpan(HeaderTitlePanel, narrow ? 2 : 1);
+        HeaderActions.Margin = narrow ? new Thickness(0, 10, 0, 0) : new Thickness(0);
+        HeaderActions.HorizontalAlignment = narrow ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+    }
+
     private void LoadConfigIntoUi()
     {
         var config = _manager.CurrentConfig;

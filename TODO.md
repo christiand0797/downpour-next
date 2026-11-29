@@ -1,5 +1,12 @@
 # Downpour Next TODO
 
+## 2026-11-29 daily enhancement: the Parental header reflows, and DN-042 closes (buffy)
+
+- [x] Parental header crowding (DN-103): the header put three auto-width buttons in a second column, so at a narrow window the star-sized title column collapsed and the non-wrapping title clipped. The title and badge now share a wrapping grid, the description wraps, and a `SizeChanged` handler drops the three actions below the title (left-aligned) under 760 px of content width and puts them back beside it above that. Debug build 0 warnings/0 errors; layout not viewed by hand.
+- [x] DN-042 search-completion checkbox verified against the call site: `WindowsUpdateInstaller.RunSta` routes every software/driver scope through `WindowsUpdateSearchBatch` and returns a failed run with the reason and "No updates were downloaded or installed." on any partial, warned, aborted or unreadable search. An incomplete result cannot reach the "offered no applicable updates" branch, and a later bad scope discards earlier offers. 9 batch tests cover it, including the preserved `COMException` HResult. Remaining DN-042 scope stays open: targeted driver install, cancellable WUA search, privileged rescan.
+- [ ] Visual check of the Parental header at a narrow and a wide width (not viewed).
+- [ ] Full test gate and the 179-route sweep remain blocked by DN-100: seven `pagentactivationruntimestarter` processes still hold this machine at 100% CPU.
+
 ## 2026-11-28 daily enhancement: the consent preview tells the truth (buffy)
 
 - [x] Task-action previews now report the resulting enabled state instead of the inverse (DN-102): `preview-enable-task` said the task would be disabled and `preview-disable-task` said enabled. The consent dialog prints **After this change: enabled / disabled / removed** from that field, so an inversion is visible to the person confirming. The row action button now has a screen-reader name (`Manage <task>`) instead of an unnamed glyph. 21 scheduled-task tests pass; Debug build 0 warnings/errors.
@@ -183,7 +190,7 @@
 ## 2026-10-18 active milestone
 
 - [ ] DN-041: finish publication-age policy, full HaGeZi coverage, compact index and complete paged local browsing; verify actual full payload, source attribution and resource use.
-- [ ] DN-042: reject incomplete WUA installer searches before claiming no updates or installing a partial set.
+- [x] DN-042: reject incomplete WUA installer searches before claiming no updates or installing a partial set. Verified wired in `WindowsUpdateInstaller` on 2026-11-29.
 - [x] Validate and publish v0.1.23 from exact committed source (`4dc86b7`) as Latest; 1,397 tests, window and 43-route smoke passed, ZIP/SBOM/SHA256SUMS digests verified. ZIP SHA-256 `4327397a1d31772e9e6c19acd3800ce850f1388e5d12a2bf9538b4e51dbd2c33`.
 - [ ] Add durable source provenance to persisted central alerts so expired evidence from earlier service sessions can be re-evaluated without guessing identities.
 - [ ] Direct-operation follow-ups: protected-log access through a typed UAC broker; exact-offer driver installation and cancellable WUA search; SMB1 optional-feature servicing with native DISM. Implement denial, audit, timeout and rollback behavior before enabling privileged operations.
