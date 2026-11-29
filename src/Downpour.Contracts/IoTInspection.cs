@@ -27,7 +27,8 @@ public sealed record IoTSummary(
     int SmartHomeDevices,
     int Cameras,
     DateTimeOffset ScanCompletedAtUtc,
-    IReadOnlyList<string> ScanFindings);
+    IReadOnlyList<string> ScanFindings,
+    bool DiscoveryFailed = false);
 
 /// <summary>
 /// Complete snapshot of IoT network discovery and threat indicators.

@@ -1,5 +1,13 @@
 # Downpour Next TODO
 
+## 2026-11-29 IoT discovery no longer calls every device clean (buffy, DN-119)
+
+- [x] Discovery labels: `ScanLocalNetwork` read the ARP cache and stamped every device `ThreatLevel: "CLEAN"`, `RiskScore: 0`, so an unprobed device showed a green CLEAN badge, "No botnet signatures detected" and "Standard network device. No isolation needed." while no port had been touched. `IoTDeviceScanner.UnprobedThreatLevel` (`UNKNOWN`) is now the discovery state; the page badge reads `NOT PROBED`, per-device detail says "Not probed", and the report says `Devices Probed: 0 of N`. `docs/IOT_INSPECTION.md`.
+- [x] Probe results now reach the summary: `ProbeDeviceAsync` updated only the row, so metrics, badge and the exported report kept the discovery snapshot. `IoTDeviceScanner.Summarize` recomputes from the current devices, and probing refreshes the metrics, badge and `_snapshot`.
+- [x] Discovery failure is distinct from an empty cache: `GetIpNetTable` failures previously returned an empty list and the page said CLEAN. `IoTSummary.DiscoveryFailed`, a `DISCOVERY FAILED` badge and a finding sentence now name it; `ERROR_NO_DATA` remains a readable empty cache.
+- [x] 14 focused IoT tests pass; Debug build 0 warnings / 0 errors.
+- [ ] The page badges, per-device detail and exported report were not viewed in a running build; the live scan test exercised the discovery path but did not record how many devices this machine's cache listed. The probe and discovery-failure branches are unit-tested only.
+
 ## 2026-11-29 a defense check that could not run is not called clean (buffy, DN-118)
 
 - [x] Defense Suite watchers: every catch block returned a clean finding with "Inspection skipped: …", and an unreadable IFEO key, certificate store, startup folder or SMB shares key fell through to "clean" as well. "All baseline tolerances verified clean" counted checks that never ran. `DefenseWatcherFinding.IsChecked` now separates *ran and found nothing* from *could not look*; unread checks are severity `Unknown`, counted in `UnknownFindingsCount` instead of `CleanFindingsCount`, shown as `NOT CHECKED`, and the page badge reads `PARTIALLY VERIFIED`. The report gains "checks that ran", a `NOT CHECKED` cell and a warning instead of a baseline note. `docs/DEFENSE_SUITE.md`.

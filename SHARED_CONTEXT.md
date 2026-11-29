@@ -1,5 +1,13 @@
 # Downpour Next shared context
 
+## 2026-11-29 IoT discovery no longer calls every device clean (buffy, DN-119)
+
+- The IoT route read the Windows ARP cache and stamped every discovered device `ThreatLevel: "CLEAN"` with `RiskScore: 0`, then showed a green CLEAN badge, "No botnet signatures detected" and "Standard network device. No isolation needed." — although discovery opens no sockets. Discovery now uses `IoTDeviceScanner.UnprobedThreatLevel` (`UNKNOWN`); the badge reads `NOT PROBED`, detail says "Not probed", and the report says `Devices Probed: 0 of N`.
+- `ProbeDeviceAsync` previously updated one row only, so the metrics, badge and exported `_snapshot` stayed at the discovery state. `IoTDeviceScanner.Summarize(devices, discoveryFailed)` recomputes the summary from current devices, and a probe refreshes the metrics, badge and export snapshot.
+- `GetIpNetTable` failures used to return an empty list and render as CLEAN. `IoTSummary.DiscoveryFailed` now carries the failure, the badge reads `DISCOVERY FAILED`, and the findings say the table could not be read; `ERROR_NO_DATA` is a readable empty cache instead.
+- A probed `CLEAN` now says only "no indicators in the ten probed ports" on the page and in the report; it is not a device-wide verdict. `docs/IOT_INSPECTION.md`.
+- Verification: Debug build 0 warnings / 0 errors; 14 focused IoT tests pass. The page, badges, detail pane and report were not viewed in a running build; the probe and discovery-failure branches are unit-tested.
+
 ## 2026-11-29 an unread defense check is no longer called clean (buffy, DN-118)
 
 - Every Defense Suite watcher catch block returned `CleanFinding`, so a denied IFEO key, an unreadable certificate store, an unreadable startup folder, an unreadable SMB shares key and a failed Defender policy read all rendered green. The notification then said "All baseline tolerances verified clean" and `CleanFindingsCount` included checks that never ran.

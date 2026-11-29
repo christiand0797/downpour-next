@@ -24,7 +24,7 @@
                             <TextBlock x:Name="StatusBadgeText" Text="IDLE" FontSize="11" FontWeight="Bold" Foreground="{StaticResource HudTextDimBrush}" />
                         </Border>
                     </StackPanel>
-                    <TextBlock Text="Subnet device discovery, OUI vendor fingerprinting, and Mozi / Mirai / Kimwolf botnet indicator detection."
+                    <TextBlock Text="Subnet device discovery from the ARP cache, OUI vendor fingerprinting, and Mozi / Mirai / Kimwolf botnet port indicators after a device probe."
                                FontSize="13" Foreground="{StaticResource HudTextDimBrush}" />
                 </StackPanel>
 
@@ -180,7 +180,7 @@
                                 <TextBlock x:Name="SelectedDeviceServices" Text="None probed yet (click 'Probe Selected')" FontSize="11" Foreground="{StaticResource HudTextDimBrush}" TextWrapping="Wrap" />
 
                                 <TextBlock Text="Botnet Threat Indicators:" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource HudTextBrush}" Margin="0,4,0,0" />
-                                <TextBlock x:Name="SelectedDeviceBotnets" Text="No botnet signatures detected" FontSize="11" Foreground="{StaticResource HudGreenBrush}" TextWrapping="Wrap" />
+                                <TextBlock x:Name="SelectedDeviceBotnets" Text="Select a device to see its probe state" FontSize="11" Foreground="{StaticResource HudTextFaintBrush}" TextWrapping="Wrap" />
 
                                 <TextBlock Text="Recommended Action:" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource HudTextBrush}" Margin="0,4,0,0" />
                                 <TextBlock x:Name="SelectedDeviceAction" Text="Normal network device. No isolation needed." FontSize="11" Foreground="{StaticResource HudTextDimBrush}" TextWrapping="Wrap" />

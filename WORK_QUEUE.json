@@ -2398,6 +2398,30 @@
     "Focused Defense Suite tests pass; Debug build has 0 warnings and 0 errors"
    ],
    "notes": "2026-11-29 buffy: all watcher catch blocks returned CleanFinding, and null registry keys fell through to clean, so skipped checks were counted in 'verified clean'. DefenseWatcherFinding.IsChecked and DefenseSuiteSnapshot.UnknownFindingsCount now separate the states; Unknown rows show NOT CHECKED and the page badge PARTIALLY VERIFIED. The Defender policy check no longer reads key absence as enabled, an unreadable LSA/UAC key is unknown, and the fabricated DEP_ASLR check was removed. The four pillars no longer display fixed percentages (DefensePillarStatus.Score removed). 8 focused tests pass; Debug build 0 warnings/0 errors. Page, badge and report not viewed in a running build."
+  },
+  {
+   "id": "DN-119",
+   "title": "Stop reporting unprobed IoT devices as clean and refresh probe results",
+   "status": "completed",
+   "priority": "high",
+   "files": [
+    "src/Downpour.Contracts/IoTInspection.cs",
+    "src/Downpour.Core/IoTDeviceScanner.cs",
+    "src/Downpour.Desktop/Pages/IoTPage.xaml",
+    "src/Downpour.Desktop/Pages/IoTPage.xaml.cs",
+    "src/Downpour.Desktop/DetailDescriptions.cs",
+    "tests/Downpour.Tests/IoTDeviceScannerTests.cs",
+    "docs/IOT_INSPECTION.md"
+   ],
+   "acceptance": [
+    "ARP discovery never assigns a threat verdict or a botnet count to an unprobed device",
+    "The page badge distinguishes not probed, partially probed, no indicators in probed ports, no devices, and discovery failure",
+    "Probe results update metrics, the badge and the export snapshot",
+    "A failed ARP table read is not shown as an empty network or a clean result",
+    "The report records how many devices were probed and labels unprobed devices",
+    "Focused IoT tests pass; Debug build has 0 warnings and 0 errors"
+   ],
+   "notes": "2026-11-29 buffy: ScanLocalNetwork set every ARP entry to CLEAN with zero risk and no probes, and the page rendered CLEAN plus 'No botnet signatures detected'. Discovery now uses UNKNOWN; Summarize recomputes the summary and is called after each probe so metrics, badge and report follow the probes. GetIpNetTable failures set IoTSummary.DiscoveryFailed instead of returning an empty list. 14 focused tests pass; Debug build 0 warnings/0 errors. UI and report not viewed in a running build."
   }
  ]
 }

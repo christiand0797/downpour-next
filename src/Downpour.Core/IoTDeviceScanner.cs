@@ -13,6 +13,9 @@ namespace Downpour.Core;
 /// </summary>
 public sealed class IoTDeviceScanner
 {
+    /// <summary>A discovered device that has not been port-probed. Deliberately not "CLEAN": discovery reads the ARP cache only.</summary>
+    public const string UnprobedThreatLevel = "UNKNOWN";
+
     private static readonly Dictionary<string, string> OuiMap = new(StringComparer.OrdinalIgnoreCase)
     {
         // Espressif (ESP8266 / ESP32 — smart home IoT)
@@ -144,17 +147,15 @@ public sealed class IoTDeviceScanner
     /// </summary>
     public IoTSnapshot ScanLocalNetwork()
     {
-        var rawEntries = ReadArpTableEntries();
+        var (rawEntries, tableRead) = ReadArpTableEntries();
         var devices = new List<IoTDevice>();
-        var findings = new List<string>();
 
         foreach (var (ip, mac) in rawEntries)
         {
             var vendor = ResolveVendor(mac);
             var category = CategorizeDevice(vendor, []);
-            
-            // Build basic record for discovered ARP entry
-            var dev = new IoTDevice(
+
+            devices.Add(new IoTDevice(
                 IpAddress: ip,
                 MacAddress: mac,
                 HostName: ResolveHostNameSafe(ip),
@@ -163,40 +164,52 @@ public sealed class IoTDeviceScanner
                 OpenPorts: [],
                 IdentifiedServices: [],
                 BotnetIndicators: [],
-                ThreatLevel: "CLEAN",
+                ThreatLevel: UnprobedThreatLevel,
                 RiskScore: 0,
                 IsSuspicious: false,
-                DiscoveredAtUtc: DateTimeOffset.UtcNow);
-
-            devices.Add(dev);
+                DiscoveredAtUtc: DateTimeOffset.UtcNow));
         }
 
-        // Aggregate summary metrics
+        return new IoTSnapshot(DateTimeOffset.UtcNow, Summarize(devices, !tableRead), devices);
+    }
+
+    /// <summary>
+    /// Recomputes the summary from the devices, including any probed after discovery. Discovery alone never produces a
+    /// threat verdict: a discovered device stays <see cref="UnprobedThreatLevel"/> until it is port-probed.
+    /// </summary>
+    public static IoTSummary Summarize(IReadOnlyList<IoTDevice> devices, bool discoveryFailed = false)
+    {
+        ArgumentNullException.ThrowIfNull(devices);
         var highRisk = devices.Count(d => d.ThreatLevel is "HIGH" or "CRITICAL");
         var botnets = devices.Count(d => d.BotnetIndicators.Count > 0);
         var smartHome = devices.Count(d => d.DeviceCategory.Contains("Smart Home"));
         var cameras = devices.Count(d => d.DeviceCategory.Contains("Camera"));
+        var findings = new List<string>();
 
-        if (devices.Count == 0)
+        if (discoveryFailed)
         {
-            findings.Add("No active devices found in local ARP cache.");
+            findings.Add("The Windows ARP table could not be read, so no device discovery was possible. This is not an empty network.");
+        }
+        else if (devices.Count == 0)
+        {
+            findings.Add("No active devices were in the local ARP cache. That is an empty cache, not a scan of the whole network.");
         }
         else
         {
-            findings.Add($"Discovered {devices.Count} device(s) on local subnet.");
+            findings.Add($"Discovered {devices.Count} device(s) from the local ARP cache.");
+            findings.Add("Discovery does not probe ports. A device stays not probed, with no threat verdict, until you select it and probe it.");
             if (botnets > 0) findings.Add($"ALERT: Detected {botnets} device(s) exhibiting botnet indicators.");
         }
 
-        var summary = new IoTSummary(
+        return new IoTSummary(
             TotalDevices: devices.Count,
             HighRiskDevices: highRisk,
             BotnetThreats: botnets,
             SmartHomeDevices: smartHome,
             Cameras: cameras,
             ScanCompletedAtUtc: DateTimeOffset.UtcNow,
-            ScanFindings: findings);
-
-        return new IoTSnapshot(DateTimeOffset.UtcNow, summary, devices);
+            ScanFindings: findings,
+            DiscoveryFailed: discoveryFailed);
     }
 
     /// <summary>
@@ -328,8 +341,10 @@ public sealed class IoTDeviceScanner
         sb.AppendLine("# Downpour IoT Subnet Security Audit Report");
         sb.AppendLine($"Generated: {snapshot.CapturedAtUtc:yyyy-MM-dd HH:mm:ss} UTC");
         sb.AppendLine();
+        var probed = snapshot.Devices.Count(device => device.ThreatLevel != UnprobedThreatLevel);
         sb.AppendLine("## Subnet Summary");
         sb.AppendLine($"- **Total Devices Discovered**: {snapshot.Summary.TotalDevices}");
+        sb.AppendLine($"- **Devices Probed**: {probed} of {snapshot.Summary.TotalDevices}");
         sb.AppendLine($"- **Botnet Threats Detected**: {snapshot.Summary.BotnetThreats}");
         sb.AppendLine($"- **High / Critical Risk Devices**: {snapshot.Summary.HighRiskDevices}");
         sb.AppendLine($"- **Smart Home / Microcontrollers**: {snapshot.Summary.SmartHomeDevices}");
@@ -349,7 +364,10 @@ public sealed class IoTDeviceScanner
             sb.AppendLine($"### {dev.IpAddress} ({dev.Vendor})");
             sb.AppendLine($"- **MAC**: {dev.MacAddress} | **Host**: {dev.HostName}");
             sb.AppendLine($"- **Category**: {dev.DeviceCategory}");
-            sb.AppendLine($"- **Threat Level**: {dev.ThreatLevel} (Risk Score: {dev.RiskScore}/100)");
+            if (dev.ThreatLevel == UnprobedThreatLevel)
+                sb.AppendLine("- **Threat Level**: Not probed. No port scan has run for this device; discovery is an ARP entry only.");
+            else
+                sb.AppendLine($"- **Threat Level**: {dev.ThreatLevel} (Risk Score: {dev.RiskScore}/100; based on the ten probed ports)");
 
             if (dev.BotnetIndicators.Count > 0)
             {
@@ -396,20 +414,26 @@ public sealed class IoTDeviceScanner
         return ip;
     }
 
-    private static List<(string Ip, string Mac)> ReadArpTableEntries()
+    private const int ErrorInsufficientBuffer = 122;
+    private const int ErrorNoData = 232;
+
+    private static (List<(string Ip, string Mac)> Entries, bool Read) ReadArpTableEntries()
     {
         var list = new List<(string, string)>();
         int bytesNeeded = 0;
 
-        // Query buffer size needed
-        GetIpNetTable(IntPtr.Zero, ref bytesNeeded, false);
-        if (bytesNeeded <= 0) return list;
+        // Query buffer size needed. ERROR_NO_DATA means the table is readable and empty.
+        var sizeResult = GetIpNetTable(IntPtr.Zero, ref bytesNeeded, false);
+        if (sizeResult == ErrorNoData) return (list, true);
+        if (sizeResult != 0 && sizeResult != ErrorInsufficientBuffer) return (list, false);
+        if (bytesNeeded <= 0) return (list, false);
 
         IntPtr buffer = Marshal.AllocHGlobal(bytesNeeded);
         try
         {
             int result = GetIpNetTable(buffer, ref bytesNeeded, false);
-            if (result == 0)
+            if (result == ErrorNoData) return (list, true);
+            if (result != 0) return (list, false);
             {
                 int numEntries = Marshal.ReadInt32(buffer);
                 IntPtr current = IntPtr.Add(buffer, 4);
@@ -440,14 +464,14 @@ public sealed class IoTDeviceScanner
         }
         catch
         {
-            // Fallback for non-Windows or restricted environments
+            return (list, false);
         }
         finally
         {
             Marshal.FreeHGlobal(buffer);
         }
 
-        return list;
+        return (list, true);
     }
 
     [DllImport("iphlpapi.dll", SetLastError = true)]

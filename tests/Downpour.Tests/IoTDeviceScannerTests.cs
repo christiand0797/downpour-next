@@ -95,5 +95,47 @@ public sealed class IoTDeviceScannerTests
         Assert.NotNull(snapshot.Summary);
         Assert.NotNull(snapshot.Devices);
         Assert.True(snapshot.Summary.TotalDevices >= 0);
+        Assert.All(snapshot.Devices, device => Assert.Equal(IoTDeviceScanner.UnprobedThreatLevel, device.ThreatLevel));
+        Assert.All(snapshot.Devices, device => Assert.Empty(device.BotnetIndicators));
+        if (!snapshot.Summary.DiscoveryFailed)
+            Assert.Contains(snapshot.Summary.ScanFindings, finding => finding.Contains("does not probe", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static IoTDevice UnprobedDevice() => new(
+        "192.168.1.10", "C4:DD:57:11:22:33", "192.168.1.10", "Espressif Systems (ESP8266/32)",
+        "Smart Home", [], [], [], IoTDeviceScanner.UnprobedThreatLevel, 0, false, DateTimeOffset.UtcNow);
+
+    [Fact]
+    public void Summarize_KeepsDiscoveredDevicesUnprobed()
+    {
+        var summary = IoTDeviceScanner.Summarize([UnprobedDevice()]);
+
+        Assert.Equal(1, summary.TotalDevices);
+        Assert.Equal(0, summary.BotnetThreats);
+        Assert.Equal(0, summary.HighRiskDevices);
+        Assert.False(summary.DiscoveryFailed);
+        Assert.Contains(summary.ScanFindings, finding => finding.Contains("does not probe", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Summarize_NamesDiscoveryFailureInsteadOfAnEmptyNetwork()
+    {
+        var summary = IoTDeviceScanner.Summarize([], discoveryFailed: true);
+
+        Assert.True(summary.DiscoveryFailed);
+        Assert.Contains(summary.ScanFindings, finding => finding.Contains("could not be read", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void GenerateReport_SaysWhenNoDeviceWasProbed()
+    {
+        var device = UnprobedDevice();
+        var snapshot = new IoTSnapshot(DateTimeOffset.UtcNow, IoTDeviceScanner.Summarize([device]), [device]);
+
+        var report = IoTDeviceScanner.GenerateReport(snapshot);
+
+        Assert.Contains("**Devices Probed**: 0 of 1", report);
+        Assert.Contains("Not probed", report);
+        Assert.DoesNotContain("**Threat Level**: UNKNOWN", report);
     }
 }

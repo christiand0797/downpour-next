@@ -127,12 +127,13 @@ internal static class DetailDescriptions
         Kind: "bluetooth");
 
     public static DetailEntity IoT(IoTDevice d) => new(
-        string.IsNullOrWhiteSpace(d.HostName) ? d.IpAddress : $"{d.HostName} ({d.IpAddress})", $"{d.DeviceCategory} · {d.ThreatLevel} risk",
+        string.IsNullOrWhiteSpace(d.HostName) ? d.IpAddress : $"{d.HostName} ({d.IpAddress})",
+        d.ThreatLevel == IoTDeviceScanner.UnprobedThreatLevel ? $"{d.DeviceCategory} · not probed" : $"{d.DeviceCategory} · {d.ThreatLevel} risk",
         [
             new("IP address", d.IpAddress), new("MAC address", d.MacAddress), new("Host name", d.HostName), new("Maker", d.Vendor),
             new("Category", d.DeviceCategory), new("Open ports", string.Join(", ", d.OpenPorts)), new("Services", string.Join(", ", d.IdentifiedServices)),
-            new("Botnet indicators", d.BotnetIndicators.Count == 0 ? "None" : string.Join("; ", d.BotnetIndicators)),
-            new("Risk", $"{d.ThreatLevel} ({d.RiskScore}/100)"), new("Discovered", d.DiscoveredAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")),
+            new("Botnet indicators", d.BotnetIndicators.Count > 0 ? string.Join("; ", d.BotnetIndicators) : d.ThreatLevel == IoTDeviceScanner.UnprobedThreatLevel ? "Not probed" : "None in the ten probed ports"),
+            new("Risk", d.ThreatLevel == IoTDeviceScanner.UnprobedThreatLevel ? "Not assessed (no port probe)" : $"{d.ThreatLevel} ({d.RiskScore}/100)"), new("Discovered", d.DiscoveredAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")),
         ], Address: d.IpAddress, Kind: "network device");
 
     public static DetailEntity EmergencyProcess(EmergencyProcessInfo p) => new(

@@ -13,6 +13,7 @@ public sealed partial class IoTPage : Page
 {
     private readonly IoTDeviceScanner _scanner = new();
     private IoTSnapshot? _snapshot;
+    private bool _discoveryFailed;
     private readonly List<IoTDevice> _allDevices = [];
     private readonly ObservableCollection<DeviceRow> _deviceRows = [];
 
@@ -47,26 +48,18 @@ public sealed partial class IoTPage : Page
         {
             var snapshot = await Task.Run(() => _scanner.ScanLocalNetwork());
             _snapshot = snapshot;
+            _discoveryFailed = snapshot.Summary.DiscoveryFailed;
             _allDevices.Clear();
             _allDevices.AddRange(snapshot.Devices);
 
             ApplyFilter();
-            UpdateMetrics(snapshot.Summary);
+            UpdateMetrics();
+            UpdatePostureBadge();
 
-            if (snapshot.Summary.BotnetThreats > 0)
-            {
-                StatusBadge.Background = new SolidColorBrush(ColorHelper.FromArgb(255, 127, 29, 29));
-                StatusBadgeText.Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 248, 113, 113));
-                StatusBadgeText.Text = "THREATS DETECTED";
-            }
-            else
-            {
-                StatusBadge.Background = new SolidColorBrush(ColorHelper.FromArgb(255, 6, 78, 59));
-                StatusBadgeText.Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 52, 211, 153));
-                StatusBadgeText.Text = "CLEAN";
-            }
-
-            AppendLog($"Scan complete: discovered {snapshot.Summary.TotalDevices} device(s), {snapshot.Summary.BotnetThreats} botnet flag(s).");
+            var unprobed = _allDevices.Count(d => d.ThreatLevel == IoTDeviceScanner.UnprobedThreatLevel);
+            AppendLog(snapshot.Summary.DiscoveryFailed
+                ? "Scan failed: the Windows ARP table could not be read. No device was discovered and no verdict is available."
+                : $"Scan complete: {_allDevices.Count} device(s) from the ARP cache; {unprobed} not probed. Discovery does not test ports.");
         }
         catch (Exception ex)
         {
@@ -79,12 +72,49 @@ public sealed partial class IoTPage : Page
         }
     }
 
-    private void UpdateMetrics(IoTSummary summary)
+    private void UpdateMetrics()
     {
-        MetricTotalDevices.Text = summary.TotalDevices.ToString();
-        MetricBotnetThreats.Text = summary.BotnetThreats.ToString();
-        MetricSmartHome.Text = summary.SmartHomeDevices.ToString();
-        MetricCameras.Text = summary.Cameras.ToString();
+        MetricTotalDevices.Text = _allDevices.Count.ToString();
+        MetricBotnetThreats.Text = _allDevices.Count(d => d.BotnetIndicators.Count > 0).ToString();
+        MetricSmartHome.Text = _allDevices.Count(d => d.DeviceCategory.Contains("Smart Home")).ToString();
+        MetricCameras.Text = _allDevices.Count(d => d.DeviceCategory.Contains("Camera")).ToString();
+    }
+
+    /// <summary>The badge states what was checked. Discovery alone is not a clean result.</summary>
+    private void UpdatePostureBadge()
+    {
+        var probed = _allDevices.Count(d => d.ThreatLevel != IoTDeviceScanner.UnprobedThreatLevel);
+        var flagged = _allDevices.Count(d => d.BotnetIndicators.Count > 0 || d.ThreatLevel is "HIGH" or "CRITICAL");
+        if (_discoveryFailed || flagged > 0)
+        {
+            StatusBadge.Background = new SolidColorBrush(ColorHelper.FromArgb(255, 127, 29, 29));
+            StatusBadgeText.Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 248, 113, 113));
+            StatusBadgeText.Text = _discoveryFailed ? "DISCOVERY FAILED" : "THREATS DETECTED";
+        }
+        else if (_allDevices.Count == 0)
+        {
+            StatusBadge.Background = new SolidColorBrush(ColorHelper.FromArgb(255, 30, 58, 138));
+            StatusBadgeText.Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 96, 165, 250));
+            StatusBadgeText.Text = "NO DEVICES IN ARP CACHE";
+        }
+        else if (probed == 0)
+        {
+            StatusBadge.Background = new SolidColorBrush(ColorHelper.FromArgb(255, 69, 26, 3));
+            StatusBadgeText.Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 251, 191, 36));
+            StatusBadgeText.Text = "NOT PROBED";
+        }
+        else if (probed < _allDevices.Count)
+        {
+            StatusBadge.Background = new SolidColorBrush(ColorHelper.FromArgb(255, 69, 26, 3));
+            StatusBadgeText.Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 251, 191, 36));
+            StatusBadgeText.Text = "PARTIALLY PROBED";
+        }
+        else
+        {
+            StatusBadge.Background = new SolidColorBrush(ColorHelper.FromArgb(255, 6, 78, 59));
+            StatusBadgeText.Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 52, 211, 153));
+            StatusBadgeText.Text = "NO INDICATORS IN PROBED PORTS";
+        }
     }
 
     private void DevicesList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -101,10 +131,17 @@ public sealed partial class IoTPage : Page
         SelectedDeviceVendor.Text = $"Vendor: {dev.Vendor}";
         SelectedDeviceMac.Text = $"MAC: {dev.MacAddress}";
         SelectedDeviceCategory.Text = $"Category: {dev.DeviceCategory}";
-        SelectedDeviceThreat.Text = $"Threat Level: {dev.ThreatLevel}";
-        SelectedDeviceScore.Text = $"Risk Score: {dev.RiskScore} / 100";
+        var unprobed = dev.ThreatLevel == IoTDeviceScanner.UnprobedThreatLevel;
+        SelectedDeviceThreat.Text = unprobed ? "Threat Level: Not probed" : $"Threat Level: {dev.ThreatLevel}";
+        SelectedDeviceScore.Text = unprobed ? "Risk Score: not assessed" : $"Risk Score: {dev.RiskScore} / 100";
 
-        if (dev.ThreatLevel is "CRITICAL" or "HIGH")
+        if (unprobed)
+        {
+            SelectedDeviceThreat.Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 156, 163, 175));
+            SelectedDeviceAction.Text = "Discovery found this device in the ARP cache; it has not been port-probed, so no threat verdict exists. Select Probe Selected to check the ten common IoT and botnet ports.";
+            SelectedDeviceAction.Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 156, 163, 175));
+        }
+        else if (dev.ThreatLevel is "CRITICAL" or "HIGH")
         {
             SelectedDeviceThreat.Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 248, 113, 113));
             SelectedDeviceAction.Text = "High-risk device exhibiting botnet or exposure indicators. Isolate device via router ACL or dedicated IoT VLAN.";
@@ -139,9 +176,14 @@ public sealed partial class IoTPage : Page
             SelectedDeviceBotnets.Text = string.Join("\n", dev.BotnetIndicators);
             SelectedDeviceBotnets.Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 248, 113, 113));
         }
+        else if (unprobed)
+        {
+            SelectedDeviceBotnets.Text = "Not probed: no botnet port has been checked for this device.";
+            SelectedDeviceBotnets.Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 156, 163, 175));
+        }
         else
         {
-            SelectedDeviceBotnets.Text = "No botnet signatures detected.";
+            SelectedDeviceBotnets.Text = "No botnet indicators in the ten probed ports.";
             SelectedDeviceBotnets.Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 52, 211, 153));
         }
     }
@@ -170,8 +212,11 @@ public sealed partial class IoTPage : Page
 
             ApplyFilter();
             DisplayDeviceDetails(updated);
+            UpdateMetrics();
+            UpdatePostureBadge();
+            _snapshot = new IoTSnapshot(DateTimeOffset.UtcNow, IoTDeviceScanner.Summarize(_allDevices, _discoveryFailed), _allDevices.ToArray());
 
-            AppendLog($"Probe completed for {updated.IpAddress}: {updated.OpenPorts.Count} open port(s), threat level: {updated.ThreatLevel}");
+            AppendLog($"Probe completed for {updated.IpAddress}: {updated.OpenPorts.Count} open port(s) in the ten probed ports, threat level: {updated.ThreatLevel}");
         }
         catch (Exception ex)
         {
@@ -303,15 +348,16 @@ public sealed class DeviceRow(IoTDevice device)
     public string CategorySummary => Device.DeviceCategory;
     public string PortsSummary => Device.OpenPorts.Count > 0
         ? $"Ports: {string.Join(", ", Device.OpenPorts)}"
-        : "Ports: Unprobed";
+        : Device.ThreatLevel == IoTDeviceScanner.UnprobedThreatLevel ? "Ports: not probed" : "Ports: none open in probed set";
 
-    public string ThreatText => Device.ThreatLevel;
+    public string ThreatText => Device.ThreatLevel == IoTDeviceScanner.UnprobedThreatLevel ? "NOT PROBED" : Device.ThreatLevel;
     public Brush ThreatBackground => Device.ThreatLevel switch
     {
         "CRITICAL" => new SolidColorBrush(ColorHelper.FromArgb(255, 127, 29, 29)),
         "HIGH" => new SolidColorBrush(ColorHelper.FromArgb(255, 154, 52, 18)),
         "MEDIUM" => new SolidColorBrush(ColorHelper.FromArgb(255, 113, 63, 18)),
         "LOW" => new SolidColorBrush(ColorHelper.FromArgb(255, 30, 58, 138)),
+        "UNKNOWN" => new SolidColorBrush(ColorHelper.FromArgb(255, 31, 41, 55)),
         _ => new SolidColorBrush(ColorHelper.FromArgb(255, 6, 78, 59))
     };
 
@@ -321,9 +367,10 @@ public sealed class DeviceRow(IoTDevice device)
         "HIGH" => new SolidColorBrush(ColorHelper.FromArgb(255, 251, 146, 60)),
         "MEDIUM" => new SolidColorBrush(ColorHelper.FromArgb(255, 251, 191, 36)),
         "LOW" => new SolidColorBrush(ColorHelper.FromArgb(255, 96, 165, 250)),
+        "UNKNOWN" => new SolidColorBrush(ColorHelper.FromArgb(255, 209, 213, 219)),
         _ => new SolidColorBrush(ColorHelper.FromArgb(255, 52, 211, 153))
     };
 
-    public string ScoreSummary => $"Score: {Device.RiskScore}";
+    public string ScoreSummary => Device.ThreatLevel == IoTDeviceScanner.UnprobedThreatLevel ? "Score: not assessed" : $"Score: {Device.RiskScore}";
     public string BotnetAlert => Device.BotnetIndicators.Count > 0 ? "[BOTNET ALERT]" : "";
 }
