@@ -200,6 +200,39 @@ public sealed class SigmaEngineTests
     }
 
     [Fact]
+    public void EnumerateRuleFiles_IncludesJsonAndLoadsIt()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), "sigma-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            File.WriteAllText(Path.Combine(tempDir, "rule.json"), """
+                {
+                  "id": "json-rule-1",
+                  "title": "JSON Rule 1",
+                  "level": "medium",
+                  "detection": {
+                    "test": { "contains": "test" },
+                    "condition": "test"
+                  }
+                }
+                """);
+
+            var files = SigmaEngine.EnumerateRuleFiles(tempDir);
+            Assert.Single(files);
+            Assert.EndsWith("rule.json", files[0]);
+
+            var rules = SigmaEngine.LoadFromYamlFiles(files);
+            Assert.Single(rules);
+            Assert.Equal("json-rule-1", rules[0].Id);
+        }
+        finally
+        {
+            Directory.Delete(tempDir, true);
+        }
+    }
+
+    [Fact]
     public void LoadBundledRules_LoadsAllBundledRules()
     {
         var rules = SigmaEngine.LoadBundledRules(out var report);
