@@ -266,6 +266,15 @@
                 </StackPanel>
             </Border>
 
+            <!-- Read-only rescue kit for a machine that may already be compromised -->
+            <Border Background="{StaticResource HudPanelBrush}" BorderBrush="{StaticResource HudStrokeMutedBrush}" BorderThickness="1" CornerRadius="8" Padding="14">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Read-only rescue kit" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource HudTextBrush}" />
+                    <TextBlock x:Name="RescueKitSummaryText" FontSize="11" Foreground="{StaticResource HudTextDimBrush}" TextWrapping="Wrap" />
+                    <StackPanel x:Name="RescueKitPanel" Spacing="6" />
+                </StackPanel>
+            </Border>
+
         </StackPanel>
     </ScrollViewer>
 </Page>

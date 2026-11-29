@@ -44,6 +44,7 @@ public sealed class SecurityAlertClient(string pipeName = SecurityAlertClient.Pi
                 || h.Count is < 0 or > 1_000_000 || h.Serious < 0 || h.Serious > h.Count)))
             return false;
         if (snapshot.Operations is { } operations && !IsValidOperations(operations)) return false;
+        if (snapshot.DetectionValue is { } detection && !IsValidDetectionValue(detection)) return false;
         if (snapshot.Retention is { } retention && (retention.Retained is < 0 or > 1_000_000 || retention.Capacity is < 1 or > 1_000_000 ||
                 retention.Retained > retention.Capacity || retention.Window <= TimeSpan.Zero || retention.Window > TimeSpan.FromDays(3650) ||
                 retention.EvictedLast7Days is < 0 or > 100_000_000 || retention.Warnings is not { Count: <= 4 } ||
@@ -81,6 +82,20 @@ public sealed class SecurityAlertClient(string pipeName = SecurityAlertClient.Pi
         }
         return snapshot.Warnings.All(warning => Bounded(warning, 512, allowEmpty: true));
     }
+
+    /// <summary>
+    /// Detection value covers at most 2,000 reviewed alerts; each listed rule's threats and false positives must add up
+    /// to its reviewed count, and a verdict is one of the four the ledger produces.
+    /// </summary>
+    private static bool IsValidDetectionValue(AlertDetectionValueSummary detection) =>
+        detection.ReviewedAlerts is >= 0 and <= 2_000
+        && detection.RulesWithEnoughReviews is >= 0 && detection.RulesWithEnoughReviews <= detection.ReviewedAlerts
+        && detection.Rules is { Count: <= 8 }
+        && detection.Rules.All(rule => rule is not null && Bounded(rule.RuleKey, 64)
+            && rule.Reviewed is > 0 and <= 2_000 && rule.Threats >= 0 && rule.FalsePositives >= 0
+            && rule.Threats + rule.FalsePositives == rule.Reviewed
+            && rule.PrecisionPercent is >= 0 and <= 100
+            && rule.Verdict is "promote" or "keep" or "demote" or "insufficient-evidence");
 
     /// <summary>Operations counts are bounded by the store's 2,000-alert sample; durations may be absent but never negative.</summary>
     private static bool IsValidOperations(AlertOperationsSummary operations) =>

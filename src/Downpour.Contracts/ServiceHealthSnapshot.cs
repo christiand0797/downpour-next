@@ -151,7 +151,27 @@ public sealed record SecurityAlertSnapshot(
     IReadOnlyList<AlertSuppression>? Suppressions = null,
     AlertRetentionSummary? Retention = null,
     AlertRuleCoverageSummary? Coverage = null,
-    AlertOperationsSummary? Operations = null);
+    AlertOperationsSummary? Operations = null,
+    AlertDetectionValueSummary? DetectionValue = null);
+
+/// <summary>
+/// Detection value measured from reviewed outcomes only: alerts the person confirmed as a threat or as a false
+/// positive. Rules with too few reviews stay "insufficient-evidence" instead of being judged, and every verdict is a
+/// recommendation — nothing in the source set changes automatically.
+/// </summary>
+public sealed record AlertDetectionValueSummary(
+    int ReviewedAlerts,
+    int RulesWithEnoughReviews,
+    IReadOnlyList<AlertRuleValue> Rules);
+
+/// <summary>One rule's reviewed outcomes, keyed the way the catalog names it (channel:event id).</summary>
+public sealed record AlertRuleValue(
+    string RuleKey,
+    int Reviewed,
+    int Threats,
+    int FalsePositives,
+    int PrecisionPercent,
+    string Verdict);
 
 /// <summary>
 /// Operator workload from the newest retained alerts. These describe how much work is waiting and how long

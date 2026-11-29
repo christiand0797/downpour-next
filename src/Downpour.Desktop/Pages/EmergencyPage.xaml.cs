@@ -2,6 +2,8 @@ using System.Collections.ObjectModel;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Text;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
 using Downpour.Contracts;
@@ -23,6 +25,32 @@ public sealed partial class EmergencyPage : Page
         InitializeComponent();
         EntityDetails.Attach(SuspiciousProcessList, item => item is EmergencyProcessRow p ? DetailDescriptions.EmergencyProcess(p.Process) : null, clickOpensDetails: false);
         SuspiciousProcessList.ItemsSource = _processRows;
+        BuildRescueKit();
+    }
+
+    /// <summary>
+    /// Plans the incident-response kit for a host that may already be compromised. The portable build may be running from
+    /// removable media, so every step is read-only; a step that would change the system is refused rather than shown.
+    /// </summary>
+    private void BuildRescueKit()
+    {
+        var steps = RescueKitPlan.Build(
+            System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable(), caseExportAvailable: true);
+        var refused = RescueKitPlan.ValidateReadOnly(steps);
+        if (refused.Count > 0)
+        {
+            RescueKitSummaryText.Text = refused[0];
+            return;
+        }
+        RescueKitSummaryText.Text = "For a machine that may already be compromised: triage and preserve evidence first. " +
+            "Every step here is read-only; remediation stays a separate, confirmed action.";
+        foreach (var step in steps)
+        {
+            var text = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap };
+            text.Inlines.Add(new Run { Text = step.Title + " — ", FontWeight = FontWeights.SemiBold });
+            text.Inlines.Add(new Run { Text = step.Detail });
+            RescueKitPanel.Children.Add(text);
+        }
     }
 
     protected override void OnNavigatedTo(NavigationEventArgs e)

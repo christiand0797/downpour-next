@@ -23,6 +23,21 @@ rule produces the most rows. Every figure is computed by the store from rows it 
 - A store with no acknowledged alerts reports `null`, and the page prints "not yet measured". Zero is a measurement,
   not a placeholder.
 
+## Detection value
+
+A second line on the page measures whether a rule has earned its place, using **reviewed outcomes only**: an alert
+the person confirmed as a threat (`alert_verifications`) or as a false positive (`alert_fp_applied`). Unreviewed
+alerts are never counted, so volume alone cannot promote or condemn a rule.
+
+- Reviewed = threats + false positives for that `channel:event id` rule.
+- Precision = threats ÷ reviewed, as a whole percent.
+- A rule with fewer than five reviews is `insufficient-evidence` and is not judged.
+- Otherwise: `promote` at 60% or better, `demote` when at least half of the reviews were false positives, `keep`
+  in between.
+- The page names the rule worth demoting, if any, and states that these are recommendations: nothing about which
+  rules run changes automatically.
+- No reviews at all prints "no alert has been reviewed…" rather than a zero-valued verdict.
+
 ## Bounds and validation
 
 - At most 2,000 samples; the page says how many were sampled so a larger store is not described as a smaller one.
@@ -41,6 +56,8 @@ rule produces the most rows. Every figure is computed by the store from rows it 
 - `src/Downpour.Contracts/ServiceHealthSnapshot.cs` — `AlertOperationsSummary`, `AlertRuleVolume`.
 - `src/Downpour.Core/SecurityAlertClient.cs` — contract validation.
 - `src/Downpour.Desktop/Pages/AlertsPage.xaml(.cs)` — the one-line summary and duration formatting.
+- `src/Downpour.Core/DetectionValueLedger.cs` — reviewed-outcome rules and verdict thresholds (now with a call site).
 - `tests/Downpour.Tests/AlertOperationsSummaryTests.cs` — latency, open age, noisiest, empty store, validation.
+- `tests/Downpour.Tests/AlertDetectionValueTests.cs` — verified threat, unreviewed exclusion, validation.
 
 Not verified by hand: the Alerts line was not viewed in a running build, and the page's live refresh was not observed.

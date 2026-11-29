@@ -2159,6 +2159,49 @@
     "Debug build passes with 0 warnings and 0 errors"
    ],
    "notes": "2026-11-29 buffy: the store's alert_state_events rows carry created_at_utc, so the module's claim that transition times were unavailable was stale. ReadOperationsAsync samples the newest 2,000 alerts and computes open/acknowledged counts, median first-acknowledgement latency, p95 open age and the noisiest rules; the snapshot carries the summary and the Alerts page shows one line. A backdated first sighting proves the latency, an empty store reports null, and an immediately acknowledged alert reports zero. 3 new tests plus all 96 alert-related tests pass; Debug build clean. The Alerts line was not viewed in a running build."
+  },
+  {
+   "id": "DN-108",
+   "title": "Publish detection value from reviewed alert outcomes",
+   "status": "completed",
+   "priority": "high",
+   "files": [
+    "src/Downpour.Contracts/ServiceHealthSnapshot.cs",
+    "src/Downpour.Service/SecurityAlertRepository.cs",
+    "src/Downpour.Core/DetectionValueLedger.cs",
+    "src/Downpour.Core/SecurityAlertClient.cs",
+    "src/Downpour.Desktop/Pages/AlertsPage.xaml",
+    "src/Downpour.Desktop/Pages/AlertsPage.xaml.cs",
+    "tests/Downpour.Tests/AlertDetectionValueTests.cs",
+    "docs/ALERT_OPERATIONS.md"
+   ],
+   "acceptance": [
+    "DetectionValueLedger acquires a call site",
+    "Only reviewed outcomes are counted; an unreviewed alert never contributes",
+    "A rule with fewer than five reviews is not judged",
+    "Verdicts are recommendations and change no source",
+    "The client rejects rules whose threats and false positives do not add up",
+    "Debug build passes with 0 warnings and 0 errors"
+   ],
+   "notes": "2026-11-29 buffy: ReadDetectionValueAsync joins alert_verifications and alert_fp_applied, so only confirmed threats and confirmed false positives count. Rules are keyed channel:event id, sorted demote-first by the ledger, capped at eight, with reviewed/threats/false-positives/precision/verdict in the snapshot. The Alerts page names a rule worth demoting and says explicitly that nothing changes. 3 new tests plus all 99 alert-related tests pass; Debug build clean. The line was not viewed in a running build."
+  },
+  {
+   "id": "DN-109",
+   "title": "Show the read-only rescue kit on the Emergency page",
+   "status": "completed",
+   "priority": "medium",
+   "files": [
+    "src/Downpour.Core/RescueKitPlan.cs",
+    "src/Downpour.Desktop/Pages/EmergencyPage.xaml",
+    "src/Downpour.Desktop/Pages/EmergencyPage.xaml.cs"
+   ],
+   "acceptance": [
+    "RescueKitPlan acquires a call site",
+    "Every displayed step is read-only, and a changing step is refused",
+    "The offline and online plans differ honestly",
+    "Desktop build passes with 0 warnings and 0 errors"
+   ],
+   "notes": "2026-11-29 buffy: the Emergency page builds the kit at load from NetworkInterface.GetIsNetworkAvailable() and the shipped case-pack export, validates it, and renders each step with a bold title and its detail. A validation failure replaces the list with the refusal text rather than showing a plan that could change the host. Desktop build clean; the kit was not viewed in a running build. The plan itself is covered by FollowUpOperatorFoundationsTests."
   }
  ]
 }

@@ -119,6 +119,7 @@ public sealed partial class AlertsPage : Page
                 ExportButton.IsEnabled = false;
                 AlertCount.Text = "ALERT STORE OFFLINE";
                 OperationsText.Text = "";
+                DetectionValueText.Text = "";
                 ApplyFilters();
                 return;
             }
@@ -152,6 +153,7 @@ public sealed partial class AlertsPage : Page
                 : $"{Suppressions.Count:N0} active suppression{(Suppressions.Count == 1 ? "" : "s")} · {Suppressions.Sum(row => row.Hidden):N0} hidden matches";
             RenderCoverage(snapshot.Coverage);
             RenderOperations(snapshot.Operations);
+            RenderDetectionValue(snapshot.DetectionValue);
             var repeatedPairs = groups.Count(group => group.Count > 1);
             RepeatCount.Text = repeatedPairs == 0
                 ? "No repeated source and subject pairs in this snapshot."
@@ -272,6 +274,29 @@ public sealed partial class AlertsPage : Page
         var oldest = summary.P95OpenAgeSeconds is { } age ? Duration(age) : "nothing open";
         var noisiest = summary.Noisiest.Count == 0 ? "" : $" · noisiest {summary.Noisiest[0].RuleKey} ({summary.Noisiest[0].Count:N0})";
         OperationsText.Text = $"{summary.Open:N0} open · median acknowledge {median} · p95 open age {oldest}{noisiest} · newest {summary.Sampled:N0} alert(s) sampled";
+    }
+
+    /// <summary>
+    /// Detection value from the person's own reviews. A rule with too few reviews is not judged, and a verdict is a
+    /// recommendation: nothing about which rules run changes here.
+    /// </summary>
+    private void RenderDetectionValue(AlertDetectionValueSummary? detection)
+    {
+        if (detection is not { } summary)
+        {
+            DetectionValueText.Text = "";
+            return;
+        }
+        if (summary.ReviewedAlerts == 0)
+        {
+            DetectionValueText.Text = "Detection value: no alert has been reviewed as a threat or a false positive yet.";
+            return;
+        }
+        var weakest = summary.Rules.FirstOrDefault(rule => rule.Verdict == "demote");
+        DetectionValueText.Text = $"{summary.ReviewedAlerts:N0} reviewed alert(s) · " +
+            $"{summary.RulesWithEnoughReviews:N0} rule(s) with at least 5 reviews" +
+            (weakest is null ? "" : $" · consider demoting {weakest.RuleKey} ({weakest.FalsePositives:N0} of {weakest.Reviewed:N0} reviewed were false positives)") +
+            " · these are recommendations; nothing is changed";
     }
 
     private static string Duration(int seconds) => seconds >= 86_400 ? $"{seconds / 86_400}d {seconds % 86_400 / 3_600}h"

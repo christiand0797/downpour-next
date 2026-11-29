@@ -266,9 +266,47 @@ public sealed class SecurityAlertRepository(string databasePath)
             var coverage = await ReadCoverageAsync(connection, cancellationToken);
             return new SecurityAlertSnapshot(1, DateTimeOffset.UtcNow, total, alerts, suppressionWarnings,
                 await ReadHourlyAsync(connection, cancellationToken), suppressions, retention, coverage,
-                await ReadOperationsAsync(connection, cancellationToken));
+                await ReadOperationsAsync(connection, cancellationToken),
+                await ReadDetectionValueAsync(connection, cancellationToken));
         }
         finally { _gate.Release(); }
+    }
+
+    private const int MaximumReviewedAlerts = 2_000;
+
+    /// <summary>
+    /// Reviewed outcomes only: an alert the person confirmed as a threat or as a false positive. Unreviewed alerts are
+    /// never counted, so a rule cannot be judged by volume alone. Verdicts are recommendations for the operator; this
+    /// read changes nothing and rewrites no source.
+    /// </summary>
+    private static async Task<AlertDetectionValueSummary> ReadDetectionValueAsync(SqliteConnection connection, CancellationToken token)
+    {
+        var observations = new List<DetectionObservation>(64);
+        await using var command = connection.CreateCommand();
+        command.CommandText =
+            "SELECT a.log_name || ':' || a.event_id,v.alert_id IS NOT NULL,f.alert_id IS NOT NULL " +
+            "FROM alerts a LEFT JOIN alert_verifications v ON v.alert_id=a.alert_id " +
+            "LEFT JOIN alert_fp_applied f ON f.alert_id=a.alert_id " +
+            "WHERE v.alert_id IS NOT NULL OR f.alert_id IS NOT NULL LIMIT $limit;";
+        command.Parameters.AddWithValue("$limit", MaximumReviewedAlerts);
+        await using var reader = await command.ExecuteReaderAsync(token);
+        while (await reader.ReadAsync(token))
+            observations.Add(new DetectionObservation("reviewed alert", reader.GetString(0),
+                reader.GetInt32(1) != 0, reader.GetInt32(2) != 0));
+        var values = DetectionValueLedger.SummarizeRules(observations, "reviewed alert", minimumSample: 5);
+        return new AlertDetectionValueSummary(observations.Count,
+            values.Count(value => value.Verdict != SourceVerdict.InsufficientEvidence),
+            values.Take(8).Select(value => new AlertRuleValue(value.SourceId, value.Observations, value.Threats,
+                value.FalsePositives, (int)Math.Clamp(Math.Round(value.Precision * 100), 0, 100),
+                Verdict(value.Verdict))).ToArray());
+
+        static string Verdict(SourceVerdict verdict) => verdict switch
+        {
+            SourceVerdict.Promote => "promote",
+            SourceVerdict.Demote => "demote",
+            SourceVerdict.Keep => "keep",
+            _ => "insufficient-evidence",
+        };
     }
 
     private const int MaximumOperationSamples = 2_000;
