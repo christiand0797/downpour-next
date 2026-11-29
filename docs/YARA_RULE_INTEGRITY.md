@@ -50,6 +50,8 @@ printf '%s *rule_quality.json\n' "$(sha256sum rule_quality.json | cut -d' ' -f1)
 ```
 
 `YaraRuleIntegrityTests.BundledManifestMatchesBundledRules` fails until the manifest matches the trust inputs in the
-build output, so a stale manifest is caught before packaging. The manifest was regenerated on 2026-11-29: 22 of its 33
+build output, so a stale manifest is caught before packaging. `Build-Portable.ps1` also lists
+`service/scanner/yara_rules.sha256` and `service/scanner/rule_quality.json` as required package files, so a packaging
+change that drops either fails the build instead of shipping a scanner that refuses every rule. The manifest was regenerated on 2026-11-29: 22 of its 33
 rule entries had been stale since the DN-026 import, so the file did not describe the rules that shipped. The same pass
 added `rule_quality.json`, which had never been pinned.

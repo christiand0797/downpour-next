@@ -2338,6 +2338,24 @@
     "Focused Sigma tests pass; Debug build passes with 0 warnings and 0 errors"
    ],
    "notes": "2026-11-29 buffy: sigma_rules was loaded from a user-writable folder with no pin, and the loader ignored the .json files the README promised. sigma_rules.sha256 now pins all 19 .yml files (and any .yaml/.json added later), SigmaRuleIntegrity verifies before compilation, and a violation skips the whole bundled set while built-ins stay. The worker stores a CRITICAL Downpour/Integrity finding and sets a 'Sigma rules' source warning. SigmaEngine.EnumerateRuleFiles is the shared list. 8 new tests include the processor refusing a tampered copy. The finding was not viewed on the Alerts page."
+  },
+  {
+   "id": "DN-116",
+   "title": "Require the pinned rule manifests in the portable package",
+   "status": "completed",
+   "priority": "medium",
+   "files": [
+    "Build-Portable.ps1",
+    "docs/YARA_RULE_INTEGRITY.md",
+    "docs/SIGMA_RULE_INTEGRITY.md"
+   ],
+   "acceptance": [
+    "The package build fails when a pinned rule manifest or the quality file is missing",
+    "The expected-file list covers both detectors' trust inputs",
+    "No runtime behavior changes",
+    "The paths exist in the Debug publish output"
+   ],
+   "notes": "2026-11-29 buffy: Build-Portable.ps1 checked the executables and the YARA DLL but not the manifests, so a content-item regression could ship a scanner that refuses every YARA rule or a service that skips every bundled Sigma rule. service/scanner/yara_rules.sha256, service/scanner/rule_quality.json and service/sigma_rules.sha256 are now required files in the staging check. The full package build was not rerun under the 100% CPU load; the paths were verified in the Debug output."
   }
  ]
 }

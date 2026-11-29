@@ -42,4 +42,6 @@ From `src/Downpour.Service`:
 ```
 
 `SigmaRuleIntegrityTests.BundledManifestMatchesBundledRules` fails until the manifest matches the files in the build
-output, and `TamperedRulesAreNotLoadedByTheProcessor` proves the fail-closed path.
+output, and `TamperedRulesAreNotLoadedByTheProcessor` proves the fail-closed path. `Build-Portable.ps1` lists
+`service/sigma_rules.sha256` as a required package file, so dropping it fails the package build instead of shipping a
+service that skips every bundled Sigma rule.
