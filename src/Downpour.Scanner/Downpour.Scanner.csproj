@@ -33,6 +33,9 @@
     <Content Include="rule_quality.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="yara_rules.sha256">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="yara_rules\*.yar">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
@@ -69,5 +72,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Downpour.Contracts\Downpour.Contracts.csproj" />
+    <ProjectReference Include="..\Downpour.Core\Downpour.Core.csproj" />
   </ItemGroup>
 </Project>

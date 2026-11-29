@@ -59,4 +59,5 @@ public sealed record YaraScanResponse(
     int RuleCount,
     IReadOnlyList<YaraRuleFileStatus>? RuleFiles,
     YaraScanJob? Job,
-    int LowConfidenceRules = 0);
+    int LowConfidenceRules = 0,
+    string? EngineProblem = null);

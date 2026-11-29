@@ -215,7 +215,7 @@ public sealed class YaraScanPipeWorker(
         // Start the helper in the background on first contact so the Scanner screen can show which rules loaded.
         if (ready is null) _ = backend.EnsureStartedAsync(CancellationToken.None);
         return new YaraScanResponse(1, request.RequestId, accepted, code, message, ready is { Fatal: null }, ready?.EngineVersion, ready?.RuleCount ?? 0,
-            ready?.RuleFiles, coordinator.Current, ready?.LowConfidenceRules ?? 0);
+            ready?.RuleFiles, coordinator.Current, ready?.LowConfidenceRules ?? 0, ready?.Fatal);
     }
 
     private static async Task<byte[]?> ReadLineAsync(Stream pipe, CancellationToken token)

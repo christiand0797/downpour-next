@@ -19,6 +19,13 @@ if (YaraX.EnsureLoaded() is { } loadError)
     return 3;
 }
 
+var integrity = RuleIntegrity.Verify(AppContext.BaseDirectory);
+if (!integrity.IsIntact)
+{
+    Write(new ScannerReady(1, YaraX.PinnedVersion, 0, [], integrity.Describe()));
+    return 5;
+}
+
 YaraEngine engine;
 try
 {

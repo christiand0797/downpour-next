@@ -48,7 +48,9 @@ public sealed class YaraScanClient(string pipeName = YaraScanClient.PipeName)
             }
             if (buffer.Length > MaximumResponseBytes) return null;
             var response = JsonSerializer.Deserialize<YaraScanResponse>(buffer.ToArray(), Json);
-            return response is { SchemaVersion: 1 } && response.RequestId == request.RequestId ? response : null;
+            if (response is not { SchemaVersion: 1 } || response.RequestId != request.RequestId) return null;
+            if (response.EngineProblem is not { Length: > 600 } problem) return response;
+            return response with { EngineProblem = problem[..(char.IsHighSurrogate(problem[599]) ? 599 : 600)] };
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { return null; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or TimeoutException) { return null; }

@@ -61,6 +61,7 @@ public sealed partial class ScannerPage : Page
         YaraEngineText.Text = status.EngineAvailable
             ? $"YARA-X {status.EngineVersion} · {status.RuleCount} rules loaded ({status.RuleCount - status.LowConfidenceRules} can raise alerts, {status.LowConfidenceRules} low confidence)"
               + (failed > 0 ? $" · {failed} rule file(s) failed to load" : "")
+            : status.EngineProblem is { Length: > 0 } problem ? "The scanner is unavailable: " + problem
             : status.RuleFiles is null ? "Starting the scanner…" : "The scanner is unavailable. Start a scan to see the reason.";
         if (status.RuleFiles is { Count: > 0 } files)
             RuleFilesText.Text = string.Join("\n", files.Select(file => file.Loaded

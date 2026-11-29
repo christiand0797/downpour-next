@@ -2224,6 +2224,49 @@
     "Debug build passes with 0 warnings and 0 errors"
    ],
    "notes": "2026-11-29 buffy: ChangeLedgerStore gives the ledger a file at LOCALAPPDATA\\DownpourNext\\state\\change-ledger.v1.json. Saves go through a .tmp file and a replacing move, appends are serialized by a semaphore and run off the UI thread, and a corrupt or unreadable file starts an empty history with a stated reason instead of failing the page. The Persistence page appends each scan's ranked changes and shows how many are kept and how many happened in the last 24 hours; a failed save says so while the session digest remains correct. 4 new tests cover reopen, hourly dedupe, corrupt-file recovery and failed save; all 13 tests in the two relevant classes pass, Debug build clean. The history line was not viewed in a running build and no restart was observed."
+  },
+  {
+   "id": "DN-111",
+   "title": "Verify bundled YARA rules before loading them",
+   "status": "completed",
+   "priority": "high",
+   "files": [
+    "src/Downpour.Scanner/RuleIntegrity.cs",
+    "src/Downpour.Scanner/Program.cs",
+    "src/Downpour.Scanner/Downpour.Scanner.csproj",
+    "src/Downpour.Scanner/yara_rules.sha256",
+    "src/Downpour.Contracts/YaraScanContracts.cs",
+    "src/Downpour.Service/YaraScanCoordinator.cs",
+    "src/Downpour.Core/YaraScanClient.cs",
+    "src/Downpour.Desktop/Pages/ScannerPage.xaml.cs",
+    "tests/Downpour.Tests/YaraRuleIntegrityTests.cs",
+    "docs/YARA_RULE_INTEGRITY.md"
+   ],
+   "acceptance": [
+    "The scanner compiles no rule when a bundled rule file is missing, changed or unexpected",
+    "The checked-in manifest matches all 33 bundled rule files",
+    "The Scanner page names the integrity reason instead of a generic unavailable state",
+    "Focused YARA helper, rule integrity and pipe tests pass; Debug build passes with 0 warnings and 0 errors"
+   ],
+   "notes": "2026-11-29 buffy: TrustedContentIntegrity had no call site and yara_rules.sha256 was stale for 22 of 33 files since the DN-026 import. The manifest is regenerated, copied next to the helper, and checked before YARA-X compiles anything; a violation makes the helper exit 5 without a compiler. The fatal reason reaches the Scanner page through a new optional EngineProblem field, capped at 600 characters by the client. 8 new tests include the bundled manifest matching the shipped files, and the real helper integration test exercises the path. Not viewed in a running build."
+  },
+  {
+   "id": "DN-112",
+   "title": "Refuse a widened named-pipe ACL at its single factory",
+   "status": "completed",
+   "priority": "high",
+   "files": [
+    "src/Downpour.Service/PipeSecurityFactory.cs",
+    "tests/Downpour.Tests/PipeSecurityFactoryTests.cs",
+    "docs/SECURITY_MODEL.md"
+   ],
+   "acceptance": [
+    "Every named pipe's ACL is checked through ServiceIdentityPolicy before the pipe is created",
+    "Everyone, Authenticated Users, Anonymous, Users and Guests are refused by SID",
+    "Deny rules are not treated as granted access",
+    "Focused pipe tests pass; Debug build passes with 0 warnings and 0 errors"
+   ],
+   "notes": "2026-11-29 buffy: the factory every named pipe uses now validates its own DACL and throws rather than returning a widened one. Only allow rules are inspected, so a deny ACE for a broad group is not misread as a grant. 3 new tests cover the real ACL, both broad groups and the deny case. The refusal path is compiled and unit-tested, not observed in a running service."
   }
  ]
 }

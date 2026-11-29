@@ -1,5 +1,14 @@
 # Downpour Next shared context
 
+## 2026-11-29 rules are verified before they are loaded (buffy, DN-111/DN-112)
+
+- The scanner now refuses to compile any rule when `yara_rules.sha256` and the bundled `.yar` files disagree. `RuleIntegrity` parses the manifest, hashes every top-level rule file and calls `TrustedContentIntegrity.Verify`; a missing, changed or extra file, a link, an oversized file, more than 200 files or a malformed manifest is fatal and the helper exits 5 before creating a compiler. Includes are already disabled; this closes the dropped-file path too.
+- The manifest was stale for **22 of 33** files since the DN-026 import, so it was regenerated before wiring the check. `YaraRuleIntegrityTests.BundledManifestMatchesBundledRules` is now the gate that keeps it current.
+- The Scanner page receives the fatal reason in a new optional `EngineProblem` field (client-capped at 600 characters) instead of the generic "start a scan to see the reason".
+- `ServiceIdentityPolicy` is wired at `PipeSecurityFactory`, the one place every named pipe gets its DACL. The factory validates the ACL it built and throws rather than applying a widened one; allow rules only, so a deny rule for a broad group is not misread as a grant.
+- Verification: Debug build 0 warnings/0 errors; focused YARA helper, rule integrity, pipe and ACL tests pass. Neither the integrity line nor a refused pipe was observed in a running build. Full gates remain blocked by DN-100.
+
+
 ## 2026-11-28 Scheduled tasks are visible and editable through the action broker (buffy, DN-101)
 
 - The new Monitoring route `scheduled-tasks` lists every Task Scheduler task from the persistence snapshot, including hidden ones. `PersistenceEntry.TaskDetail` carries state, run-as, run level, author, hidden, up to eight triggers, last/next run and the raw last result; it is outside the baseline key and hash, so existing baselines stay valid.
