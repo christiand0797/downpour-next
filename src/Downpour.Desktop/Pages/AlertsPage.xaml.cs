@@ -118,6 +118,7 @@ public sealed partial class AlertsPage : Page
                 RepeatCount.Text = "No repeated findings while the alert store is offline.";
                 ExportButton.IsEnabled = false;
                 AlertCount.Text = "ALERT STORE OFFLINE";
+                OperationsText.Text = "";
                 ApplyFilters();
                 return;
             }
@@ -150,6 +151,7 @@ public sealed partial class AlertsPage : Page
                 ? "No false-positive suppression is hiding anything."
                 : $"{Suppressions.Count:N0} active suppression{(Suppressions.Count == 1 ? "" : "s")} · {Suppressions.Sum(row => row.Hidden):N0} hidden matches";
             RenderCoverage(snapshot.Coverage);
+            RenderOperations(snapshot.Operations);
             var repeatedPairs = groups.Count(group => group.Count > 1);
             RepeatCount.Text = repeatedPairs == 0
                 ? "No repeated source and subject pairs in this snapshot."
@@ -254,6 +256,27 @@ public sealed partial class AlertsPage : Page
             ? $"observed since {since.ToLocalTime():yyyy-MM-dd}"
             : "coverage just started";
     }
+
+    /// <summary>
+    /// Operator workload, computed by the store from recorded state transitions. A median that has never been
+    /// measured says so; it is never rendered as zero.
+    /// </summary>
+    private void RenderOperations(AlertOperationsSummary? operations)
+    {
+        if (operations is not { } summary)
+        {
+            OperationsText.Text = "";
+            return;
+        }
+        var median = summary.MedianAcknowledgeSeconds is { } acknowledged ? Duration(acknowledged) : "not yet measured";
+        var oldest = summary.P95OpenAgeSeconds is { } age ? Duration(age) : "nothing open";
+        var noisiest = summary.Noisiest.Count == 0 ? "" : $" · noisiest {summary.Noisiest[0].RuleKey} ({summary.Noisiest[0].Count:N0})";
+        OperationsText.Text = $"{summary.Open:N0} open · median acknowledge {median} · p95 open age {oldest}{noisiest} · newest {summary.Sampled:N0} alert(s) sampled";
+    }
+
+    private static string Duration(int seconds) => seconds >= 86_400 ? $"{seconds / 86_400}d {seconds % 86_400 / 3_600}h"
+        : seconds >= 3_600 ? $"{seconds / 3_600}h {seconds % 3_600 / 60}m"
+        : seconds >= 60 ? $"{seconds / 60}m" : $"{seconds}s";
 
     private async void RearmSuppression_Click(object sender, RoutedEventArgs e)
     {

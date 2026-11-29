@@ -2134,6 +2134,31 @@
     "Debug build passes with 0 warnings and 0 errors"
    ],
    "notes": "2026-11-29 buffy: alert rule coverage is mapped to ranked blind spots (CannotFire to Blind, Unknown to Degraded, Silent excluded because its inputs were readable) and written with channel and reason. Refresh cost is measured in LiveRefresh with a bounded per-page sample set (32 pages x 64 samples) and evaluated by RefreshBudget; only over-budget pages are listed, and an in-budget session states the slowest route once. 18 unit tests pass; Debug build clean. The bundle was not opened in a running build, and refresh measurement has not been compared against a real slow page."
+  },
+  {
+   "id": "DN-107",
+   "title": "Publish alert operations metrics from recorded state transitions",
+   "status": "completed",
+   "priority": "high",
+   "files": [
+    "src/Downpour.Contracts/ServiceHealthSnapshot.cs",
+    "src/Downpour.Service/SecurityAlertRepository.cs",
+    "src/Downpour.Core/AlertOperationsMetrics.cs",
+    "src/Downpour.Core/SecurityAlertClient.cs",
+    "src/Downpour.Desktop/Pages/AlertsPage.xaml",
+    "src/Downpour.Desktop/Pages/AlertsPage.xaml.cs",
+    "tests/Downpour.Tests/AlertOperationsSummaryTests.cs",
+    "docs/ALERT_OPERATIONS.md"
+   ],
+   "acceptance": [
+    "AlertOperationsMetrics acquires a call site",
+    "Median acknowledgement uses the first recorded transition and is null when nothing was acknowledged",
+    "An immediately acknowledged alert reports zero rather than a fabricated minimum",
+    "Metrics state how many of the newest alerts they cover",
+    "The client rejects impossible counts and durations",
+    "Debug build passes with 0 warnings and 0 errors"
+   ],
+   "notes": "2026-11-29 buffy: the store's alert_state_events rows carry created_at_utc, so the module's claim that transition times were unavailable was stale. ReadOperationsAsync samples the newest 2,000 alerts and computes open/acknowledged counts, median first-acknowledgement latency, p95 open age and the noisiest rules; the snapshot carries the summary and the Alerts page shows one line. A backdated first sighting proves the latency, an empty store reports null, and an immediately acknowledged alert reports zero. 3 new tests plus all 96 alert-related tests pass; Debug build clean. The Alerts line was not viewed in a running build."
   }
  ]
 }

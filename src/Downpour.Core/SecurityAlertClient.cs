@@ -43,6 +43,7 @@ public sealed class SecurityAlertClient(string pipeName = SecurityAlertClient.Pi
         if (snapshot.Hourly is { } hourly && (hourly.Count > 7 * 24 + 2 || hourly.Any(h => h is null || h.HourUtc.Offset != TimeSpan.Zero
                 || h.Count is < 0 or > 1_000_000 || h.Serious < 0 || h.Serious > h.Count)))
             return false;
+        if (snapshot.Operations is { } operations && !IsValidOperations(operations)) return false;
         if (snapshot.Retention is { } retention && (retention.Retained is < 0 or > 1_000_000 || retention.Capacity is < 1 or > 1_000_000 ||
                 retention.Retained > retention.Capacity || retention.Window <= TimeSpan.Zero || retention.Window > TimeSpan.FromDays(3650) ||
                 retention.EvictedLast7Days is < 0 or > 100_000_000 || retention.Warnings is not { Count: <= 4 } ||
@@ -80,6 +81,16 @@ public sealed class SecurityAlertClient(string pipeName = SecurityAlertClient.Pi
         }
         return snapshot.Warnings.All(warning => Bounded(warning, 512, allowEmpty: true));
     }
+
+    /// <summary>Operations counts are bounded by the store's 2,000-alert sample; durations may be absent but never negative.</summary>
+    private static bool IsValidOperations(AlertOperationsSummary operations) =>
+        operations.Sampled is >= 0 and <= 2_000 && operations.Open is >= 0 && operations.Open <= operations.Sampled
+        && operations.Acknowledged is >= 0 && operations.Acknowledged <= operations.Sampled
+        && (operations.MedianAcknowledgeSeconds is null or >= 0 and <= 315_360_000)
+        && (operations.P95OpenAgeSeconds is null or >= 0 and <= 315_360_000)
+        && operations.Noisiest is { Count: <= 10 }
+        && operations.Noisiest.All(volume => volume is not null && Bounded(volume.RuleKey, 64)
+            && volume.Count is > 0 and <= 2_000);
 
     /// <summary>Coverage is advisory: bounded counts that add up, and a bounded list of rules that cannot fire.</summary>
     private static bool IsValidCoverage(AlertRuleCoverageSummary coverage) =>

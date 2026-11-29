@@ -1,9 +1,9 @@
 namespace Downpour.Core;
 
 /// <summary>
-/// One alert's timing. Acknowledgement time is a separate field on purpose: the current alert store records state but
-/// not when the state changed, so a caller cannot fabricate a time-to-acknowledge from today's data. Until that
-/// timestamp is persisted, the median stays "unavailable" rather than being estimated from last-seen times.
+/// One alert's timing. Acknowledgement time is supplied by the caller from the store's recorded state transitions;
+/// it is never estimated from last-seen times. A caller that cannot supply it passes null and the median stays
+/// unavailable instead of being invented.
 /// </summary>
 public sealed record AlertTimingSample(string RuleKey, DateTimeOffset FirstSeenUtc, DateTimeOffset? AcknowledgedUtc, bool Open);
 

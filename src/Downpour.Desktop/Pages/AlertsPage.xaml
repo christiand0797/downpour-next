@@ -27,6 +27,7 @@
                 <StackPanel Grid.Column="1" Spacing="3">
                     <TextBlock x:Name="StatusHeadline" FontWeight="SemiBold" Text="Connecting to the local alert store" />
                     <TextBlock x:Name="StatusDetail" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Severity follows fixed event-ID rules. Event content is not collected and no confidence score is inferred." TextWrapping="Wrap" />
+                    <TextBlock x:Name="OperationsText" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
                 </StackPanel>
             </Grid>
         </Border>

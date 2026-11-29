@@ -150,7 +150,23 @@ public sealed record SecurityAlertSnapshot(
     IReadOnlyList<AlertHourCount>? Hourly = null,
     IReadOnlyList<AlertSuppression>? Suppressions = null,
     AlertRetentionSummary? Retention = null,
-    AlertRuleCoverageSummary? Coverage = null);
+    AlertRuleCoverageSummary? Coverage = null,
+    AlertOperationsSummary? Operations = null);
+
+/// <summary>
+/// Operator workload from the newest retained alerts. These describe how much work is waiting and how long
+/// acknowledgement took, never threat severity. Sampled is how many alerts the figures were computed over.
+/// </summary>
+public sealed record AlertOperationsSummary(
+    int Sampled,
+    int Open,
+    int Acknowledged,
+    int? MedianAcknowledgeSeconds,
+    int? P95OpenAgeSeconds,
+    IReadOnlyList<AlertRuleVolume> Noisiest);
+
+/// <summary>One rule's row count in the sampled window, keyed the way the catalog names it (channel:event id).</summary>
+public sealed record AlertRuleVolume(string RuleKey, int Count);
 
 /// <summary>
 /// The alert store's retention facts: what is kept, what is being evicted, and whether capacity is removing evidence

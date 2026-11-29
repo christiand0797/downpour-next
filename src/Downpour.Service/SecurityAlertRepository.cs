@@ -265,9 +265,42 @@ public sealed class SecurityAlertRepository(string databasePath)
             var retention = await ReadRetentionAsync(connection, total, cancellationToken);
             var coverage = await ReadCoverageAsync(connection, cancellationToken);
             return new SecurityAlertSnapshot(1, DateTimeOffset.UtcNow, total, alerts, suppressionWarnings,
-                await ReadHourlyAsync(connection, cancellationToken), suppressions, retention, coverage);
+                await ReadHourlyAsync(connection, cancellationToken), suppressions, retention, coverage,
+                await ReadOperationsAsync(connection, cancellationToken));
         }
         finally { _gate.Release(); }
+    }
+
+    private const int MaximumOperationSamples = 2_000;
+
+    /// <summary>
+    /// Operator workload from the newest retained alerts. Acknowledgement latency is the first recorded transition to
+    /// Acknowledged, so an alert that was acked, reopened and acked again keeps its original wait. Figures cover the
+    /// newest samples only and the summary states how many, so a large store is not described as a smaller one.
+    /// </summary>
+    private static async Task<AlertOperationsSummary> ReadOperationsAsync(SqliteConnection connection, CancellationToken token)
+    {
+        var samples = new List<AlertTimingSample>(256);
+        await using var command = connection.CreateCommand();
+        command.CommandText =
+            "SELECT a.log_name || ':' || a.event_id,a.first_seen_utc,a.state," +
+            "(SELECT MIN(e.created_at_utc) FROM alert_state_events e WHERE e.alert_id=a.alert_id AND e.next_state='Acknowledged') " +
+            "FROM alerts a ORDER BY a.last_seen_utc DESC,a.alert_id LIMIT $limit;";
+        command.Parameters.AddWithValue("$limit", MaximumOperationSamples);
+        await using var reader = await command.ExecuteReaderAsync(token);
+        while (await reader.ReadAsync(token))
+        {
+            var acknowledged = reader.IsDBNull(3) ? (DateTimeOffset?)null : ParseUtc(reader.GetString(3));
+            samples.Add(new AlertTimingSample(reader.GetString(0), ParseUtc(reader.GetString(1)), acknowledged,
+                reader.GetString(2) == "Open"));
+        }
+        var summary = AlertOperationsMetrics.Compute(samples, DateTimeOffset.UtcNow);
+        return new AlertOperationsSummary(samples.Count, summary.Open, summary.Acknowledged,
+            Seconds(summary.MedianAcknowledge), Seconds(summary.P95OpenAge),
+            summary.Noisiest.Select(volume => new AlertRuleVolume(volume.RuleKey, volume.Count)).ToArray());
+
+        static int? Seconds(TimeSpan? value) =>
+            value is { } span ? (int)Math.Clamp(Math.Round(span.TotalSeconds), 0, int.MaxValue) : null;
     }
 
     /// <summary>
