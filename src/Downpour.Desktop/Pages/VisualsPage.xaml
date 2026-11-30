@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="Downpour_Desktop.Pages.VisualsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Background="Transparent">
+
+    <Grid Padding="24,16,24,18" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="5">
+                <TextBlock Text="WORKSPACE  /  VISUALS" Style="{StaticResource HudEyebrowStyle}" />
+                <TextBlock Text="Keep an eye on everything" Style="{StaticResource HudPageTitleStyle}" />
+                <TextBlock
+                    Text="A Spotify-reactive display that lives in this tab: night city, neon abstracts, plasma, a retro LED equalizer, an oscilloscope, an aquarium, a shark tank, an alien world and a neon tunnel. It shuffles and fades between themes and reacts to whatever the speakers are playing (WASAPI loopback, never a microphone). It draws only; nothing on the system is changed."
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                <ComboBox x:Name="ThemePicker" MinWidth="200" VerticalAlignment="Center" />
+                <CheckBox x:Name="ShuffleToggle" Content="Shuffle" IsChecked="True" VerticalAlignment="Center" />
+                <Button x:Name="StartButton" Content="Start visuals" Click="Start_Click" Style="{StaticResource AccentButtonStyle}" />
+            </StackPanel>
+        </Grid>
+
+        <Border
+            Grid.Row="1"
+            Style="{StaticResource HudCardStyle}"
+            Padding="12,10"
+            Background="{StaticResource HudPanelBrush}">
+            <StackPanel Orientation="Horizontal" Spacing="14">
+                <TextBlock Text="STATUS" Style="{StaticResource HudCaptionStyle}" VerticalAlignment="Center" />
+                <TextBlock x:Name="StatusText" Text="Stopped" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock
+                    x:Name="DetailText"
+                    Text="The visualizer opens inside the frame below and stays on this tab. Press q or Esc in it to close."
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    VerticalAlignment="Center"
+                    TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </Border>
+
+        <Border
+            x:Name="Stage"
+            Grid.Row="2"
+            MinHeight="260"
+            CornerRadius="12"
+            Background="#05060B"
+            BorderThickness="1"
+            BorderBrush="{StaticResource HudCyanBrush}">
+            <Grid>
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+                    <TextBlock
+                        x:Name="StagePlaceholder"
+                        Text="Visuals appear here"
+                        HorizontalAlignment="Center"
+                        FontSize="16"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock
+                        Text="Play something in Spotify, then press Start visuals."
+                        HorizontalAlignment="Center"
+                        FontSize="12"
+                        Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <TextBlock
+            Grid.Row="3"
+            Text="Themes fade every 42 s. If loopback is unavailable the show keeps running on a generated demo track."
+            FontSize="11"
+            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+            TextWrapping="Wrap" />
+    </Grid>
+</Page>

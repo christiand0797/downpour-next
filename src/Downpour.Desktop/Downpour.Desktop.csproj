@@ -80,6 +80,12 @@
     <Content Include="..\..\capabilities.json" Link="capabilities.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Visuals tab: the bundled audio-reactive visualizer (see docs/VISUALS_TAB.md). Source of truth lives in the
+         screensaverscripts project; these copies are what the app ships and launches. -->
+    <Content Include="..\..\tools\visuals\*.py" Link="tools\visuals\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <!--
     Defining the "HasPackageAndPublishMenuAddedByProject" property here allows the Solution
     Explorer "Package and Publish" context menu entry to be enabled for this project even if
