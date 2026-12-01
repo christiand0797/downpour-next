@@ -230,7 +230,7 @@ Validation: $validation
 
 See the release page and docs/RELEASE_$Version.md in the repository for what changed and what remains open.
 
-Every response action needs your confirmation and is audited; no remediation runs automatically. $(if ($signaturePath) { 'release-manifest.json carries a detached RSA signature from the offline release key; the executables themselves are not Authenticode-signed.' } else { 'Binaries and updater metadata are unsigned.' }) User state remains under LOCALAPPDATA/DownpourNext; elevated fixer backups, results and audit records use the protected ProgramData/DownpourNext/fixer folder. This package includes a CycloneDX runtime dependency inventory and a SHA-256 file manifest.
+Every response action needs your confirmation and is audited; no remediation runs automatically. $(if ($SigningKeyPath) { 'release-manifest.json carries a detached RSA signature from the offline release key; the executables themselves are not Authenticode-signed.' } else { 'Binaries and updater metadata are unsigned.' }) User state remains under LOCALAPPDATA/DownpourNext; elevated fixer backups, results and audit records use the protected ProgramData/DownpourNext/fixer folder. This package includes a CycloneDX runtime dependency inventory and a SHA-256 file manifest.
 "@
 [IO.File]::WriteAllText((Join-Path $stage 'RELEASE-README.txt'), $readme + [Environment]::NewLine)
 

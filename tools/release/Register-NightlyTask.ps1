@@ -4,16 +4,22 @@
     Registers (or removes) the DownpourNightly Windows scheduled task.
 
 .DESCRIPTION
-    The task runs tools\release\Invoke-Nightly.ps1 once a day as the signed-in user, at limited
+    The task runs tools\release\Invoke-Nightly.ps1 once a day as the signed-in user, at highest
     privilege, only while that user is logged on. That is deliberate:
 
-      * gh uses the user's own keyring, so no token is stored in the task or in the repository;
-      * the native window smoke needs an interactive desktop;
-      * nothing runs elevated, and no service or system setting is touched.
+      * the Release desktop it smokes embeds a requireAdministrator manifest (the Cooling tab needs
+        PawnIO), so a limited task would stop at a UAC prompt no one is there to answer;
+      * registering the task elevated is what lets the smoke run unattended, without the nightly
+        touching any service or system setting;
+      * the task still runs as the signed-in user, so gh uses that user's own credential store and no
+        token is stored in the task or in the repository;
+      * the native window smoke needs that user's interactive desktop, so the logon type stays Interactive.
 
     It starts when the machine was unavailable at the scheduled time, keeps running on battery, and
     gives up after two hours. A dedicated shallow clone is used by default so a cleaned-up worktree
     cannot break the schedule; -Bootstrap creates it with the user's existing git credentials.
+
+    Registering or removing the task needs an elevated shell; -WhatIf previews without changing anything.
 
 .PARAMETER RepoPath
     Repository the nightly builds. Defaults to %USERPROFILE%\DownpourNext.
@@ -59,6 +65,19 @@ function Fail {
     param([string]$Message)
     Write-Host "TASK SETUP FAILED: $Message" -ForegroundColor Red
     exit 1
+}
+
+function Test-Elevated {
+    $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+    return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+# The task runs at highest privilege, so creating or removing it needs an elevated shell. Check first so
+# the failure is a sentence instead of a raw Access denied from Task Scheduler.
+if (-not $WhatIfPreference -and -not (Test-Elevated)) {
+    Fail ('Creating or removing the nightly task needs administrator rights: the task runs at highest ' +
+        'privilege so the packaged smoke can launch the administrator-requesting desktop without a UAC ' +
+        'prompt. Open an elevated PowerShell, or pass -WhatIf to preview without changing Task Scheduler.')
 }
 
 if ($Unregister) {
@@ -116,9 +135,9 @@ $settings = New-ScheduledTaskSettingsSet `
     -ExecutionTimeLimit (New-TimeSpan -Hours 2) `
     -MultipleInstances IgnoreNew
 
-$principal = New-ScheduledTaskPrincipal -UserId $identity -LogonType Interactive -RunLevel Limited
+$principal = New-ScheduledTaskPrincipal -UserId $identity -LogonType Interactive -RunLevel Highest
 
-$description = 'Builds, verifies and publishes a Downpour Next nightly prerelease from main when it has new commits. Runs unelevated as the signed-in user so gh uses its own keyring and the window smoke has a desktop.'
+$description = 'Builds, verifies and publishes a Downpour Next nightly prerelease from main when it has new commits. Runs as the signed-in user at highest privilege because the packaged smoke launches the administrator-requesting Release desktop; gh still uses that user''s own credential store.'
 
 if (-not $PSCmdlet.ShouldProcess($TaskName, "Register a daily $At nightly build task for $identity")) { exit 0 }
 Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings `
@@ -133,7 +152,7 @@ Write-Host "  command : $pwshPath"
 Write-Host "  script  : $script"
 Write-Host "  repo    : $RepoPath"
 Write-Host "  state   : $($task.State); next run $($info.NextRunTime)"
-Write-Host '  note    : limited privilege, starts when available, continues on battery, 2-hour limit'
+Write-Host '  note    : highest privilege, starts when available, continues on battery, 2-hour limit'
 
 if ($RunNow) {
     Write-Host ''

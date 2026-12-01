@@ -663,6 +663,7 @@ This checklist tracks current implementation state; the detailed order, dependen
 ## Product quality and self-security
 
 - [x] Add explicit dashboard release check and staged portable update with strict asset validation; [ ] add code signing or independently signed update manifest before production use.
+- [x] Restore the five named release-channel scripts on the existing `Build-Portable.ps1`/`sign-release.ps1` foundations, with an elevation preflight instead of a UAC hang, a nightly task at highest privilege, optional signed manifests and `docs/NIGHTLY.md` (DN-104; 1,585 Release tests; nightly package and signed-manifest test verified; elevated smoke and online publish remain unexercised).
 - [ ] Security review of IPC, service identity, installer/service permissions, updates, feeds, storage, parsers, and response broker.
 - [ ] Verify driver signatures/packages, add driver install/update/reinstall/remove with an audited recovery-first broker.
 - [ ] Add fuzz/property tests for untrusted contracts, rule formats, manifests, and file metadata.

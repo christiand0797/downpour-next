@@ -209,6 +209,14 @@
       "status": "idle",
       "heartbeatUtc": "2026-12-01T11:51:53Z",
       "notes": "DN-103 whole-project audit complete after three independent passes: release-line reconciliation, fail-closed action auditing (including automatic release), caller verification tests, dead-code/script cleanup, tracked package smoke, docs/queue corrections. Debug 0 warnings/errors; 1,567 tests pass. DN-104 (named release-channel scripts) remains queued."
+    },
+    {
+      "id": "freebuff-release-agent",
+      "role": "agent",
+      "taskId": "DN-104",
+      "status": "completed",
+      "heartbeatUtc": "2026-12-01T16:55:00Z",
+      "notes": "Restored and hardened the five named release-channel scripts on Build-Portable/sign-release: preflight elevation contract instead of a UAC hang, nightly task at Highest with an unelevated -WhatIf preview, early state load so a failed preflight cannot erase the last published commit, publish-only gh/auth and HEAD==origin/main checks, -DryRun, and optional manifest signing verified with an ephemeral RSA-3072 key. Release build and 1,585 tests; nightly package built. Elevated smoke, Task Scheduler registration and online publish withheld; two UAC prompts await the owner."
     }
   ]
 }

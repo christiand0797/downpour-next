@@ -11,7 +11,10 @@
     (maximized startup, resize styles, Restore, resize bounds, graceful close) is tested.
 
     Both modes refuse to run while a Downpour.Desktop or Downpour.Service process already exists, so a
-    live install is never disturbed and a leaked process is reported instead of hidden.
+    live install is never disturbed and a leaked process is reported instead of hidden. The portable
+    desktop is the Release build, which embeds a requireAdministrator manifest (the Cooling tab needs
+    PawnIO), so the script also refuses to start unelevated: otherwise the first launch would sit on a
+    UAC prompt no unattended run can answer.
 
 .PARAMETER Version
     Product version; selects the default package folder and log folder.
@@ -57,6 +60,11 @@ function Fail {
     exit 1
 }
 
+function Test-Elevated {
+    $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+    return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
 if (-not $Version) {
     [xml]$props = Get-Content -LiteralPath (Join-Path $repo 'Directory.Build.props') -Raw
     $Version = @(
@@ -78,6 +86,12 @@ $logs = Join-Path $artifacts "v$Label-smoke"
 
 if (Get-Process -Name Downpour.Desktop, Downpour.Service -ErrorAction SilentlyContinue) {
     Fail 'An existing Downpour process is running; this smoke never stops a process it did not start.'
+}
+
+if ((-not $SkipRoutes -or -not $SkipWindow) -and -not (Test-Elevated)) {
+    Fail ('The packaged desktop requests administrator rights, so every launch raises a UAC prompt that an ' +
+        'unattended smoke cannot answer. Run this from an elevated PowerShell; the scheduled nightly ' +
+        'registers at highest privilege for the same reason. Nothing was started.')
 }
 
 function Read-Snapshot {

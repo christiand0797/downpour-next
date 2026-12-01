@@ -20,6 +20,10 @@
     Nothing is published unless the build, every test and both smokes pass. -NoPublish stops after the
     local package so a release can be inspected first; the commit and tag are still created.
 
+    The packaged desktop requests administrator rights, so the smoke needs an elevated PowerShell. This is
+    checked in preflight, before the notes, version bump or commit: a release that cannot be smoked must
+    fail before it writes anything, not after it has created a commit with no tag.
+
 .PARAMETER Version
     Three-part version to release, for example 0.1.45.
 
@@ -86,6 +90,11 @@ function Fail {
     exit 1
 }
 
+function Test-Elevated {
+    $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+    return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
 function Invoke-Git {
     param([string[]]$Arguments)
     $output = & git -C $repo @Arguments
@@ -105,6 +114,11 @@ function Get-TestCount {
 # --- Preflight -------------------------------------------------------------
 
 if (-not (Test-Path -LiteralPath (Join-Path $repo 'Downpour.slnx'))) { Fail "Not a Downpour repository: $repo" }
+if (-not $SkipSmoke -and -not $DryRun -and -not (Test-Elevated)) {
+    Fail ('The packaged smoke launches the Release desktop, which embeds a requireAdministrator manifest, so ' +
+        'it would stop at a UAC prompt an unattended release cannot answer. Re-run from an elevated ' +
+        'PowerShell, or pass -SkipSmoke only to inspect a local package. Nothing was written, committed or tagged.')
+}
 if (-not (Test-Path -LiteralPath $artifacts)) { New-Item -ItemType Directory -Path $artifacts | Out-Null }
 
 $dirty = @(Invoke-Git @('status', '--porcelain'))
@@ -187,6 +201,7 @@ if ($DryRun) {
     Write-Host "  package : Package-Portable.ps1 -Version $Version -Commit <release commit>"
     if ($SigningKeyPath) { Write-Host "  signing : $(Split-Path -Leaf $SigningKeyPath) (key contents are never read into the log)" }
     else { Write-Host '  signing : none (unsigned package)' }
+    Write-Host "  smoke   : Test-Portable.ps1$(if ($SkipSmoke) { ' (skipped by -SkipSmoke)' } else { ' (needs an elevated shell: the Release desktop requests administrator)' })"
     Write-Host "  tag     : $tag"
     Write-Host "  publish : $(if ($NoPublish) { 'no (-NoPublish)' } else { 'push commit and tag, then GitHub release as Latest' })"
     exit 0

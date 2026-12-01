@@ -16,6 +16,11 @@
         8. Record state and write artifacts\nightly\<date>-report.md, including the next queued
            WORK_QUEUE tasks, so the morning starts with a real list instead of a guess.
 
+    A publishing run also requires gh (authenticated) and HEAD to equal origin/main, so a release tag can
+    never point at an unpushed commit; -NoPublish skips both checks and never advances the published state.
+    The packaged smoke needs an elevated shell because the Release desktop requests administrator rights
+    (the scheduled task registers at highest privilege), and that is checked before the build starts.
+
     A failed step leaves the previous nightly and the stable release untouched. Logs and reports live
     under artifacts\nightly\, which is gitignored.
 
@@ -111,6 +116,11 @@ function Fail {
     exit 1
 }
 
+function Test-Elevated {
+    $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+    return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
 function Invoke-Git {
     param([string[]]$Arguments)
     $output = & git -C $repo @Arguments
@@ -127,13 +137,36 @@ function Get-TestCount {
     return [int]$matches[$matches.Count - 1].Groups[1].Value
 }
 
+# Load the previous state before any preflight can call Fail. Fail rewrites state.json, and a failed
+# preflight must not erase the last published commit (that would make the next run rebuild and republish it).
+if (Test-Path -LiteralPath $statePath) {
+    try {
+        $previous = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
+        if ($previous.lastCommit) { $state.lastCommit = [string]$previous.lastCommit }
+        if ($previous.lastTag) { $state.lastTag = [string]$previous.lastTag }
+    } catch {
+        Write-Log "Ignoring unreadable state file: $($_.Exception.Message)"
+    }
+}
+
 Write-Log "Downpour Next nightly $Date starting in $repo"
 
 # --- Preflight and sync ----------------------------------------------------
 
 if (-not (Test-Path -LiteralPath (Join-Path $repo 'Downpour.slnx'))) { Fail "Not a Downpour repository: $repo" }
-if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { Fail 'The GitHub CLI (gh) is not on PATH.' }
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Fail 'git is not on PATH.' }
+if (-not $NoPublish) {
+    if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
+        Fail 'The GitHub CLI (gh) is not on PATH and this run would publish. Pass -NoPublish for a local run.'
+    }
+    & gh auth status *> $null
+    if ($LASTEXITCODE -ne 0) { Fail 'gh is not authenticated and this run would publish. Run gh auth login, or pass -NoPublish.' }
+}
+if (-not $SkipSmoke -and -not (Test-Elevated)) {
+    Fail ('The packaged smoke launches the Release desktop, which embeds a requireAdministrator manifest, so ' +
+        'it would stop at a UAC prompt nobody is there to answer. Run the nightly from an elevated PowerShell ' +
+        '(the scheduled task registers at highest privilege), or pass -SkipSmoke for a build-only run.')
+}
 
 $origin = (& git -C $repo remote get-url origin 2>$null)
 if ($LASTEXITCODE -ne 0 -or -not $origin -or $origin -notmatch 'downpour-next') {
@@ -158,10 +191,11 @@ $head = (& git -C $repo rev-parse HEAD).Trim()
 $shortHead = $head.Substring(0, 12)
 Write-Log "HEAD is $shortHead"
 
-if (Test-Path -LiteralPath $statePath) {
-    $previous = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
-    if ($previous.lastCommit) { $state.lastCommit = [string]$previous.lastCommit }
-    if ($previous.lastTag) { $state.lastTag = [string]$previous.lastTag }
+if (-not $NoPublish) {
+    $originHead = (& git -C $repo rev-parse origin/main).Trim()
+    if ($LASTEXITCODE -ne 0 -or $originHead -ne $head) {
+        Fail "HEAD $shortHead is not origin/main; a published nightly must point at a pushed commit. Push main or pass -NoPublish."
+    }
 }
 
 if ($state.lastCommit -eq $head -and -not $Force) {

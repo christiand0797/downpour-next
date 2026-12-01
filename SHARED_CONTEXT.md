@@ -1715,3 +1715,21 @@ picture froze once fullscreen.
   A read-only audit file test proves isolation remains in place when the release intent cannot be written.
 - Released 14 stale `in_progress` queue claims with no active owner back to `queued`; DN-012, DN-042 and DN-103 remain
   claimed by active work.
+- Restored the five release-channel scripts (`tools/release/Cut-Release.ps1`, `Invoke-Nightly.ps1`,
+  `Register-NightlyTask.ps1`, `Package-Portable.ps1`, `Test-Portable.ps1`) on the existing `Build-Portable.ps1` and
+  `sign-release.ps1` foundations (DN-104): stable cuts and nightlies build, test, package, smoke, tag and publish
+  in one order, with `-DryRun`/`-WhatIf` previews, an optional signed manifest and an evidence record per package.
+- Release smoke contract: the portable desktop is the Release build and embeds `app.admin.manifest`
+  (`requireAdministrator`), so `Test-Portable.ps1`, `Invoke-Nightly.ps1` and `Cut-Release.ps1` refuse an unelevated
+  run in preflight instead of leaving a UAC prompt on the secure desktop; `Register-NightlyTask.ps1` registers at
+  `Highest` and previews unelevated with `-WhatIf`. `Cut-Release.ps1 -DryRun` deliberately skips that check.
+- Nightly preflight fixes: `state.json` is loaded before any failure can rewrite it (a failed preflight no longer
+  erases the last published commit), `gh`/auth and `HEAD == origin/main` are required only when publishing, and
+  `-NoPublish` never advances the published state. `Package-Portable.ps1` no longer writes a README that claims the
+  package is unsigned when a signing key was supplied.
+- Verified 2026-12-01: Release build and 1,585 tests; nightly package `artifacts/DownpourNext-nightly-20261201.zip`
+  (1,097 files, 984.4 MB expanded) with `artifacts/vnightly-20261201-evidence.json`; signed-manifest package on the
+  0.1.44 stage with an ephemeral RSA-3072 key (signature verifies, one flipped byte rejected, `.sig` inside the
+  archive, listed in the checksum file, `signed: true` in evidence). Not exercised: the elevated route/window/
+  visuals smoke, scheduled-task registration against Task Scheduler, and the online GitHub publish path. Two UAC
+  prompts from an earlier attempted launch were still waiting at the secure desktop when this checkpoint was written.

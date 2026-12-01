@@ -25,7 +25,8 @@ come from `Cut-Release.ps1`.
 6. Runs `Test-Portable.ps1`: every route in `capabilities.json` opens, answers telemetry and closes
    with its owned service, the YARA helper scans a benign fixture, and the native window starts
    maximized, restores, resizes and closes gracefully. A second launch uses
-   `--visuals-fullscreen` and must open the borderless overlay before closing cleanly.
+   `--visuals-fullscreen` and must open the borderless overlay before closing cleanly. This gate needs
+   an elevated shell: each launch starts the administrator-requesting Release desktop.
 7. Publishes `nightly-YYYYMMDD` as a **prerelease** at that exact commit, then compares the uploaded
    asset digests with the local files.
 8. Deletes nightly releases older than seven days (tags included). Stable releases are never touched.
@@ -53,12 +54,33 @@ file and is uploaded as a release asset. The key is read from the path you name,
 its own public half, and never copied, printed or committed. The executables remain unsigned by
 Authenticode either way, and the evidence file records `signed: false` when no key is supplied.
 
+Verified on 2026-12-01 against the 0.1.44 stage with an ephemeral RSA-3072 key: `Package-Portable.ps1`
+wrote `release-manifest.json.sig` next to the manifest, put it inside the archive, listed it in the
+checksum file, recorded `signed: true` with its digest in the evidence, and the package README describes
+the package as signed. The signature verified against the key, and a single flipped manifest byte was
+rejected.
+
 ## What it does not do
 
 The schedule keeps the build, test, package, smoke and release loop running daily; it does not write
 new features by itself. Code changes still come from a reviewed commit on `main`, and the nightly
 ships them only after every gate passes. That is deliberate: an unattended process that edits its own
 detection logic or action broker would be a supply-chain risk with no reviewer.
+
+## Privileges
+
+Three of the steps have a privilege requirement, and each one fails with an explanation instead of a
+raw access error:
+
+- **Nightly and stable runs need an elevated shell** because the packaged smoke starts the Release
+desktop, which carries `requireAdministrator`. The scheduled task is registered at `Highest` for that
+reason; running `Invoke-Nightly.ps1 -NoPublish -SkipSmoke` or `Cut-Release.ps1 -SkipSmoke` is the
+deliberate way to work unelevated.
+- **Registering or removing the scheduled task needs an elevated shell** (the task runs at `Highest`),
+  but `-WhatIf` previews registration without touching Task Scheduler and works unelevated.
+- **A publishing run needs `gh` on PATH and authenticated, and `HEAD` equal to `origin/main`.**
+  `-NoPublish` drops both requirements and never advances `state.json`, so the next scheduled run
+  still treats the commit as unpublished.
 
 ## Setup
 
@@ -80,11 +102,18 @@ pwsh ./tools/release/Register-NightlyTask.ps1 -WhatIf
 pwsh ./tools/release/Register-NightlyTask.ps1 -Unregister
 ```
 
-The task runs as the signed-in user at **limited** privilege, only while that user is logged on. The
-`gh` token stays in the user's keyring; no credential is stored in the task, the repository or the
-package. The interactive logon is also what makes the native window smoke meaningful. The task
-starts when the machine was unavailable at the scheduled time (`-StartWhenAvailable`), keeps running
-on battery, and is limited to two hours.
+The task runs as the signed-in user at **highest** privilege, only while that user is logged on. The
+elevation is required rather than incidental: the portable desktop is the Release build, which embeds
+`app.admin.manifest` (`requireAdministrator`) because the Cooling tab talks to PawnIO, so a limited
+task would stop at a UAC prompt nobody is there to answer at 03:30. Registering the task elevated is
+what lets the smoke run unattended; it does not touch any service or system setting. The task still
+runs as that same user, so `gh` uses their own credential store and no token is stored in the task,
+the repository or the package. The interactive logon is also what makes the native window smoke
+meaningful. The task starts when the machine was unavailable at the scheduled time
+(`-StartWhenAvailable`), keeps running on battery, and is limited to two hours.
+
+Registering or removing it therefore needs an elevated PowerShell. `-WhatIf` previews the command
+without contacting Task Scheduler and works unelevated.
 
 The dedicated clone matters: the agent worktree this tooling is developed in is temporary, and a
 scheduled task pointing into it would fail silently after cleanup. `-RepoPath` can point anywhere
@@ -101,6 +130,9 @@ pwsh ./tools/release/Invoke-Nightly.ps1 -Force
 
 # Local build and smoke only; no GitHub release.
 pwsh ./tools/release/Invoke-Nightly.ps1 -NoPublish -Force
+
+# Build and package only, on an unelevated shell (the smoke needs elevation).
+pwsh ./tools/release/Invoke-Nightly.ps1 -NoPublish -SkipSmoke
 
 # Sign the manifest from an offline key while building locally.
 pwsh ./tools/release/Invoke-Nightly.ps1 -NoPublish -Force -SigningKeyPath D:\keys\downpour-release.pem
@@ -123,9 +155,12 @@ pwsh ./tools/release/Cut-Release.ps1 -Version 0.1.45 -DryRun
 ```
 
 `Cut-Release.ps1` refuses a dirty tree, an existing tag (local or remote) and a non-`main` branch
-unless `-KeepWorktree` is explicit. It commits the version bump and notes, builds from that commit,
-packages, smokes, tags, pushes the commit and tag, publishes as Latest, and verifies the uploaded
-digests. If any gate fails, nothing is pushed and nothing is published.
+unless `-KeepWorktree` is explicit. It also checks elevation in preflight, because the packaged smoke
+launches the administrator-requesting desktop: a release that cannot be smoked must fail before it
+writes notes, bumps the version or creates a commit with no tag. It commits the version bump and
+notes, builds from that commit, packages, smokes, tags, pushes the commit and tag, publishes as
+Latest, and verifies the uploaded digests. If any gate fails, nothing is pushed and nothing is
+published. `-SkipSmoke` is for inspecting a local package, not for cutting a release.
 
 ## Reusable pieces
 
