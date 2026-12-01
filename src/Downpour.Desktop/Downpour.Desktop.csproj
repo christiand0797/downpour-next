@@ -81,9 +81,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Visuals tab: the bundled audio-reactive visualizer (see docs/VISUALS_TAB.md). Source of truth lives in the
-         screensaverscripts project; these copies are what the app ships and launches. -->
-    <Content Include="..\..\tools\visuals\*.py" Link="tools\visuals\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- Visuals tab: native Skia rendering plus in-process WASAPI loopback (see docs/VISUALS_TAB.md). -->
+    <PackageReference Include="SkiaSharp.Views.WinUI" Version="3.119.4" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="3.119.4" />
   </ItemGroup>
 
   <!--

@@ -1,51 +1,72 @@
-# Visuals tab (audio-reactive display)
+# Visuals (audio-reactive display)
 
-Route `visuals` under **Operations**. The tab hosts a Spotify-reactive ASCII visualizer inside Downpour so the Dell
-monitor can show visuals and the rest of the app at the same time.
+Route `visuals` under **Operations**. The tab is a native part of Downpour: Skia draws straight onto the page, the
+same process handles Windows audio, and no Python, console window or helper executable is involved.
 
 ## What it does
 
-- Nine themes: night city, neon drift, plasma, retro LED equalizer, oscilloscope, aquarium, shark tank, alien world,
-  neon tunnel. Themes shuffle (or play in order) and fade into each other with crossfade, dissolve or wipe.
-- Reacts to the **default speaker** through WASAPI loopback (SoundCard). It never opens a microphone and never reads
-  audio for analysis or storage.
+- Twenty themes — night city, neon drift, plasma, retro LED equalizer, oscilloscope, aquarium, shark tank, alien
+  world, neon tunnel, aurora, data rain, hyperspace, synth grid, vectorscope, ember field, kaleidoscope, ripples,
+  galaxy, spectrogram, circuit board — each built from layered, animated elements and shuffled/crossfaded every 42 s.
+- Audio analysis: true stereo capture (left and right taps, not just the left channel) with stereo width,
+  L/R correlation and per-channel levels; 64 log-spaced bands with adaptive per-band gain, spectral centroid and
+  flatness, five region envelopes (sub, bass, mid, treble, air), spectral-flux beat detection, kick/snare/hat
+  classification, tempo estimate and 256-point left/right waveforms.
+- Beat-driven compositor: camera roll and push-in, sliced scene offsets, scaled echo ghosts, chromatic aberration on
+  red/blue channels, tight plus wide bloom, parallax particles, cached film grain, a CRT sweep and scanlines/vignette,
+  all composed in the 960 x 540 design space and letterboxed to the panel.
+- HUD: theme ordinal and hold progress, source and mode, fps with scene/composite/present milliseconds, BPM, flux,
+  brightness, peak and clip, a waveform ribbon, kick/snare/hat/beat LEDs and a 64-band spectrum with peak caps.
+- Reacts to speaker output through WASAPI loopback (never a microphone). It reads levels only and stores no audio.
 - Draws only: no system changes, no network, no telemetry.
 
-## How it is embedded
+## Capture
 
-`VisualsHost` starts the bundled Python app (`tools\visuals\spotify_visuals.py`) with a fixed, allow-listed argument
-list (script path, stage rect, fps, font size, a constant theme id, an optional `--order`). No shell is used, no
-user-supplied argument reaches the process, and the Python executable is resolved from `PATH` or `DOWNPOUR_PYTHON`.
+`LoopbackAudioSource` enumerates every active render endpoint, opens a loopback tap per device on its own background
+thread, and follows whichever output is actually playing. This matters because the display showing the visuals usually
+has no speakers and Windows may route Spotify to a different monitor or DAC; tapping only the default endpoint records
+silence in that setup.
 
-The visualizer creates its own borderless console window; the host sets the Downpour window as its owner (so it hides
-with Downpour and does not float over other apps) and keeps it positioned over the page's stage border with
-`SetWindowPos`. A 120 ms dispatcher timer re-aligns it when the window is resized. Leaving the tab stops the process;
-returning resumes it.
+Switching is deliberately sticky: the show only leaves an output that has gone silent (RMS below 0.004 for ~0.4 s),
+so a quiet passage cannot hand the show to a noisy line. The HUD names the captured output, the frame rate, the tempo
+and the seconds until the next theme. If no loopback can be opened the show runs on a generated demo track.
+
+## Presentation
+
+`VisualPresentation` is the single renderer used by the tab and offline proof renders. It draws the theme once into a
+cached 960 x 540 bitmap, composites trails, camera motion, glitch slices, chromatic aberration, two bloom passes and
+the cached scanline/vignette/grain overlay at that resolution, and presents the result with one scaled blit plus a
+vector HUD. Night City bakes its three skyline layers into `SKPicture`s and every theme reuses shared paints, so the
+added detail does not allocate per element per frame. Glitch slices and bloom are gated to
+strong beats, so calm frames stay cheap. This replaced an `SKPicture`-replay compositor that cost 74 ms/frame at 540p
+and 167 ms at 1080p; the bitmap compositor measures 19-31 ms/frame depending on window size (including the audio
+harness), and about 18 ms in the live loop.
 
 ## Controls
 
-- Start/Stop, theme picker (or "All themes · shuffle"), shuffle toggle.
-- Keys inside the visuals: `q`/`Esc` close, `n` next theme, `p` previous, `s` toggle shuffle.
+- **Start visuals** / **Stop visuals** in the tab; **Next theme**; theme picker ("All themes · shuffle" by default).
+  Everything runs inside the main Downpour window; there is no separate visuals window or process.
+- `NativeVisualsSession.Tick()` is driven at 60 fps from a `DispatcherQueueTimer`; leaving the tab stops capture and
+  drawing and returning resumes it.
 
-## Requirements and failure states
+## Files
 
-- Python 3.11+ on `PATH` (or `DOWNPOUR_PYTHON`), with `SoundCard` installed. If Python or the script is missing the tab
-  shows that reason and does nothing else.
-- If loopback cannot be opened, the visualizer falls back to a generated demo track and labels itself `demo track`.
-- The tab needs a reasonably sized window (about 240 x 140 physical pixels for the stage); otherwise it reports that the
-  stage is too small.
+- `Visuals/VisualAudio.cs` — multi-output WASAPI loopback, demo track, FFT/envelope/transient analyzer.
+- `Visuals/VisualThemes.cs` — the first eleven Skia themes, design-space layout and the shuffle/crossfade show.
+- `Visuals/VisualThemesExtra.cs` — the nine additional themes (hyperspace, synth grid, vectorscope, ember field,
+  kaleidoscope, ripples, galaxy, spectrogram, circuit board).
+- `Visuals/VisualPresentation.cs` — scene recording, glitch/grade pass and HUD.
+- `Visuals/NativeVisualsSession.cs` — engine lifecycle, ticking and drawing.
+- `Pages/VisualsPage.xaml(.cs)` — the tab.
 
-## Source of truth
+## Verification
 
-The Python visualizer is developed in the separate `screensaverscripts` project
-(`audio_reactive.py`, `visual_core.py`, `visual_themes.py`, `windows_display.py`, `spotify_visuals.py`,
-tests in `tests/`). `tools/visuals` in this repository is a shipped copy; re-copy those five files after changing the
-visualizer. The visualizer's own test suite (`python -m pytest`) belongs to that project.
-
-## Verification done
-
-- `dotnet build src/Downpour.Desktop/Downpour.Desktop.csproj -c Debug` — clean.
-- Python visualizer: 61 pytest checks, headless runs of all themes and transitions, and a real window placed exactly on
-  the secondary (Dell) monitor, borderless, surviving another app launching on the primary.
-- The embedded rect path (`--no-maximize --monitor-rect …`) was exercised outside the app; the WinUI page itself has not
-  been visually inspected in a running build.
+- `dotnet build src/Downpour.Desktop/Downpour.Desktop.csproj -c Debug|Release` — clean.
+- Native harness (real loopback, live music): 4 outputs found, follows the playing output, ~30 fps at 720p, 117 frames
+  over 4 s with no renderer exceptions.
+- Loopback levels on the development machine: RMS 0.03–0.54, level up to 0.97, beats firing.
+- Live run of the Debug publish: the page reports `Live` and `Following D24f-J09 (NVIDIA High Definition Audio)
+  loopback (4 outputs)`; every theme was cycled with a shortened hold and the process stayed responsive with no
+  renderer exception or crash-log entry.
+- The rendered pixels have not been visually inspected from this checkout; frame cost was not re-measured after the
+  detail pass.

@@ -15,6 +15,7 @@ namespace Downpour_Desktop;
 public sealed partial class MainWindow : Window
 {
     private readonly IReadOnlyList<CapabilityDefinition> _capabilities;
+    private readonly SciFiEffects _effects;
     private readonly Dictionary<string, NavigationViewItem> _routeItems = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<StormDrop> _rainDrops = [];
     private readonly List<Ellipse> _stars = [];
@@ -47,6 +48,7 @@ public sealed partial class MainWindow : Window
     {
         _capabilities = CapabilityRegistry.Load(System.IO.Path.Combine(AppContext.BaseDirectory, "capabilities.json"));
         InitializeComponent();
+        _effects = new SciFiEffects(ShellRoot, FxLayer, NavFrame);
         Closed += Window_Closed;
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
@@ -109,6 +111,7 @@ public sealed partial class MainWindow : Window
         Activated -= Window_Activated;
         AppWindow.Changed -= AppWindow_Changed;
         NavFrame.Navigated -= NavFrame_Navigated;
+        _effects.Dispose();
 
         // The fan loop outlives the Cooling tab, so it is released here: it hands the fans back to
         // the firmware first when that preference is on.
@@ -616,6 +619,7 @@ public sealed partial class MainWindow : Window
     private void NavFrame_Navigated(object sender, Microsoft.UI.Xaml.Navigation.NavigationEventArgs args)
     {
         if (_closed) return;
+        _effects.RouteSweep();
         var routeId = args.Content is CapabilityPage && args.Parameter is CapabilityDefinition capability
             ? capability.RouteId
             : args.Content is HomePage ? "dashboard"

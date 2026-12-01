@@ -56,5 +56,6 @@
             <NavigationView.MenuItems />
             <Frame x:Name="NavFrame" Background="Transparent" />
         </NavigationView>
+        <Canvas x:Name="FxLayer" Grid.RowSpan="2" IsHitTestVisible="False" />
     </Grid>
 </Window>

@@ -23,6 +23,9 @@ public partial class App : Application
 
     internal static string? NotificationsUnavailable => Current is App app ? app._notifier?.Unavailable : null;
 
+    /// <summary>True when the app was launched straight into the Visuals route, so the show can start itself.</summary>
+    internal static bool AutoStartVisuals { get; private set; }
+
     internal static string SensorServiceStatusHint { get; private set; } =
         "The desktop app is running; sensor-service startup has not completed.";
 
@@ -147,6 +150,9 @@ public partial class App : Application
         // arguments never become commands, paths, or service operations.
         var launchArguments = Environment.GetCommandLineArgs();
         if (launchArguments.Length == 3 && launchArguments[1] == "--open-route" && launchArguments[2].Length <= 64)
+        {
+            AutoStartVisuals = launchArguments[2].Equals("visuals", StringComparison.OrdinalIgnoreCase);
             NavigateToRoute(launchArguments[2]);
+        }
     }
 }

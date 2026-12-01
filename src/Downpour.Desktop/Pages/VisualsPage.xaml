@@ -5,8 +5,10 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:skia="using:SkiaSharp.Views.Windows"
     mc:Ignorable="d"
-    Background="Transparent">
+    Background="Transparent"
+    PreviewKeyDown="VisualsPage_PreviewKeyDown">
 
     <Grid Padding="24,16,24,18" RowSpacing="12">
         <Grid.RowDefinitions>
@@ -21,17 +23,19 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Spacing="5">
+
+            <StackPanel Grid.Row="0" Grid.Column="0" Spacing="5">
                 <TextBlock Text="WORKSPACE  /  VISUALS" Style="{StaticResource HudEyebrowStyle}" />
                 <TextBlock Text="Keep an eye on everything" Style="{StaticResource HudPageTitleStyle}" />
                 <TextBlock
-                    Text="A Spotify-reactive display that lives in this tab: night city, neon abstracts, plasma, a retro LED equalizer, an oscilloscope, an aquarium, a shark tank, an alien world and a neon tunnel. It shuffles and fades between themes and reacts to whatever the speakers are playing (WASAPI loopback, never a microphone). It draws only; nothing on the system is changed."
+                    Text="Eleven scenes drawn natively inside Downpour: night city, neon ribbons, plasma, a retro LED equalizer, an oscilloscope, an aquarium, a shark tank, an alien world, a neon tunnel, aurora and data rain. Every scene is layered with film grain, scanlines, a vignette, double bloom, chromatic aberration and beat-driven camera roll and glitch slices. Audio is analysed into 64 adaptive bands with spectral centroid, flux, transient (kick/snare/hat) detection and tempo, then shuffled and crossfaded every 42 s from whichever speaker output is actually playing (WASAPI loopback, never a microphone)."
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     TextWrapping="Wrap" />
             </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
-                <ComboBox x:Name="ThemePicker" MinWidth="200" VerticalAlignment="Center" />
-                <CheckBox x:Name="ShuffleToggle" Content="Shuffle" IsChecked="True" VerticalAlignment="Center" />
+
+            <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                <ComboBox x:Name="ThemePicker" MinWidth="196" VerticalAlignment="Center" SelectionChanged="ThemePicker_SelectionChanged" />
+                <Button x:Name="SkipButton" Content="Next theme" Click="Skip_Click" IsEnabled="False" />
                 <Button x:Name="StartButton" Content="Start visuals" Click="Start_Click" Style="{StaticResource AccentButtonStyle}" />
             </StackPanel>
         </Grid>
@@ -46,7 +50,7 @@
                 <TextBlock x:Name="StatusText" Text="Stopped" FontWeight="SemiBold" VerticalAlignment="Center" />
                 <TextBlock
                     x:Name="DetailText"
-                    Text="The visualizer opens inside the frame below and stays on this tab. Press q or Esc in it to close."
+                    Text="Press Start visuals to draw inside this tab."
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     VerticalAlignment="Center"
                     TextTrimming="CharacterEllipsis" />
@@ -54,7 +58,6 @@
         </Border>
 
         <Border
-            x:Name="Stage"
             Grid.Row="2"
             MinHeight="260"
             CornerRadius="12"
@@ -62,15 +65,20 @@
             BorderThickness="1"
             BorderBrush="{StaticResource HudCyanBrush}">
             <Grid>
-                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+                <skia:SKXamlCanvas x:Name="Surface" PaintSurface="Surface_PaintSurface" />
+                <StackPanel
+                    x:Name="StagePlaceholder"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Spacing="6"
+                    IsHitTestVisible="False">
                     <TextBlock
-                        x:Name="StagePlaceholder"
-                        Text="Visuals appear here"
+                        Text="Native visuals appear here"
                         HorizontalAlignment="Center"
                         FontSize="16"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     <TextBlock
-                        Text="Play something in Spotify, then press Start visuals."
+                        Text="Play something, then press Start visuals."
                         HorizontalAlignment="Center"
                         FontSize="12"
                         Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
@@ -80,7 +88,7 @@
 
         <TextBlock
             Grid.Row="3"
-            Text="Themes fade every 42 s. If loopback is unavailable the show keeps running on a generated demo track."
+            Text="Rendered with Skia at up to 60 fps and scaled to this panel; themes fade every 42 s. If loopback is unavailable the show keeps running on a generated demo track."
             FontSize="11"
             Foreground="{ThemeResource TextFillColorTertiaryBrush}"
             TextWrapping="Wrap" />

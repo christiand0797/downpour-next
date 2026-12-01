@@ -11,7 +11,7 @@ public sealed class SnapshotPipeWorker(
     string pipeName = SystemSnapshotClient.PipeName) : BackgroundService
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-    private readonly SnapshotCache<SystemHealthSnapshot> _cache = new(provider.Capture, TimeSpan.FromSeconds(1), logger);
+    private readonly SnapshotCache<SystemHealthSnapshot> _cache = new(provider.Capture, TimeSpan.FromMilliseconds(500), logger);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {

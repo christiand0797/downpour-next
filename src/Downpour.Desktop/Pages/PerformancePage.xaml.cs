@@ -17,7 +17,7 @@ namespace Downpour_Desktop.Pages;
 
 public sealed partial class PerformancePage : Page
 {
-    private const int HistoryLimit = 120; // 120 × 1 second = two minutes at the default rate.
+    private const int HistoryLimit = 240; // 240 samples: two minutes at the 0.5 s default rate.
     private readonly SystemSnapshotClient _client = new();
     private readonly NetworkInventoryClient _networkClient = new();
     private readonly DispatcherQueueTimer _timer;
@@ -150,7 +150,7 @@ public sealed partial class PerformancePage : Page
         CpuCount.Text = Environment.ProcessorCount.ToString("N0");
         CpuDetail.Text = "Logical processors · Windows reports topology only";
         _timer = DispatcherQueue.GetForCurrentThread().CreateTimer();
-        _timer.Interval = TimeSpan.FromSeconds(1);
+        _timer.Interval = TimeSpan.FromMilliseconds(500);
         _timer.IsRepeating = true;
         _timer.Tick += async (_, _) => await RefreshAsync();
         _timer.Start();
@@ -247,7 +247,7 @@ public sealed partial class PerformancePage : Page
         // Touching _timer then threw a NullReferenceException that crashed the app when Performance was opened.
         if (_timer is null || PauseButton is null) return;
         if (IntervalCombo?.SelectedItem is not ComboBoxItem item) return;
-        if (!int.TryParse(item.Tag?.ToString(), out var seconds)) return;
+        if (!double.TryParse(item.Tag?.ToString(), out var seconds)) return;
         _timer.Interval = TimeSpan.FromSeconds(seconds);
         PauseButton.Content = _samplingPaused ? "▶  Resume" : $"Ⅱ  Pause ({seconds}s)";
         ToolTipService.SetToolTip(PauseButton, _samplingPaused

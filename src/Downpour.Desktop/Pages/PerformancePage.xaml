@@ -26,7 +26,8 @@
                         <Button x:Name="PauseButton" Content="Ⅱ  Pause" Click="Pause_Click" ToolTipService.ToolTip="Pause or resume automatic sampling." />
                         <Button x:Name="ExportButton" Content="⇩  Export CSV" Click="Export_Click" ToolTipService.ToolTip="Save the current bounded CPU, memory, commit, network, and disk history as CSV." />
                         <ComboBox x:Name="IntervalCombo" Width="110" SelectionChanged="IntervalCombo_SelectionChanged" ToolTipService.ToolTip="Sampling interval">
-                            <ComboBoxItem Content="1 sec" Tag="1" IsSelected="True" />
+                            <ComboBoxItem Content="0.5 sec" Tag="0.5" IsSelected="True" />
+                            <ComboBoxItem Content="1 sec" Tag="1" />
                             <ComboBoxItem Content="3 sec" Tag="3" />
                             <ComboBoxItem Content="5 sec" Tag="5" />
                             <ComboBoxItem Content="10 sec" Tag="10" />
