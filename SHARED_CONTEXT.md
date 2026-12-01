@@ -1393,6 +1393,16 @@ picture froze once fullscreen.
   `_session.Tick()` and then invalidates the fullscreen canvas while the overlay is open (or the page canvas when
   it is not), so the picture keeps animating. Leaving fullscreen or closing it invalidates the page canvas again,
   and stopping the session closes the overlay.
+- The overlay now shuts down with the app: the main window raises `App.MainWindowClosing` and the visuals page
+  closes the overlay before teardown, so closing Downpour while fullscreen no longer leaves the overlay and a
+  zombie process alive.
+- Commits: `ac8d884` (keep the timer running; bounds from the main window's display), `3283416` (exception-safe
+  entry/exit, guarded close, focus restore, duplicate `DrawFullscreen` removed), `4bb33bf` (subscribe `Closed`
+  before showing; arm state only after a successful show; reuse `RestoreMainWindow`), `b82aecf` (close the
+  overlay when the main window closes).
 - Verified on this machine: app moved to the Dell (`\.\DISPLAY8`, 2400x1350 at 2400,0), visuals started, F11.
-  UIA reports the overlay at 2396,-4 2408x1358 title `GALAXY · ... loopback`; three screen captures 1.4 s apart
-  have different hashes (animating); no new crash-log entry; Debug build 0 errors.
+  UIA reports the overlay at 2396,-4 2408x1358 title `GALAXY · ... loopback`; captures 1.3 s apart differ on two
+  separate openings; Esc closes the overlay, restores the page and returns foreground to the main window
+  (`Live`, `Fullscreen=false`); closing the main window while fullscreen exits the process (verified within 8 s);
+  no new crash-log entry. `dotnet build Downpour.slnx -c Debug` -> 0 errors;
+  `dotnet test Downpour.slnx -c Debug --no-build` -> 1387 passed. Frame cost was not re-measured.

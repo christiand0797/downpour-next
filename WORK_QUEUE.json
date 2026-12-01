@@ -892,6 +892,29 @@
         "Debug build and full test suite stay green"
       ],
       "notes": "Added 16 themes in two new files (8 scene studies, 8 motion/generator studies), a per-theme Accent colour used by the HUD and beat flash, a saturation grade, an always-on chromatic fringe, 220 dust motes and a bokeh layer. Debug build 0 errors; 1387 tests pass; new themes exercised through UI Automation."
+    },
+    {
+      "id": "DN-047",
+      "title": "Fix visuals fullscreen: wrong monitor, frozen frames and shutdown",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "src/Downpour.Desktop/Pages/VisualsPage.xaml.cs",
+        "src/Downpour.Desktop/Pages/VisualsFullscreenWindow.xaml.cs",
+        "src/Downpour.Desktop/Visuals/NativeVisualsSession.cs",
+        "src/Downpour.Desktop/App.xaml.cs",
+        "docs/VISUALS_TAB.md",
+        "README.md",
+        "SHARED_CONTEXT.md"
+      ],
+      "acceptance": [
+        "F11 overlay opens on the display that owns the main window, not the primary display",
+        "The overlay keeps animating at 60 fps while fullscreen",
+        "Esc closes the overlay and returns focus to the main window; F11 reopens it",
+        "Closing the main window while fullscreen closes the overlay and exits the process",
+        "A failed overlay creation leaves the page live rather than stuck in a fullscreen state"
+      ],
+      "notes": "Timer no longer stops on entry and invalidates the fullscreen canvas; bounds come from DisplayArea.GetFromWindowId on App.MainWindowHandle; lifetime is exception-safe with Closed subscribed before show; main window closing closes the overlay. Commits ac8d884, 3283416, 4bb33bf, b82aecf. Debug build 0 errors; 1387 tests pass; live Dell checks: overlay 2396,-4 2408x1358, captures 1.3 s apart differ on two openings, Esc restores focus, close-while-fullscreen exits the process. Frame cost not re-measured."
     }
   ]
 }
