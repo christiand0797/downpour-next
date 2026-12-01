@@ -28,7 +28,7 @@
                 <TextBlock Text="WORKSPACE  /  VISUALS" Style="{StaticResource HudEyebrowStyle}" />
                 <TextBlock Text="Keep an eye on everything" Style="{StaticResource HudPageTitleStyle}" />
                 <TextBlock
-                    Text="36 native, beat-reactive scenes."
+                    Text="Native, beat-reactive scenes."
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     TextWrapping="Wrap" />
             </StackPanel>
