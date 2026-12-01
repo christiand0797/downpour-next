@@ -34,6 +34,12 @@ public partial class App : Application
             ? app._sensorService.EnsureRunningAsync()
             : Task.CompletedTask;
 
+    /// <summary>Bring the main window back after an overlay closes, so the next F11 reaches the page.</summary>
+    internal static void FocusMainWindow()
+    {
+        if (Current is App app) app._window?.Activate();
+    }
+
     internal static void CloseMainWindow()
     {
         if (Current is App app) app._window?.Close();

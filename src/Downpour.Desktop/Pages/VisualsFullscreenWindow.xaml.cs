@@ -17,6 +17,7 @@ public sealed class VisualsFullscreenWindow : Window
     private readonly SKXamlCanvas _canvas;
     private bool _configured;
     private long _shownAtTicks;
+    private RectInt32 _bounds;
 
     public VisualsFullscreenWindow()
     {
@@ -34,6 +35,7 @@ public sealed class VisualsFullscreenWindow : Window
         {
             // Ignore the F11 press that opened this window (and its auto-repeat): focus moves to this
             // canvas while F11 is still down, so a repeat would otherwise close the window immediately.
+            if (e.KeyStatus.WasKeyDown) return;
             if (Environment.TickCount64 - _shownAtTicks < 600) return;
             if (e.Key == Windows.System.VirtualKey.F11 || e.Key == Windows.System.VirtualKey.Escape)
             {
@@ -56,10 +58,11 @@ public sealed class VisualsFullscreenWindow : Window
         };
 
         TitleBarLabel = titleBarLabel;
+        _bounds = bounds;
 
         // Place the window on the display that owns the main window before it is shown, so it does not
         // flash on (or stay on) the primary display when Downpour is running on another monitor.
-        try { AppWindow.MoveAndResize(bounds); } catch { /* the Activated handler retries below */ }
+        Place();
 
         Activated += (_, args) =>
         {
@@ -78,7 +81,7 @@ public sealed class VisualsFullscreenWindow : Window
                 presenter.IsMaximizable = false;
                 presenter.IsMinimizable = false;
                 AppWindow.SetPresenter(presenter);
-                AppWindow.MoveAndResize(bounds);
+                Place();
                 presenter.Maximize();
             }
             catch
@@ -87,6 +90,7 @@ public sealed class VisualsFullscreenWindow : Window
                 {
                     var fallback = OverlappedPresenter.Create();
                     AppWindow.SetPresenter(fallback);
+                    Place();
                     fallback.Maximize();
                 }
                 catch { /* the canvas still fills the window */ }
@@ -97,6 +101,11 @@ public sealed class VisualsFullscreenWindow : Window
         };
 
         Activate();
+    }
+
+    private void Place()
+    {
+        try { AppWindow.MoveAndResize(_bounds); } catch { /* the window still opens on some display */ }
     }
 
     /// <summary>Ask the hosted canvas to paint the next frame.</summary>

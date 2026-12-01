@@ -151,9 +151,9 @@ public sealed partial class VisualsPage : Page
 
     private void StopVisuals(string message)
     {
-        _fullscreenWindow?.Close();
         _frameTimer?.Stop();
         _session.Stop();
+        _fullscreenWindow?.Close();
         StagePlaceholder.Visibility = Visibility.Visible;
         StartButton.Content = "Start visuals";
         SkipButton.IsEnabled = false;
@@ -186,6 +186,8 @@ public sealed partial class VisualsPage : Page
 
         if (e.Key == Windows.System.VirtualKey.F11)
         {
+            if (e.KeyStatus.WasKeyDown) return;
+
             // WinUI can deliver one physical F11 press twice (the second after the fullscreen window
             // takes focus), which would toggle straight back. Debounce the toggle.
             var now = Environment.TickCount64;
@@ -208,34 +210,51 @@ public sealed partial class VisualsPage : Page
     {
         if (_isFullscreen || !_session.Running) return;
 
-        _isFullscreen = true;
-
         var fullscreenWindow = new VisualsFullscreenWindow();
-        _fullscreenWindow = fullscreenWindow;
-
-        fullscreenWindow.Closed += (sender, args) =>
+        try
         {
-            _isFullscreen = false;
-            _fullscreenWindow = null;
-            Surface.Invalidate();
-            SetStatus("Live", "Visuals running");
-        };
+            fullscreenWindow.AttachAndShow(
+                e => _session.Draw(e.Surface.Canvas, e.Info),
+                _session.Title + " · " + _session.SourceLabel,
+                FullscreenBounds());
+        }
+        catch (Exception ex)
+        {
+            // A window failure must not leave the page stuck in a fullscreen state it cannot draw.
+            try { fullscreenWindow.Close(); } catch { /* already gone */ }
+            SetStatus("Live", "Fullscreen unavailable: " + ex.Message);
+            return;
+        }
 
-        fullscreenWindow.AttachAndShow(
-            e => _session.DrawFullscreen(e.Surface.Canvas, e.Info, e.Info.Width, e.Info.Height),
-            _session.Title + " · " + _session.SourceLabel,
-            FullscreenBounds());
-
+        _fullscreenWindow = fullscreenWindow;
+        _isFullscreen = true;
+        fullscreenWindow.Closed += (_, _) => OnFullscreenClosed();
         SetStatus("Fullscreen", "Press F11 or Esc to exit");
     }
 
+    /// <summary>Single exit path for F11, Esc and the overlay's own close button.</summary>
     private void LeaveFullscreen()
     {
         if (!_isFullscreen) return;
         _fullscreenWindow?.Close();
+    }
+
+    private void OnFullscreenClosed()
+    {
+        if (!_isFullscreen) return;
+        _isFullscreen = false;
         _fullscreenWindow = null;
         Surface.Invalidate();
-        SetStatus("Live", "Visuals running");
+
+        if (_session.Running)
+        {
+            SetStatus("Live", "Visuals running");
+            App.FocusMainWindow();
+        }
+        else
+        {
+            SetStatus("Stopped", "Visuals stopped");
+        }
     }
 
     /// <summary>The work area of the display that currently holds the main window.</summary>

@@ -91,22 +91,6 @@ internal sealed class NativeVisualsSession : IDisposable
         _presentation.Render(canvas, info, _show, frame, Title, SourceLabel, Demo, _fps);
     }
 
-    /// <summary>Draw one frame scaled to a <paramref name="width"/> x <paramref name="height"/>
-    /// fullscreen canvas. Used by the owned fullscreen window so the show keeps running when the panel is
-    /// expanded to fill a separate borderless window.
-    /// </summary>
-    public void DrawFullscreen(SKCanvas canvas, SKImageInfo info, float width, float height)
-    {
-        var frame = _frame;
-        if (_show is null || frame is null)
-        {
-            canvas.Clear(new SKColor(3, 4, 10));
-            return;
-        }
-        // Render at the design resolution; VisualPresentation scales to the canvas size.
-        _presentation.Render(canvas, info, _show, frame, Title, SourceLabel, Demo, _fps);
-    }
-
     public void Stop()
     {
         Running = false;
