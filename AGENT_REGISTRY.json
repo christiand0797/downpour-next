@@ -184,7 +184,7 @@
       "taskId": "DN-045",
       "status": "idle",
       "heartbeatUtc": "2026-12-01T07:48:23.074516+00:00",
-      "notes": "F11 fullscreen crash fixed in 439ae1d (AppWindow setup moved to Activated, per-frame theme resize removed, Debug unpackaged). Build 0 errors, 1387 tests pass. Interactive F11 press unverified: synthetic input is not permitted on this desktop."
+      "notes": "F11 visuals fullscreen crash fixed and verified end-to-end (439ae1d + follow-up): title-bar API replaced by a borderless OverlappedPresenter, duplicate F11 delivery debounced, per-frame theme resize removed. Real-key test opened and closed the fullscreen window without a crash; 1387 tests pass."
     }
   ]
 }

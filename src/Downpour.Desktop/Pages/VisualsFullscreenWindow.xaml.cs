@@ -1,8 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Windowing;
-using Windows.Graphics;
-using Windows.Graphics.Display;
 using SkiaSharp;
 using SkiaSharp.Views.Windows;
 
@@ -16,6 +14,8 @@ namespace Downpour_Desktop.Pages;
 public sealed class VisualsFullscreenWindow : Window
 {
     private readonly SKXamlCanvas _canvas;
+    private bool _configured;
+    private long _shownAtTicks;
 
     public VisualsFullscreenWindow()
     {
@@ -24,8 +24,23 @@ public sealed class VisualsFullscreenWindow : Window
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Stretch,
             Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Black),
+            IsTabStop = true,
         };
         Content = _canvas;
+
+        // Window has no KeyDown event in WinUI 3, so the canvas (the only element) owns the key handling.
+        _canvas.KeyDown += (s, e) =>
+        {
+            // Ignore the F11 press that opened this window (and its auto-repeat): focus moves to this
+            // canvas while F11 is still down, so a repeat would otherwise close the window immediately.
+            if (Environment.TickCount64 - _shownAtTicks < 600) return;
+            if (e.Key == Windows.System.VirtualKey.F11 || e.Key == Windows.System.VirtualKey.Escape)
+            {
+                e.Handled = true;
+                Close();
+            }
+        };
+        _canvas.Loaded += (_, _) => _canvas.Focus(FocusState.Programmatic);
     }
 
     /// <summary>
@@ -43,16 +58,35 @@ public sealed class VisualsFullscreenWindow : Window
 
         Activated += (_, args) =>
         {
-            // Only configure AppWindow properties after the window is fully initialized.
-            AppWindow.TitleBar.ExtendsContentIntoTitleBar = false;
-            AppWindow.SetIcon("Assets/AppIcon.ico");
-            AppWindow.SetPresenter(OverlappedPresenter.Create());
-            AppWindow.TitleBar.BackgroundColor = Microsoft.UI.Colors.Black;
-            AppWindow.TitleBar.ButtonBackgroundColor = Microsoft.UI.Colors.Black;
+            if (_configured) return;
+            _configured = true;
+            _shownAtTicks = Environment.TickCount64;
 
-            var workArea = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Primary).WorkArea;
-            var size = new SizeInt32((int)workArea.Width, (int)workArea.Height);
-            AppWindow.MoveAndResize(new RectInt32(workArea.X, workArea.Y, size.Width, size.Height));
+            try { AppWindow.SetIcon("Assets/AppIcon.ico"); } catch { /* icon is cosmetic */ }
+            try
+            {
+                // AppWindowTitleBar customization throws E_INVALIDARG in this host, so the presenter owns
+                // the border and title bar: a borderless, maximized window that fills the work area.
+                var presenter = OverlappedPresenter.Create();
+                presenter.SetBorderAndTitleBar(false, false);
+                presenter.IsResizable = false;
+                presenter.IsMaximizable = false;
+                presenter.IsMinimizable = false;
+                AppWindow.SetPresenter(presenter);
+                presenter.Maximize();
+            }
+            catch
+            {
+                try
+                {
+                    var fallback = OverlappedPresenter.Create();
+                    AppWindow.SetPresenter(fallback);
+                    fallback.Maximize();
+                }
+                catch { /* the canvas still fills the window */ }
+            }
+
+            _canvas.Focus(FocusState.Programmatic);
             _canvas.Invalidate();
         };
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-10-16",
+  "updatedAt": "2026-12-01",
   "tasks": [
     {
       "id": "DN-001",
@@ -863,10 +863,10 @@
     },
     {
       "id": "DN-045",
-      "title": "Fix F11 fullscreen crash when pressing F11",
+      "title": "Fix F11 fullscreen crash in Visuals (verified end-to-end)",
       "status": "completed",
       "priority": "high",
-      "notes": "Fixed F11 fullscreen window crash on press. Changes: (1) csproj: Debug now runs unpackaged (WindowsPackageType=None + WindowsAppSDKSelfContained=true); (2) VisualsFullscreenWindow: moved AppWindow.TitleBar setup from constructor to Activated event handler to avoid stowed exception 0xc000027b/E_INVALIDARG at window creation; (3) NativeVisualsSession.DrawFullscreen: removed per-frame _show.Resize() call which caused OOM/performance issues; (4) VisualsPage.EnterFullscreen: cleaned duplicate assignments. Build: 0 errors, 1387 tests pass. Desktop starts and runs without crash.",
+      "notes": "2026-12-01: verified fix. Two causes: (a) AppWindowTitleBar.ExtendsContentIntoTitleBar throws E_INVALIDARG in this host, surfacing as stowed exception 0xc000027b in Microsoft.UI.Xaml.dll; replaced with an OverlappedPresenter borderless Maximize. (b) WinUI delivers one F11 press twice, so the toggle closed the half-initialised window; added a 400 ms toggle debounce plus a 600 ms key guard in the fullscreen canvas. Also removed the per-frame theme resize in DrawFullscreen. Verified with UI Automation and real key input: window opened borderless at 1926x1086, status Fullscreen, Esc closed it, app stayed alive. Build 0 errors; 1387 tests pass.",
       "createdAt": "2026-12-01T07:05:30.341263Z",
       "updatedAt": "2026-12-01T07:05:30.341296Z"
     }

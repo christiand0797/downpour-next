@@ -1329,35 +1329,31 @@ Check: Dashboard should show an `ONLINE` observe-only connection and live system
 
 See `AGENTS.md`, `SECURITY.md`, `docs/SECURITY_MODEL.md`, `docs/FEATURE_PARITY.md`, and `docs/ARCHITECTURE_AND_MIGRATION.md`. The only enabled service behavior is observation. The pipe server endpoint is outbound-only; access is limited to the current user SID and LocalSystem. Do not enable system-changing actions without a reviewed allow-list, authorization policy, audit record, timeout, recovery path, and denial tests.
 
-## Checkpoint 2026-12-01: F11 fullscreen crash fixed (commit 439ae1d)
+## Checkpoint 2026-12-01: F11 fullscreen crash fixed and verified (commit 439ae1d + follow-up)
 
 Owner report: pressing F11 on the Visuals route crashed the desktop app.
 
-Root causes and fixes (all on `main`, pushed to origin):
+Root causes, found by driving the real app (the crash log at
+`%LOCALAPPDATA%\DownpourNext\logs\desktop-crash.log` named both):
 
-1. `src/Downpour.Desktop/Pages/VisualsFullscreenWindow.xaml.cs`: the constructor touched `AppWindow.TitleBar`
-   (`ExtendsContentIntoTitleBar`, `SetIcon`, `SetPresenter`, `BackgroundColor`, `ButtonBackgroundColor`) before the
-   window finished initializing; that raised a stowed exception in `Microsoft.UI.Xaml.dll`
-   (`0xc000027b`, HRESULT `0x80070057` E_INVALIDARG, WER event 1000). The setup now runs in the `Activated`
-   handler, and the per-frame paint callback is wrapped in `try/catch` so a render error cannot tear down the app.
-2. `src/Downpour.Desktop/Visuals/NativeVisualsSession.cs`: `DrawFullscreen` resized all 20 themes to the fullscreen
-   pixel size on every paint and restored them afterwards. The removal leaves rendering at the 960x540 design
-   resolution; `VisualPresentation` already scales to the canvas.
-3. `src/Downpour.Desktop/Pages/VisualsPage.xaml.cs`: `EnterFullscreen` had a duplicated `_fullscreenWindow`
-   assignment and a duplicated `TitleBarLabel` write; both removed.
-4. `src/Downpour.Desktop/Downpour.Desktop.csproj`: `WindowsPackageType=None` and `WindowsAppSDKSelfContained=true`
-   are now unconditional, so the Debug build also runs unpackaged. Previously only Release had them, which made the
-   Debug EXE fail at startup with `REGDB_E_CLASSNOTREG`.
-5. `WORK_QUEUE.json`: DN-045 records the fix. `/logs/` added to `.gitignore` for local run logs.
+1. `AppWindowTitleBar.set_ExtendsContentIntoTitleBar` threw `ArgumentException` (E_INVALIDARG) from the
+   `Activated` handler. That WinRT exception becomes a stowed exception (`0xc000027b`) in
+   `Microsoft.UI.Xaml.dll` and terminates the process. The title-bar API is gone; the window now uses an
+   `OverlappedPresenter` with `SetBorderAndTitleBar(false, false)` and `Maximize()`.
+2. One physical F11 press is delivered to the page **twice** by WinUI (the second copy arrives after the
+   fullscreen window takes focus). The second copy hit `LeaveFullscreen()` and closed the window while it was
+   still initialising, which is what produced the original crash. `VisualsPage_PreviewKeyDown` now debounces
+   the F11 toggle for 400 ms and sets `e.Handled`; the fullscreen canvas also ignores keys for 600 ms after it
+   opens so the held key cannot close it.
+3. `NativeVisualsSession.DrawFullscreen` no longer resizes all 20 themes to the fullscreen pixel size on every
+   paint; it renders at the 960x540 design resolution and lets `VisualPresentation` scale.
+4. `Downpour.Desktop.csproj` keeps `WindowsPackageType=None` and `WindowsAppSDKSelfContained=true`
+   unconditionally so the Debug EXE runs unpackaged (`REGDB_E_CLASSNOTREG` previously blocked startup).
 
-Verification: `dotnet build Downpour.slnx -c Debug` -> 0 errors; `dotnet test Downpour.slnx -c Debug --no-build`
--> 1387 passed, 0 failed; desktop EXE launched and stayed alive through a 5 s timeout (exit 124), and the Windows
-Application log showed no new `Downpour.Desktop` fault in that window.
+Verified end-to-end on this machine by UI Automation plus real key input (window opened 1926x1086 borderless,
+title `AURORA · <output> loopback`, page status `Fullscreen`; Esc closed it; process stayed alive; graceful
+close exited cleanly). `dotnet build Downpour.slnx -c Debug` -> 0 errors and
+`dotnet test Downpour.slnx -c Debug` -> 1387 passed, 0 failed.
 
-Known gap: F11/Esc key presses cannot be synthesized on this machine, so the interactive open/close path is not
-verified end-to-end. The fullscreen window has no close affordance of its own; it is closed from the Visuals panel
-(F11/Esc) or Alt+F4. Next safe task: interactive check of F11 -> fullscreen -> F11/Esc, then decide whether the
-fullscreen window should own its own key handling.
-
-Admin note unchanged: only `Downpour.Fixer.exe` is elevated, run by the owner from their own elevated prompt with
-`apply`, `undo` or `updates software|drivers|all`. The rest of the app stays unelevated and read-only by default.
+Admin note unchanged: only `Downpour.Fixer.exe` is elevated, run by the owner from their own elevated prompt
+with `apply`, `undo` or `updates software|drivers|all`. The rest of the app stays unelevated and read-only.

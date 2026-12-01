@@ -166,6 +166,13 @@ public sealed partial class VisualsPage : Page
 
         if (e.Key == Windows.System.VirtualKey.F11)
         {
+            // WinUI can deliver one physical F11 press twice (the second after the fullscreen window
+            // takes focus), which would toggle straight back. Debounce the toggle.
+            var now = Environment.TickCount64;
+            if (now - _lastFullscreenToggle < 400) return;
+            _lastFullscreenToggle = now;
+            e.Handled = true;
+
             if (_isFullscreen)
                 LeaveFullscreen();
             else
@@ -212,6 +219,7 @@ public sealed partial class VisualsPage : Page
     }
 
     private VisualsFullscreenWindow? _fullscreenWindow;
+    private long _lastFullscreenToggle;
 
 }
 
