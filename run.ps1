@@ -1,0 +1,1 @@
+Start-Process 'Downpour.Desktop.exe' -Wait
