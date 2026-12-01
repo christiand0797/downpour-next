@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-10-18",
+  "updatedAt": "2026-12-01",
   "agents": [
     {
       "id": "codex-primary",
@@ -56,7 +56,7 @@
       "taskId": "DN-010",
       "status": "idle",
       "heartbeatUtc": "2026-10-05T23:30:00Z",
-      "notes": "DN-010 progress: verified update flow code and tests (ReleaseUpdateClientTests 10/10, UpdatePathPolicyTests 2/2). Update button click-through path: HomePage.xaml.cs UpdateButton_Click → PortableUpdateInstaller.CheckAndStageAsync → ReleaseUpdateClient.CheckAsync/DownloadVerifiedPackageAsync → UpdateArchive.ExtractToStage → helper copied to %LOCALAPPDATA%\\DownpourNext\\update-helper → launch UpdateHelper with installRoot/parentPID/version → helper waits for parent & bundled service, validates manifest/hashes, backs up files, applies atomically, restarts app. Build clean (0 warnings/errors, 144 tests). Self-contained publish requires Windows App Runtime framework. MSIX packaging enabled (EnableMsixTooling=true). Next: code signing research (Authenticode cert for EXE, MSIX package signing), test on clean Windows install, locked-file failure injection."
+      "notes": "DN-010 progress: verified update flow code and tests (ReleaseUpdateClientTests 10/10, UpdatePathPolicyTests 2/2). Update button click-through path: HomePage.xaml.cs UpdateButton_Click \u2192 PortableUpdateInstaller.CheckAndStageAsync \u2192 ReleaseUpdateClient.CheckAsync/DownloadVerifiedPackageAsync \u2192 UpdateArchive.ExtractToStage \u2192 helper copied to %LOCALAPPDATA%\\DownpourNext\\update-helper \u2192 launch UpdateHelper with installRoot/parentPID/version \u2192 helper waits for parent & bundled service, validates manifest/hashes, backs up files, applies atomically, restarts app. Build clean (0 warnings/errors, 144 tests). Self-contained publish requires Windows App Runtime framework. MSIX packaging enabled (EnableMsixTooling=true). Next: code signing research (Authenticode cert for EXE, MSIX package signing), test on clean Windows install, locked-file failure injection."
     },
     {
       "id": "opencode-scanner-agent",
@@ -177,6 +177,14 @@
       "status": "active",
       "heartbeatUtc": "2026-11-28T00:00:00Z",
       "notes": "Continuing with DN-042 targeted driver installation, DN-012 driver package lifecycle broker, protected-log access via typed UAC broker, and SMB1 servicing. Build: 0 warnings/errors, 1387 Debug tests pass at last commit 8efb8d5."
+    },
+    {
+      "id": "freebuff-desktop-f11",
+      "role": "agent",
+      "taskId": "DN-045",
+      "status": "idle",
+      "heartbeatUtc": "2026-12-01T07:48:23.074516+00:00",
+      "notes": "F11 fullscreen crash fixed in 439ae1d (AppWindow setup moved to Activated, per-frame theme resize removed, Debug unpackaged). Build 0 errors, 1387 tests pass. Interactive F11 press unverified: synthetic input is not permitted on this desktop."
     }
   ]
 }

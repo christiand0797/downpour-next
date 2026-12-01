@@ -860,6 +860,15 @@
       "status": "completed",
       "priority": "high",
       "notes": "2026-10-09 codex-primary: implemented in 80004fa. Native packaged probe passed: IsZoomed at startup; resize/minimize/maximize styles retained; Restore works; SetWindowPos changes dimensions and remains restored; CIS startup and owned-service shutdown passed. Included in v0.1.21 candidate."
+    },
+    {
+      "id": "DN-045",
+      "title": "Fix F11 fullscreen crash when pressing F11",
+      "status": "completed",
+      "priority": "high",
+      "notes": "Fixed F11 fullscreen window crash on press. Changes: (1) csproj: Debug now runs unpackaged (WindowsPackageType=None + WindowsAppSDKSelfContained=true); (2) VisualsFullscreenWindow: moved AppWindow.TitleBar setup from constructor to Activated event handler to avoid stowed exception 0xc000027b/E_INVALIDARG at window creation; (3) NativeVisualsSession.DrawFullscreen: removed per-frame _show.Resize() call which caused OOM/performance issues; (4) VisualsPage.EnterFullscreen: cleaned duplicate assignments. Build: 0 errors, 1387 tests pass. Desktop starts and runs without crash.",
+      "createdAt": "2026-12-01T07:05:30.341263Z",
+      "updatedAt": "2026-12-01T07:05:30.341296Z"
     }
   ]
 }
