@@ -86,6 +86,12 @@ public sealed partial class HomePage : Page
         base.OnNavigatedFrom(e);
     }
 
+    private void VisualsButton_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+    {
+        App.RequestVisualsStart();
+        App.NavigateToRoute("visuals");
+    }
+
     private void StormModeButton_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e) => StormModeController.Cycle();
 
     private async void UpdateButton_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)

@@ -511,3 +511,4 @@ This checklist tracks current implementation state; the detailed order, dependen
 - [ ] Continue complete v29 parity: real detection/correlation and sensors, admin elevation, recovery-safe actions, driver lifecycle, operational AEGIS/advanced workflows, installer/signing/accessibility. Demonstration metrics do not count as protection. Host-isolation draft remains gated by the four merge blockers in `docs/AGENT_COORDINATION.md`.
 
 Resume from the newest SHARED_CONTEXT checkpoint; do not treat historical completion claims or route presence as full functional parity.
+- [x] Dashboard now has a **START VISUALS** button that opens the Visuals tab and starts the show, and the Visuals tab grew twelve game-inspired scenes (Dub City, Underground, Most Wanted, Canyon Run, Horizon Fest, Beam Drive, Hot Wheels, Wasteland, Vice Sunset, Drift Smoke, Voxel World, Rally Stage); all 48 themes render and animate in a headless harness and the shortcut was verified with UIA.

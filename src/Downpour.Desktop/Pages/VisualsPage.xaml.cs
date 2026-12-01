@@ -57,6 +57,18 @@ public sealed partial class VisualsPage : Page
         ("Prism", "prism"),
         ("Clockwork", "clockwork"),
         ("Night Bloom", "bloom"),
+        ("Dub City", "dub-city"),
+        ("Underground", "underground"),
+        ("Most Wanted", "most-wanted"),
+        ("Canyon Run", "canyon"),
+        ("Horizon Fest", "horizon-festival"),
+        ("Beam Drive", "beam-drive"),
+        ("Hot Wheels", "hot-wheels"),
+        ("Wasteland", "wasteland"),
+        ("Vice Sunset", "vice-sunset"),
+        ("Drift Smoke", "drift-smoke"),
+        ("Voxel World", "voxel-world"),
+        ("Rally Stage", "rally-stage"),
     ];
 
     private readonly NativeVisualsSession _session = new();
@@ -76,7 +88,8 @@ public sealed partial class VisualsPage : Page
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
-        if (App.AutoStartVisuals && !_session.Running)
+        bool requested = App.ConsumeVisualsStartRequest();
+        if ((App.AutoStartVisuals || requested) && !_session.Running)
         {
             StartVisuals();
             return;

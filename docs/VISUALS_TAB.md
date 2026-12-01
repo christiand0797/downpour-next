@@ -5,7 +5,7 @@ same process handles Windows audio, and no Python, console window or helper exec
 
 ## What it does
 
-- Thirty-six themes, each built from layered, animated elements and shuffled/crossfaded every 42 s:
+- Forty-eight themes, each built from layered, animated elements and shuffled/crossfaded every 42 s:
   - The original twenty: night city, neon drift, plasma, retro LED equalizer, oscilloscope, aquarium, shark tank, alien
     world, neon tunnel, aurora, data rain, hyperspace, synth grid, vectorscope, ember field, kaleidoscope, ripples,
     galaxy, spectrogram, circuit board.
@@ -17,6 +17,13 @@ same process handles Windows audio, and no Python, console window or helper exec
     equalizer (the 64 bands in a ring with peak caps), swarm (boid-like particles that splash on a kick), truchet
     (flipping arc tiles), prism (a glass triangle splitting a beam into a spectrum fan), clockwork (meshing brass
     gears on a blueprint grid) and night bloom (a dusk garden that opens petal by petal with the bands).
+  - Twelve game-inspired scene studies in `VisualThemesGames.cs`, drawn only from primitives (no game assets or
+    logos): Dub City (lowriders and chrome under a neon skyline), Underground (a tuner garage with light tubes),
+    Most Wanted (red/blue pursuit cones over a night highway), Canyon Run (dusk ridges and a winding road), Horizon
+    (a festival stage, laser fans and a crowd), Beam Drive (a deforming wireframe chassis and shockwaves), Hot Wheels
+    (a looping orange track with a comet car), Wasteland (mesas, dust devils and cracked earth), Vice Sunset (a
+    striped sun, palms and a neon grid), Drift Smoke (a sideways coupe, skid arcs and tire smoke), Voxel World
+    (blocky hills and floating cubes) and Rally Stage (headlights through a night forest).
   Every theme exposes an accent colour used by the HUD, the beat flash and the edge glow.
 - Audio analysis: true stereo capture (left and right taps, not just the left channel) with stereo width,
   L/R correlation and per-channel levels; 64 log-spaced bands with adaptive per-band gain, spectral centroid and
@@ -55,7 +62,9 @@ harness), and about 18 ms in the live loop.
 
 ## Controls
 
-- **Start visuals** / **Stop visuals** in the tab; **Next theme**; theme picker ("All themes · shuffle" by default).
+- **START VISUALS** on the Dashboard opens the Visuals tab and starts the show in one click (it sets a one-shot
+  request that the page consumes on navigation); **Start visuals** / **Stop visuals** in the tab; **Next theme**;
+  theme picker ("All themes · shuffle" by default).
   F11 toggles a fullscreen canvas while the session is running: F11 opens a separate borderless top-level window hosting the same SKXamlCanvas (styled black, icon from Assets/AppIcon.ico). Its bounds come from `DisplayArea.GetFromWindowId` for the **main window**, so it opens on the display Downpour is currently on (for example the Dell monitor) instead of the primary display; as a maximized borderless window it may extend a few pixels past the work area. F11 or Esc closes it. The 60 fps frame timer keeps running in fullscreen and invalidates the fullscreen canvas (the page canvas is left alone while the overlay is open), so the show never freezes. The overlay draws through the normal `Draw(SKCanvas, SKImageInfo)` path at the 960 x 540 design resolution, and `VisualPresentation` scales it to the window. Closing the overlay restores the page canvas and re-activates the main window; stopping the session closes the overlay too.
   Everything else runs inside the main Downpour window; this fullscreen window is a dedicated owned overlay, not a separate visuals process.
 - `NativeVisualsSession.Tick()` is driven at 60 fps from a `DispatcherQueueTimer`; leaving the tab stops capture and
@@ -69,8 +78,9 @@ harness), and about 18 ms in the live loop.
   kaleidoscope, ripples, galaxy, spectrogram, circuit board).
 - `Visuals/VisualThemesMore.cs` — eight scene studies (molten, wormhole, snowfall, rain on glass, fireworks, helix,
   orrery, wire terrain).
-- `Visuals/VisualThemesMore2.cs` — the final eight (bubbles, lissajous, radial EQ, swarm, truchet, prism, clockwork,
+- `Visuals/VisualThemesMore2.cs` — eight more (bubbles, lissajous, radial EQ, swarm, truchet, prism, clockwork,
   night bloom).
+- `Visuals/VisualThemesGames.cs` — twelve game-inspired scene studies, from Dub City to Rally Stage.
 - `Visuals/VisualPresentation.cs` — scene recording, glitch/grade pass and HUD.
 - `Visuals/NativeVisualsSession.cs` — engine lifecycle, ticking and drawing.
 - `Pages/VisualsPage.xaml(.cs)` — the tab.
@@ -87,5 +97,9 @@ harness), and about 18 ms in the live loop.
 - After the 36-theme expansion: `dotnet build Downpour.slnx -c Debug` and `dotnet test Downpour.slnx -c Debug`
   ran clean (the solution's full suite), and the app was launched with several of the new themes selected and the
   crossfade cycled, with no renderer exception or crash-log entry.
+- After the 48-theme expansion: the same build is clean; the full suite passes; a reflection harness instantiated
+  every one of the 48 themes against the built assembly and rendered six frames each at 960 x 540 — no exceptions,
+  no blank frames, and 238/240 frame transitions changed. A UIA run on the Dashboard found the `Start visuals`
+  button, invoked it, and the Visuals page then reported `Live` with the page's Start button showing `Stop visuals`.
 - Frame cost was not re-measured after the final detail pass, and the graded/aberrated output has not been inspected
   frame by frame on every display size.

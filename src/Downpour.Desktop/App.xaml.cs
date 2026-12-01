@@ -26,6 +26,18 @@ public partial class App : Application
     /// <summary>True when the app was launched straight into the Visuals route, so the show can start itself.</summary>
     internal static bool AutoStartVisuals { get; private set; }
 
+    private static bool _visualsStartRequested;
+
+    /// <summary>Ask the next Visuals navigation to start the show (Dashboard shortcut).</summary>
+    internal static void RequestVisualsStart() => _visualsStartRequested = true;
+
+    internal static bool ConsumeVisualsStartRequest()
+    {
+        bool requested = _visualsStartRequested;
+        _visualsStartRequested = false;
+        return requested;
+    }
+
     internal static string SensorServiceStatusHint { get; private set; } =
         "The desktop app is running; sensor-service startup has not completed.";
 

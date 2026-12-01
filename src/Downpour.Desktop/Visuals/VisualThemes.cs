@@ -1891,6 +1891,18 @@ internal sealed class VisualShow
         new PrismVisual(),
         new ClockworkVisual(),
         new BloomVisual(),
+        new DubCityVisual(),
+        new UndergroundVisual(),
+        new MostWantedVisual(),
+        new CanyonVisual(),
+        new HorizonVisual(),
+        new BeamDriveVisual(),
+        new HotWheelsVisual(),
+        new WastelandVisual(),
+        new ViceSunsetVisual(),
+        new DriftSmokeVisual(),
+        new VoxelWorldVisual(),
+        new RallyStageVisual(),
     };
 
     private readonly Random _rng = new(424242);
