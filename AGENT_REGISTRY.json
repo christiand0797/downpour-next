@@ -16,7 +16,7 @@
       "taskId": "DN-048",
       "status": "completed",
       "heartbeatUtc": "2026-12-01T03:40:00Z",
-      "notes": "DN-048 completed: Dashboard START VISUALS shortcut (one-shot request with expiry, navigation success signalling, deterministic tests), 12 original game-inspired scenes (48 total), audit fixes across catalog/registry/docs, shared glow, richer Crash Lab/Wasteland. Commits ef612c1, e8ded40 and the coherence pass. Debug build clean, 1390 tests pass, 48/48 render, UIA shortcut reports Live."
+      "notes": "DN-048 completed: Dashboard START VISUALS shortcut (one-shot request with expiry, navigation success signalling, deterministic tests), 12 original game-inspired scenes (48 total), audit fixes across catalog/registry/docs, shared glow, richer Crash Lab/Wasteland. Commits ef612c1, e8ded40 and aa543c7. Debug build clean, 1390 tests pass, 48/48 render, UIA shortcut reports Live."
     },
     {
       "id": "v29_action_map",

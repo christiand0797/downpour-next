@@ -1429,7 +1429,8 @@ picture froze once fullscreen.
   Dashboard clears the request when navigation fails; the request helper takes an injectable clock so expiry is
   tested deterministically; `VisualsPage` asserts in Debug that the picker and `VisualShow.Catalog` agree; Crash Lab
   gained a second chassis and crash barrier; Wasteland gained a far ridge and stronger dust funnels; the docs now
-  include an inspiration table and idle/live-load frame-cost ranges. Commits `ef612c1` and `e8ded40` are pushed.
+  include an inspiration table and idle/live-load frame-cost ranges. Commits `ef612c1`, `e8ded40` and the coherence
+  commit `aa543c7` are pushed.
 - Verification: `dotnet build Downpour.slnx -c Debug` -> 0 errors; `dotnet test Downpour.slnx -c Debug --no-build` ->
   1390 passed (three new request-helper tests); the reflection harness rendered all 48 themes for six frames each at
   960x540 with 0 failures and 238/240 changed transitions. Direct scene cost for the twelve new themes: median
