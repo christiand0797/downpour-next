@@ -1357,3 +1357,21 @@ close exited cleanly). `dotnet build Downpour.slnx -c Debug` -> 0 errors and
 
 Admin note unchanged: only `Downpour.Fixer.exe` is elevated, run by the owner from their own elevated prompt
 with `apply`, `undo` or `updates software|drivers|all`. The rest of the app stays unelevated and read-only.
+
+## Checkpoint 2026-12-01: visuals expanded to 36 themes and a richer compositor
+
+Owner request: "enhance all visuals add many many more etc".
+
+- Theme count doubled from 20 to 36. New scenes live in `Visuals/VisualThemesMore.cs` (molten, wormhole,
+  snowfall, rain on glass, fireworks, helix, orrery, wire terrain) and `Visuals/VisualThemesMore2.cs`
+  (bubbles, lissajous, radial EQ, swarm, truchet, prism, clockwork, night bloom); all are registered in
+  `VisualShow.All` and in the tab's theme picker. Each theme can expose its own `Accent` colour.
+- Shared presentation upgrades in `VisualPresentation` (they apply to every scene, old and new): a saturation
+  colour grade on the scene blit, an always-on chromatic lens fringe that widens with the beat, a theme-accent
+  beat flash, 220 parallax dust motes (up from 168), a 24-disc out-of-focus bokeh layer, and a HUD whose accent
+  colour now follows the current theme instead of always being cyan.
+- `VisualsPage.xaml` copy, `capabilities.json`, `docs/VISUALS_TAB.md`, `TODO.md`, `WORK_QUEUE.json` and
+  `AGENT_REGISTRY.json` were updated with the new count and files.
+- Verified: `dotnet build Downpour.slnx -c Debug` -> 0 errors; `dotnet test Downpour.slnx -c Debug` ->
+  1387 passed, 0 failed; the app was then driven with UI Automation, selecting new themes from the picker and
+  cycling the show, with the window alive and no new crash-log entry.

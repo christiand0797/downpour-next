@@ -28,6 +28,9 @@ internal abstract class VisualTheme
     public abstract string Name { get; }
     public abstract string Title { get; }
 
+    /// <summary>The colour this scene contributes to the HUD, the beat flash and the edge glow.</summary>
+    public virtual SKColor Accent => new(95, 225, 255);
+
     protected float Width { get; private set; } = VisualLayout.Width;
     protected float Height { get; private set; } = VisualLayout.Height;
 
@@ -1872,6 +1875,22 @@ internal sealed class VisualShow
         new GalaxyVisual(),
         new SpectrogramVisual(),
         new CircuitVisual(),
+        new MoltenVisual(),
+        new WormholeVisual(),
+        new SnowfallVisual(),
+        new RainGlassVisual(),
+        new FireworksVisual(),
+        new HelixVisual(),
+        new OrreryVisual(),
+        new TerrainVisual(),
+        new BubblesVisual(),
+        new LissajousVisual(),
+        new RadialEqVisual(),
+        new SwarmVisual(),
+        new TruchetVisual(),
+        new PrismVisual(),
+        new ClockworkVisual(),
+        new BloomVisual(),
     };
 
     private readonly Random _rng = new(424242);

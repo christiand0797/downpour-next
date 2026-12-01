@@ -5,16 +5,27 @@ same process handles Windows audio, and no Python, console window or helper exec
 
 ## What it does
 
-- Twenty themes — night city, neon drift, plasma, retro LED equalizer, oscilloscope, aquarium, shark tank, alien
-  world, neon tunnel, aurora, data rain, hyperspace, synth grid, vectorscope, ember field, kaleidoscope, ripples,
-  galaxy, spectrogram, circuit board — each built from layered, animated elements and shuffled/crossfaded every 42 s.
+- Thirty-six themes, each built from layered, animated elements and shuffled/crossfaded every 42 s:
+  - The original twenty: night city, neon drift, plasma, retro LED equalizer, oscilloscope, aquarium, shark tank, alien
+    world, neon tunnel, aurora, data rain, hyperspace, synth grid, vectorscope, ember field, kaleidoscope, ripples,
+    galaxy, spectrogram, circuit board.
+  - Eight scene studies in `VisualThemesMore.cs`: molten metal (a scrolling lava height field with crust and sparks),
+    wormhole (a perspective star tunnel), snowfall (parallax flakes with wind gusts), rain on glass (drops, beaded
+    trails and fog), fireworks (shells, burst particles and smoke), helix (a rotating DNA strand), orrery (orbiting
+    planets and a sun), wire terrain (a vector landscape).
+  - Eight more in `VisualThemesMore2.cs`: bubbles (rising spheres with highlights), lissajous curves, radial
+    equalizer (the 64 bands in a ring with peak caps), swarm (boid-like particles that splash on a kick), truchet
+    (flipping arc tiles), prism (a glass triangle splitting a beam into a spectrum fan), clockwork (meshing brass
+    gears on a blueprint grid) and night bloom (a dusk garden that opens petal by petal with the bands).
+  Every theme exposes an accent colour used by the HUD, the beat flash and the edge glow.
 - Audio analysis: true stereo capture (left and right taps, not just the left channel) with stereo width,
   L/R correlation and per-channel levels; 64 log-spaced bands with adaptive per-band gain, spectral centroid and
   flatness, five region envelopes (sub, bass, mid, treble, air), spectral-flux beat detection, kick/snare/hat
   classification, tempo estimate and 256-point left/right waveforms.
-- Beat-driven compositor: camera roll and push-in, sliced scene offsets, scaled echo ghosts, chromatic aberration on
-  red/blue channels, tight plus wide bloom, parallax particles, cached film grain, a CRT sweep and scanlines/vignette,
-  all composed in the 960 x 540 design space and letterboxed to the panel.
+- Beat-driven compositor: a colour grade, camera roll and push-in, sliced scene offsets, scaled echo ghosts, an
+  always-on chromatic lens fringe that widens on hits, a theme-accent beat flash, tight plus wide bloom, 220 parallax
+  dust motes plus a 24-disc out-of-focus bokeh layer, cached film grain, a CRT sweep and scanlines/vignette, all
+  composed in the 960 x 540 design space and letterboxed to the panel.
 - HUD: theme ordinal and hold progress, source and mode, fps with scene/composite/present milliseconds, BPM, flux,
   brightness, peak and clip, a waveform ribbon, kick/snare/hat/beat LEDs and a 64-band spectrum with peak caps.
 - Reacts to speaker output through WASAPI loopback (never a microphone). It reads levels only and stores no audio.
@@ -56,6 +67,10 @@ harness), and about 18 ms in the live loop.
 - `Visuals/VisualThemes.cs` — the first eleven Skia themes, design-space layout and the shuffle/crossfade show.
 - `Visuals/VisualThemesExtra.cs` — the nine additional themes (hyperspace, synth grid, vectorscope, ember field,
   kaleidoscope, ripples, galaxy, spectrogram, circuit board).
+- `Visuals/VisualThemesMore.cs` — eight scene studies (molten, wormhole, snowfall, rain on glass, fireworks, helix,
+  orrery, wire terrain).
+- `Visuals/VisualThemesMore2.cs` — the final eight (bubbles, lissajous, radial EQ, swarm, truchet, prism, clockwork,
+  night bloom).
 - `Visuals/VisualPresentation.cs` — scene recording, glitch/grade pass and HUD.
 - `Visuals/NativeVisualsSession.cs` — engine lifecycle, ticking and drawing.
 - `Pages/VisualsPage.xaml(.cs)` — the tab.
@@ -69,5 +84,8 @@ harness), and about 18 ms in the live loop.
 - Live run of the Debug publish: the page reports `Live` and `Following D24f-J09 (NVIDIA High Definition Audio)
   loopback (4 outputs)`; every theme was cycled with a shortened hold and the process stayed responsive with no
   renderer exception or crash-log entry.
-- The rendered pixels have not been visually inspected from this checkout; frame cost was not re-measured after the
-  detail pass.
+- After the 36-theme expansion: `dotnet build Downpour.slnx -c Debug` and `dotnet test Downpour.slnx -c Debug`
+  ran clean (the solution's full suite), and the app was launched with several of the new themes selected and the
+  crossfade cycled, with no renderer exception or crash-log entry.
+- Frame cost was not re-measured after the final detail pass, and the graded/aberrated output has not been inspected
+  frame by frame on every display size.

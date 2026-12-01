@@ -41,6 +41,22 @@ public sealed partial class VisualsPage : Page
         ("Galaxy", "galaxy"),
         ("Spectrogram", "spectrogram"),
         ("Circuit Board", "circuit"),
+        ("Molten", "molten"),
+        ("Wormhole", "wormhole"),
+        ("Snowfall", "snowfall"),
+        ("Rain on Glass", "rain-glass"),
+        ("Fireworks", "fireworks"),
+        ("Helix", "helix"),
+        ("Orrery", "orrery"),
+        ("Wire Terrain", "terrain"),
+        ("Bubbles", "bubbles"),
+        ("Lissajous", "lissajous"),
+        ("Radial EQ", "radial-eq"),
+        ("Swarm", "swarm"),
+        ("Truchet", "truchet"),
+        ("Prism", "prism"),
+        ("Clockwork", "clockwork"),
+        ("Night Bloom", "bloom"),
     ];
 
     private readonly NativeVisualsSession _session = new();

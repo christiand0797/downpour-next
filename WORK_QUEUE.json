@@ -869,6 +869,29 @@
       "notes": "2026-12-01: verified fix. Two causes: (a) AppWindowTitleBar.ExtendsContentIntoTitleBar throws E_INVALIDARG in this host, surfacing as stowed exception 0xc000027b in Microsoft.UI.Xaml.dll; replaced with an OverlappedPresenter borderless Maximize. (b) WinUI delivers one F11 press twice, so the toggle closed the half-initialised window; added a 400 ms toggle debounce plus a 600 ms key guard in the fullscreen canvas. Also removed the per-frame theme resize in DrawFullscreen. Verified with UI Automation and real key input: window opened borderless at 1926x1086, status Fullscreen, Esc closed it, app stayed alive. Build 0 errors; 1387 tests pass.",
       "createdAt": "2026-12-01T07:05:30.341263Z",
       "updatedAt": "2026-12-01T07:05:30.341296Z"
+    },
+    {
+      "id": "DN-046",
+      "title": "Expand the Visuals tab to 36 themes and upgrade the shared compositor",
+      "status": "completed",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Desktop/Visuals/VisualThemes.cs",
+        "src/Downpour.Desktop/Visuals/VisualThemesMore.cs",
+        "src/Downpour.Desktop/Visuals/VisualThemesMore2.cs",
+        "src/Downpour.Desktop/Visuals/VisualPresentation.cs",
+        "src/Downpour.Desktop/Pages/VisualsPage.xaml",
+        "src/Downpour.Desktop/Pages/VisualsPage.xaml.cs",
+        "capabilities.json",
+        "docs/VISUALS_TAB.md"
+      ],
+      "acceptance": [
+        "All 36 themes appear in the registry and the picker",
+        "Every theme renders audio-reactive content and can be selected without restarting",
+        "Shared presentation upgrades apply to old and new themes",
+        "Debug build and full test suite stay green"
+      ],
+      "notes": "Added 16 themes in two new files (8 scene studies, 8 motion/generator studies), a per-theme Accent colour used by the HUD and beat flash, a saturation grade, an always-on chromatic fringe, 220 dust motes and a bokeh layer. Debug build 0 errors; 1387 tests pass; new themes exercised through UI Automation."
     }
   ]
 }
