@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Navigation;
+using System.Runtime.InteropServices;
 using Microsoft.UI.Windowing;
 using Windows.System;
 using Windows.UI.ViewManagement;
@@ -162,17 +163,66 @@ public sealed partial class VisualsPage : Page
     private void VisualsPage_PreviewKeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
     {
         if (!_session.Running) return;
+
         if (e.Key == Windows.System.VirtualKey.F11)
         {
-            _isFullscreen = !_isFullscreen;
             if (_isFullscreen)
-            {
-                SetStatus("Fullscreen", "Press F11 to exit");
-            }
+                LeaveFullscreen();
             else
-            {
-                SetStatus("Live", "Visuals running");
-            }
+                EnterFullscreen();
+        }
+        else if (_isFullscreen && e.Key == Windows.System.VirtualKey.Escape)
+        {
+            LeaveFullscreen();
         }
     }
+
+    private void EnterFullscreen()
+    {
+        if (_isFullscreen || !_session.Running) return;
+
+        _isFullscreen = true;
+        _frameTimer?.Stop();
+
+        var fullscreenWindow = new VisualsFullscreenWindow();
+
+        fullscreenWindow.TitleBarLabel = _session.Title + "·" + _session.SourceLabel;
+
+        fullscreenWindow.AttachAndShow(e => _session.DrawFullscreen(e.Surface.Canvas, e.Info, (float)e.Info.Width, (float)e.Info.Height),
+
+            _session.Title + " · " + _session.SourceLabel);
+
+        fullscreenWindow.Closed += (sender, args) =>
+
+        {
+
+            _isFullscreen = false;
+
+            _fullscreenWindow = null;
+
+            _frameTimer?.Start();
+
+            SetStatus("Live", "Visuals running");
+
+        };
+
+        _fullscreenWindow = fullscreenWindow;
+
+        _fullscreenWindow = fullscreenWindow;
+
+        SetStatus("Fullscreen", "Press F11 or Esc to exit");
+    }
+
+    private void LeaveFullscreen()
+    {
+        if (!_isFullscreen) return;
+        _fullscreenWindow?.Close();
+        _fullscreenWindow = null;
+        _frameTimer?.Start();
+        SetStatus("Live", "Visuals running");
+    }
+
+    private VisualsFullscreenWindow? _fullscreenWindow;
+
 }
+

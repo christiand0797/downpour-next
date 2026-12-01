@@ -34,8 +34,16 @@
   </Target>
 
   <ItemGroup>
+  
+
     <Content Include="sigma_rules\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
+  
+
+  <ItemGroup>
+    <Compile Remove="DriverPackageActionHandler.cs;DriverPackageExecutor.cs" />
+  </ItemGroup>
+
 </Project>
