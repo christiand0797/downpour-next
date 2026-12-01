@@ -162,6 +162,9 @@ if (-not $NoPublish) {
     & gh auth status *> $null
     if ($LASTEXITCODE -ne 0) { Fail 'gh is not authenticated and this run would publish. Run gh auth login, or pass -NoPublish.' }
 }
+if ($SkipSmoke -and -not $NoPublish) {
+    Fail '-SkipSmoke cannot publish: a nightly without the packaged smoke is not a verified build. Add -NoPublish, or run the smoke.'
+}
 if (-not $SkipSmoke -and -not (Test-Elevated)) {
     Fail ('The packaged smoke launches the Release desktop, which embeds a requireAdministrator manifest, so ' +
         'it would stop at a UAC prompt nobody is there to answer. Run the nightly from an elevated PowerShell ' +
@@ -267,7 +270,9 @@ if ($SkipBuild) {
 }
 
 $buildProps = Get-Content -LiteralPath (Join-Path $repo 'Directory.Build.props') -Raw
-if ($buildProps -notmatch '<Version>([^<]+)</Version>') { Fail 'Could not read <Version> from Directory.Build.props.' }
+if ($buildProps -notmatch '<Version>(\d+\.\d+\.\d+)</Version>') {
+    Fail 'Directory.Build.props <Version> must be major.minor.patch; assembly and file versions are derived from it.'
+}
 $version = $matches[1]
 
 # --- Package ---------------------------------------------------------------
@@ -318,6 +323,11 @@ $retrySentence = if ($testRetryUsed) {
 } else {
     ''
 }
+$smokeSentence = if ($SkipSmoke) {
+    '- The packaged smoke was skipped (-SkipSmoke); this build is not release-verified.'
+} else {
+    '- Every packaged route, the YARA helper and the native window smoke passed.'
+}
 $notes = @"
 # Downpour Next nightly $Date
 
@@ -331,7 +341,7 @@ $($commits -join "`n")
 
 - Release build and $validation.
 $retrySentence
-- Every packaged route, the YARA helper and the native window smoke passed.
+$smokeSentence
 - $(if ($evidence.signed) { 'release-manifest.json is signed with the offline release key; the executables are not Authenticode-signed.' } else { 'Unsigned portable package.' }) This is a prerelease, not the latest stable build.
 
 Full history: https://github.com/$githubRepo/compare/$($state.lastCommit ?? 'main')...$head
@@ -340,22 +350,27 @@ Full history: https://github.com/$githubRepo/compare/$($state.lastCommit ?? 'mai
 if ($NoPublish) {
     Write-Log 'Not publishing (-NoPublish); the local package and evidence are complete.'
 } else {
-    $existing = & gh release view $tag -R $githubRepo --json tagName 2>$null
+    $existing = & gh release view $tag -R $githubRepo --json tagName,targetCommitish 2>$null
     if ($LASTEXITCODE -eq 0) {
-        Write-Log "Release $tag already exists; uploading the rebuilt assets over it"
-        & gh release upload $tag -R $githubRepo --clobber @releasePaths
-        if ($LASTEXITCODE -ne 0) { Fail "gh release upload failed with exit code $LASTEXITCODE" }
-    } else {
-        Write-Log "Creating prerelease $tag at $shortHead"
-        & gh release create $tag -R $githubRepo --title "Downpour Next nightly $Date" `
-            --notes-file $notesPath --prerelease --target $head @releasePaths
-        if ($LASTEXITCODE -ne 0) { Fail "gh release create failed with exit code $LASTEXITCODE" }
+        # Uploading over an existing release would leave its tag on the earlier commit while the new
+        # assets describe this one. Replace the release so the tag, target and notes move together.
+        Write-Log "Release $tag already exists; replacing it with a release at $shortHead"
+        & gh release delete $tag -R $githubRepo --yes --cleanup-tag | Out-Null
+        if ($LASTEXITCODE -ne 0) { Fail "Could not remove the previous $tag release; nothing was uploaded." }
     }
+    Write-Log "Creating prerelease $tag at $shortHead"
+    & gh release create $tag -R $githubRepo --title "Downpour Next nightly $Date" `
+        --notes-file $notesPath --prerelease --target $head @releasePaths
+    if ($LASTEXITCODE -ne 0) { Fail "gh release create failed with exit code $LASTEXITCODE" }
 
-    Write-Log 'Verifying uploaded assets'
-    $releaseJson = & gh release view $tag -R $githubRepo --json assets
+    Write-Log 'Verifying the published release and its assets'
+    $releaseJson = & gh release view $tag -R $githubRepo --json assets,targetCommitish
     if ($LASTEXITCODE -ne 0) { Fail 'Could not read the published release.' }
-    $remoteAssets = ($releaseJson | ConvertFrom-Json).assets
+    $release = $releaseJson | ConvertFrom-Json
+    if ($release.targetCommitish -ne $head) {
+        Fail "Nightly $tag points at $($release.targetCommitish), not $head."
+    }
+    $remoteAssets = $release.assets
     foreach ($local in $releaseAssets) {
         $remote = $remoteAssets | Where-Object { $_.name -eq $local.name }
         if (-not $remote) { Fail "Published release is missing asset $($local.name)" }

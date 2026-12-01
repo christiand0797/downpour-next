@@ -58,7 +58,8 @@ Verified on 2026-12-01 against the 0.1.44 stage with an ephemeral RSA-3072 key: 
 wrote `release-manifest.json.sig` next to the manifest, put it inside the archive, listed it in the
 checksum file, recorded `signed: true` with its digest in the evidence, and the package README describes
 the package as signed. The signature verified against the key, and a single flipped manifest byte was
-rejected.
+rejected. The signed test package, its ephemeral key and its evidence were deleted afterwards, and the
+stage was repackaged unsigned so its manifest, README and archive describe the same contents.
 
 ## What it does not do
 
@@ -167,6 +168,7 @@ published. `-SkipSmoke` is for inspecting a local package, not for cutting a rel
 - `Package-Portable.ps1` — manifest, optional manifest signature, SBOM, archive verification,
   checksums, evidence JSON.
 - `Test-Portable.ps1` — packaged route sweep, YARA helper, native window smoke and visuals overlay.
+  `-Display 2` checks that the overlay lands off the primary monitor instead of silently staying on it.
 - `sign-release.ps1` — detached RSA signature for a release manifest, with a self-test.
 - `tools/ci/run-gates.ps1` — restore/build/test/replay gate for a plain build (no packaging).
 

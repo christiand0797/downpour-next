@@ -63,7 +63,9 @@ public sealed partial class VisualsPage : Page
         if ((App.AutoStartVisuals || requested) && !_session.Running)
         {
             StartVisuals();
-            if (_session.Running && App.ConsumeAutoStartVisualsFullscreen()) EnterFullscreen();
+            // Consume the launch request even when visuals failed to start, so a later manual visit does not
+            // jump to fullscreen because of a stale flag.
+            if (App.ConsumeAutoStartVisualsFullscreen() && _session.Running) EnterFullscreen();
             return;
         }
         if (_resumeOnReturn && !_session.Running) StartVisuals();

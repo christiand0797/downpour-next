@@ -35,6 +35,10 @@
 .PARAMETER SkipScanner
     Skip the YARA helper check.
 
+.PARAMETER Display
+    One-based display the visuals overlay must open on. Defaults to 1; pass 2 for a second monitor. The
+    smoke fails when a non-primary display was requested and the overlay stayed on the primary monitor.
+
 .EXAMPLE
     pwsh ./tools/release/Test-Portable.ps1 -Version 0.1.44
 #>
@@ -46,6 +50,8 @@ param(
     [string[]]$Routes,
     [switch]$SkipRoutes,
     [switch]$SkipWindow,
+    [ValidateRange(1, 16)]
+    [int]$Display = 1,
     [switch]$SkipScanner
 )
 
@@ -321,7 +327,7 @@ public static class WindowProbe {
     $visualsOwned = @()
     try {
         $visuals = Start-Process -FilePath (Join-Path $package 'Downpour.Desktop.exe') -WorkingDirectory $package `
-            -WindowStyle Hidden -PassThru -ArgumentList @('--open-route', 'visuals', '--visuals-fullscreen', '--display', '1')
+            -WindowStyle Hidden -PassThru -ArgumentList @('--open-route', 'visuals', '--visuals-fullscreen', '--display', "$Display")
         $deadline = [DateTime]::UtcNow.AddSeconds(30)
         do {
             Start-Sleep -Milliseconds 250
@@ -345,6 +351,13 @@ public static class WindowProbe {
         [WindowProbe]::GetWindowRect($overlay, [ref]$bounds) | Out-Null
         if (($bounds.Right - $bounds.Left) -lt 800 -or ($bounds.Bottom - $bounds.Top) -lt 600) {
             Fail 'The visuals overlay did not fill the display work area.'
+        }
+        if ($Display -gt 1) {
+            Add-Type -AssemblyName System.Windows.Forms
+            $primary = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $onPrimary = $bounds.Left -ge $primary.Left -and $bounds.Top -ge $primary.Top -and
+                $bounds.Right -le $primary.Right -and $bounds.Bottom -le $primary.Bottom
+            if ($onPrimary) { Fail "The visuals overlay stayed on the primary display instead of display $Display." }
         }
         $visualsOwned = @(
             Get-CimInstance Win32_Process -Filter "Name='Downpour.Service.exe' AND ParentProcessId=$($visuals.Id)" |

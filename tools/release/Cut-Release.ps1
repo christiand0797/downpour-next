@@ -27,9 +27,6 @@
 .PARAMETER Version
     Three-part version to release, for example 0.1.45.
 
-.PARAMETER SkipBuild
-    Reuse the existing published folder (only when it was built from the current commit).
-
 .PARAMETER SkipSmoke
     Skip the packaged route and window smoke. Not recommended for a release.
 
@@ -62,7 +59,6 @@ param(
     [ValidatePattern('^\d+\.\d+\.\d+$')]
     [string]$Version,
 
-    [switch]$SkipBuild,
     [switch]$SkipSmoke,
     [switch]$NoPublish,
     [switch]$NoPush,
@@ -128,6 +124,9 @@ if ($dirty.Count -gt 0) {
 
 if ($NoPush -and -not $NoPublish) {
     Fail '-NoPush cannot publish: the release tag must exist at the pushed commit. Use -NoPublish with -NoPush, or allow the push.'
+}
+if ($SkipSmoke -and -not $NoPublish -and -not $DryRun) {
+    Fail '-SkipSmoke cannot publish: a release without the packaged route, scanner and window smoke is not verified. Add -NoPublish, or run the smoke.'
 }
 if (-not $NoPublish) {
     if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
@@ -222,18 +221,13 @@ Write-Host "Release commit $sourceCommit" -ForegroundColor Cyan
 
 # --- Build -----------------------------------------------------------------
 
-$testCount = 0
-if ($SkipBuild) {
-    Write-Host 'Skipping the build (-SkipBuild); the package must already match this commit.' -ForegroundColor Yellow
-} else {
-    Write-Host "==> Build-Portable.ps1 (log: $buildLog)" -ForegroundColor Cyan
-    & pwsh -NoProfile -File (Join-Path $repo 'Build-Portable.ps1') -Configuration Release *>&1 |
-        Tee-Object -FilePath $buildLog
-    if ($LASTEXITCODE -ne 0) { Fail "Build-Portable.ps1 failed with exit code $LASTEXITCODE. See $buildLog" }
-    $testCount = Get-TestCount -LogPath $buildLog
-    if ($testCount -le 0) { Fail "The build log does not contain a passing test count. See $buildLog" }
-    Write-Host "Release tests passed: $testCount" -ForegroundColor Green
-}
+Write-Host "==> Build-Portable.ps1 (log: $buildLog)" -ForegroundColor Cyan
+& pwsh -NoProfile -File (Join-Path $repo 'Build-Portable.ps1') -Configuration Release *>&1 |
+    Tee-Object -FilePath $buildLog
+if ($LASTEXITCODE -ne 0) { Fail "Build-Portable.ps1 failed with exit code $LASTEXITCODE. See $buildLog" }
+$testCount = Get-TestCount -LogPath $buildLog
+if ($testCount -le 0) { Fail "The build log does not contain a passing test count. See $buildLog" }
+Write-Host "Release tests passed: $testCount" -ForegroundColor Green
 
 # --- Package ---------------------------------------------------------------
 

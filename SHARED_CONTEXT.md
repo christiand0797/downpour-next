@@ -1728,7 +1728,7 @@ picture froze once fullscreen.
   `-NoPublish` never advances the published state. `Package-Portable.ps1` no longer writes a README that claims the
   package is unsigned when a signing key was supplied.
 - Verified 2026-12-01: Release build and 1,585 tests; nightly package `artifacts/DownpourNext-nightly-20261201.zip`
-  (1,097 files, 984.4 MB expanded) with `artifacts/vnightly-20261201-evidence.json`; signed-manifest package on the
+  (1,100 files, 984.4 MB expanded) with `artifacts/vnightly-20261201-evidence.json`; signed-manifest package on the
   0.1.44 stage with an ephemeral RSA-3072 key (signature verifies, one flipped byte rejected, `.sig` inside the
   archive, listed in the checksum file, `signed: true` in evidence). Not exercised: the elevated route/window/
   visuals smoke, scheduled-task registration against Task Scheduler, and the online GitHub publish path. Two UAC
