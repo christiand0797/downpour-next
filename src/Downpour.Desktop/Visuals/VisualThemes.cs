@@ -393,7 +393,6 @@ internal sealed class NightCityVisual : VisualTheme
                {
                    Color = new SKColor(255, 255, 255, 30),
                    BlendMode = SKBlendMode.Plus,
-                   FilterQuality = SKFilterQuality.Low,
                })
             canvas.DrawRect(0, 0, width, horizon, reflection);
         canvas.Restore();

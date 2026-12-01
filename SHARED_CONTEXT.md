@@ -1663,5 +1663,8 @@ picture froze once fullscreen.
   and `AGENT_REGISTRY.json` carry the new IDs.
 - Verification of the merged tree: `dotnet build Downpour.slnx -c Debug` -> 0 errors; `dotnet test Downpour.slnx -c
   Debug --no-build` -> 1,564 passed, 0 failed (the published line's 1,563 plus the merged tree's tests). The feed catalog
-  and parser take the shipped 0.1.44 behavior; the live-feed test is restored. Remaining build warnings are the ten
-  obsolete Skia `FilterQuality` uses, tracked for the next audit fix.
+  and parser take the shipped 0.1.44 behavior; the live-feed test is restored.
+- The ten obsolete Skia `FilterQuality` warnings were then fixed by moving final compositing to an `SKSurface` snapshot
+  drawn through `SKSamplingOptions` (linear) and removing the obsolete paint properties. Debug build -> 0 warnings,
+  0 errors. The reflection harness now also renders three compositor frames through `VisualPresentation`: no exception,
+  two of three frames changed, and the output was inspected (HUD, waveform, spectrum and scene all present).

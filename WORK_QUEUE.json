@@ -2065,7 +2065,7 @@
         "Documentation claims, versions and release records match the code",
         "Findings fixed or recorded with evidence"
       ],
-      "notes": "Whole-project audit in progress. Found main lacked the 82 commits behind published v0.1.44; merged v0.1.44 back into main, resolved 11 conflicts, unioned capabilities (45 routes), renumbered colliding visuals tasks to DN-099-103. Merged tree: 0 build errors, 1,564 tests pass. Remaining: 10 Skia warnings, docs/release audit, security pattern review."
+      "notes": "Whole-project audit in progress. Found main lacked the 82 commits behind published v0.1.44; merged v0.1.44 back into main, resolved 11 conflicts, unioned capabilities (45 routes), renumbered colliding visuals tasks to DN-099-103. Merged tree: 0 build errors, 1,564 tests pass. The 10 Skia warnings are fixed (SKSurface snapshot + SKSamplingOptions); build 0 warnings/errors, compositor harness 3 frames / 2 changed. Remaining: docs/release audit and security pattern review."
     }
   ]
 }

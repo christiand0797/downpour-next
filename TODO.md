@@ -6,7 +6,7 @@
 - [x] Renumbered the visuals tasks that collided with shipped DN-045..049 to DN-099..DN-103; queue and agent registry updated.
 - [x] Release integrity: confirmed `v0.1.44` is GitHub Latest and that its tag is now an ancestor of `main`; capability catalog unioned to 45 routes.
 - [x] Fixed the conflict in `ThreatFeedExpansionTests` by restoring the live-feed download test that `main` had reduced to a comment.
-- [x] Merged tree verified: Debug build 0 errors, 1,564 tests pass (the published line had 1,563); 10 Skia obsolete-API warnings remain.
+- [x] Merged tree verified: Debug build 0 errors, 1,564 tests pass (the published line had 1,563); the 10 obsolete Skia warnings were fixed by compositing through an SKSurface snapshot and SKSamplingOptions, leaving 0 warnings.
 - [ ] Publish a successor release from the merged tree only after the full build, tests and release gates pass.
 - [ ] Resolve the remaining open acceptance items from 0.1.44 (signed release, clean-machine recovery, targeted driver install, protected-log broker, real in-app update).
 

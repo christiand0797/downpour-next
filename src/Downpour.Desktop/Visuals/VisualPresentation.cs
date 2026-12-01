@@ -77,8 +77,9 @@ internal sealed class VisualPresentation
     private SKCanvas? _trailCanvas;
     private SKBitmap? _scene;
     private SKCanvas? _sceneCanvas;
-    private SKBitmap? _composite;
+    private SKSurface? _compositeSurface;
     private SKCanvas? _compositeCanvas;
+    private SKImage? _compositeImage;
     private SKBitmap? _bloomNear;
     private SKCanvas? _bloomNearCanvas;
     private SKBitmap? _bloomWide;
@@ -86,12 +87,15 @@ internal sealed class VisualPresentation
     private SKBitmap? _overlay;
     private SKBitmap? _grain;
 
-    private readonly SKPaint _blit = new() { IsAntialias = false, FilterQuality = SKFilterQuality.None };
-    private readonly SKPaint _smooth = new() { IsAntialias = false, FilterQuality = SKFilterQuality.Low };
+    private static readonly SKSamplingOptions NearestSampling = new(SKFilterMode.Nearest);
+    private static readonly SKSamplingOptions SmoothSampling = new(SKFilterMode.Linear);
+    private readonly SKPaint _blit = new() { IsAntialias = false };
+    private readonly SKPaint _smooth = new() { IsAntialias = false };
     private readonly SKPaint _screen = new() { BlendMode = SKBlendMode.Screen, IsAntialias = false };
-    private readonly SKPaint _plusBitmap = new() { BlendMode = SKBlendMode.Plus, IsAntialias = false, FilterQuality = SKFilterQuality.Low };
-    private readonly SKPaint _graded = new() { IsAntialias = false, FilterQuality = SKFilterQuality.None, ColorFilter = GradeFilter };
+    private readonly SKPaint _plusBitmap = new() { BlendMode = SKBlendMode.Plus, IsAntialias = false };
+    private readonly SKPaint _graded = new() { IsAntialias = false, ColorFilter = GradeFilter };
     private readonly SKPaint _flat = new() { IsAntialias = false, BlendMode = SKBlendMode.Plus };
+    private readonly SKPaint _copy = new() { IsAntialias = false, BlendMode = SKBlendMode.Src };
 
     public void Render(
         SKCanvas canvas,
@@ -258,8 +262,10 @@ internal sealed class VisualPresentation
         canvas.Save();
         canvas.Translate(offsetX, offsetY);
         canvas.Scale(scale);
-        if (EnableTrails) _trailCanvas!.DrawBitmap(_composite!, 0, 0, new SKPaint { BlendMode = SKBlendMode.Src });
-        canvas.DrawBitmap(_composite!, whole, _smooth);
+        _compositeImage?.Dispose();
+        _compositeImage = _compositeSurface!.Snapshot();
+        if (EnableTrails) _trailCanvas!.DrawImage(_compositeImage, 0, 0, NearestSampling, _copy);
+        canvas.DrawImage(_compositeImage, whole, SmoothSampling, _smooth);
         DrawHud(canvas, show, frame, title, source, demo, fps);
         canvas.Restore();
         LastPresentMs = stage.Elapsed.TotalMilliseconds;
@@ -294,8 +300,8 @@ internal sealed class VisualPresentation
             _particlesSeeded = true;
         }
 
-        _composite = new SKBitmap(DesignWidth, DesignHeight, SKColorType.Bgra8888, SKAlphaType.Premul);
-        _compositeCanvas = new SKCanvas(_composite);
+        _compositeSurface = SKSurface.Create(new SKImageInfo(DesignWidth, DesignHeight, SKColorType.Bgra8888, SKAlphaType.Premul));
+        _compositeCanvas = _compositeSurface.Canvas;
 
         _bloomNear = new SKBitmap(DesignWidth / 4, DesignHeight / 4, SKColorType.Bgra8888, SKAlphaType.Premul);
         _bloomNearCanvas = new SKCanvas(_bloomNear);
