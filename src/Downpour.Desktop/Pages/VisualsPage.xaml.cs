@@ -165,15 +165,12 @@ public sealed partial class VisualsPage : Page
         if (e.Key == Windows.System.VirtualKey.F11)
         {
             _isFullscreen = !_isFullscreen;
-            var view = ApplicationView.GetForCurrentView();
             if (_isFullscreen)
             {
-                view.TryEnterFullScreenMode();
                 SetStatus("Fullscreen", "Press F11 to exit");
             }
             else
             {
-                try { view.TryExitFullScreenMode(); } catch { /* API not available */ }
                 SetStatus("Live", "Visuals running");
             }
         }
