@@ -103,18 +103,8 @@ internal sealed class NativeVisualsSession : IDisposable
             canvas.Clear(new SKColor(3, 4, 10));
             return;
         }
-        var designW = VisualLayout.Width;
-        var designH = VisualLayout.Height;
-        try
-        {
-            _show.Resize(width, height);
-            _presentation.Render(canvas, info, _show, frame, Title, SourceLabel, Demo, _fps);
-        }
-        finally
-        {
-            if (width != designW || height != designH)
-                _show.Resize(designW, designH);
-        }
+        // Render at the design resolution; VisualPresentation scales to the canvas size.
+        _presentation.Render(canvas, info, _show, frame, Title, SourceLabel, Demo, _fps);
     }
 
     public void Stop()

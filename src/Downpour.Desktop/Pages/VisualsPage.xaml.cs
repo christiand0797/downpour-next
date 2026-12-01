@@ -185,30 +185,19 @@ public sealed partial class VisualsPage : Page
         _frameTimer?.Stop();
 
         var fullscreenWindow = new VisualsFullscreenWindow();
-
-        fullscreenWindow.TitleBarLabel = _session.Title + "·" + _session.SourceLabel;
-
-        fullscreenWindow.AttachAndShow(e => _session.DrawFullscreen(e.Surface.Canvas, e.Info, (float)e.Info.Width, (float)e.Info.Height),
-
-            _session.Title + " · " + _session.SourceLabel);
+        _fullscreenWindow = fullscreenWindow;
 
         fullscreenWindow.Closed += (sender, args) =>
-
         {
-
             _isFullscreen = false;
-
             _fullscreenWindow = null;
-
             _frameTimer?.Start();
-
             SetStatus("Live", "Visuals running");
-
         };
 
-        _fullscreenWindow = fullscreenWindow;
-
-        _fullscreenWindow = fullscreenWindow;
+        fullscreenWindow.AttachAndShow(
+            e => _session.DrawFullscreen(e.Surface.Canvas, e.Info, e.Info.Width, e.Info.Height),
+            _session.Title + " · " + _session.SourceLabel);
 
         SetStatus("Fullscreen", "Press F11 or Esc to exit");
     }

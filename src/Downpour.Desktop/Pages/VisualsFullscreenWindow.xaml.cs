@@ -19,12 +19,6 @@ public sealed class VisualsFullscreenWindow : Window
 
     public VisualsFullscreenWindow()
     {
-        AppWindow.TitleBar.ExtendsContentIntoTitleBar = false;
-        AppWindow.SetIcon("Assets/AppIcon.ico");
-        AppWindow.SetPresenter(OverlappedPresenter.Create());
-        AppWindow.TitleBar.BackgroundColor = Microsoft.UI.Colors.Black;
-        AppWindow.TitleBar.ButtonBackgroundColor = Microsoft.UI.Colors.Black;
-
         _canvas = new SKXamlCanvas
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -35,19 +29,27 @@ public sealed class VisualsFullscreenWindow : Window
     }
 
     /// <summary>
-    /// Begin fullscreen display. <paramref name="drawFrame"/> is called once per paint event
-    /// with the canvas and its current <see cref="SKImageInfo"/> so the same Visuals session
-    /// can render at the window's real size.
-    /// </summary>
-    /// <summary>
     /// Install the paint handler and then show the window fullscreen.
     /// </summary>
     public void AttachAndShow(Action<SKPaintSurfaceEventArgs> onPaint, string titleBarLabel)
     {
-        _canvas.PaintSurface += (sender, e) => onPaint(e);
+        _canvas.PaintSurface += (sender, e) =>
+        {
+            try { onPaint(e); }
+            catch { /* per-frame errors must not crash the app */ }
+        };
+
         TitleBarLabel = titleBarLabel;
+
         Activated += (_, args) =>
         {
+            // Only configure AppWindow properties after the window is fully initialized.
+            AppWindow.TitleBar.ExtendsContentIntoTitleBar = false;
+            AppWindow.SetIcon("Assets/AppIcon.ico");
+            AppWindow.SetPresenter(OverlappedPresenter.Create());
+            AppWindow.TitleBar.BackgroundColor = Microsoft.UI.Colors.Black;
+            AppWindow.TitleBar.ButtonBackgroundColor = Microsoft.UI.Colors.Black;
+
             var workArea = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Primary).WorkArea;
             var size = new SizeInt32((int)workArea.Width, (int)workArea.Height);
             AppWindow.MoveAndResize(new RectInt32(workArea.X, workArea.Y, size.Width, size.Height));
