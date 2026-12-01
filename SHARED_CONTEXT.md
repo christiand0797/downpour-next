@@ -5,7 +5,7 @@
 - **Latest published release:** v0.1.44 (GitHub Latest, 2026-11-28). `main` now contains that tag through merge
   `444d9b4`, so the shipped security/feed/onboarding work is no longer orphaned. The merge also keeps the newer
   Dashboard weather, first-run setup, 48-scene Visuals tab, fullscreen fixes and the Dashboard **START VISUALS** shortcut.
-- **Build:** `dotnet build Downpour.slnx -c Debug` -> 0 warnings, 0 errors; `dotnet test ... --no-build` -> 1,562 passed.
+- **Build:** `dotnet build Downpour.slnx -c Debug` -> 0 warnings, 0 errors; `dotnet test ... --no-build` -> 1,567 passed.
   The ten obsolete Skia warnings were removed by compositing through an `SKSurface` snapshot with `SKSamplingOptions`.
   Privileged actions now fail closed when their audit intent cannot be written.
 - **Version:** `Directory.Build.props` remains 0.1.44, the last published version. Bump it only when cutting the next
@@ -13,9 +13,11 @@
 - **Release tooling gap:** this chat's project instructions name `Cut-Release.ps1`, `Invoke-Nightly.ps1`,
   `Register-NightlyTask.ps1`, `Package-Portable.ps1` and `Test-Portable.ps1`, but `tools/release` contains only
   `sign-release.ps1`. DN-104 tracks implementing or correcting those instructions before the next release.
-- **Audit:** DN-103 is in progress; the release-history merge, task-ID collisions (visuals tasks are DN-099..DN-103),
-  stale README/handoff claims and the obsolete driver-package duplicates have been corrected. Native release gates,
-  signing, clean-machine recovery and real in-app update acceptance remain open.
+- **Audit:** DN-103 is complete after three independent passes. The release-history merge, task-ID collisions (visuals
+  tasks are DN-099..DN-103), stale README/handoff claims, fail-open action audit and obsolete driver-package duplicates
+  were corrected. The packaged gate now uses tracked `tools/ci/smoke-package.ps1` and passes it the resolved package;
+  emergency isolation recovery is documented in `SECURITY.md`. Signing, clean-machine recovery and real in-app update
+  acceptance remain open. DN-104 (named release-channel scripts) remains queued.
 
 ## 2026-11-27 build checkpoint (opencode-build-agent)
 
@@ -1702,6 +1704,9 @@ picture froze once fullscreen.
 - Removed the dead `ActionBrokerPipeWorker` (bounded channel with no producer or pipe) and `QuarantineManager` plus its
   tests; removed nine unreferenced machine-specific root scripts. `tools/ci/run-gates.ps1` no longer hardcodes the
   missing `artifacts/v0.1.23-window-smoke.ps1`; a packaged smoke now requires an explicit `-SmokeScript` (DN-104).
+- Added a clean-checkout package smoke (`tools/ci/smoke-package.ps1`) that validates the layout and x64 PE images of
+  the package named by `-PackagePath`; `run-gates.ps1` now passes the resolved folder to it instead of requiring an
+  untracked version-specific script.
 - Added positive and negative `ActionCallerVerifierTests`: the real verifier rejects a non-desktop parent, a mismatched
   process ID and a changed image, and accepts a matching parent/start-time/image through the internal test seam.
 - Automatic and scheduled host-isolation release now writes a chained intent before removing any firewall rule and

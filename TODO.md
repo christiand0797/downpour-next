@@ -6,9 +6,9 @@
 - [x] Renumbered the visuals tasks that collided with shipped DN-045..049 to DN-099..DN-103; queue and agent registry updated.
 - [x] Release integrity: confirmed `v0.1.44` is GitHub Latest and that its tag is now an ancestor of `main`; capability catalog unioned to 45 routes.
 - [x] Fixed the conflict in `ThreatFeedExpansionTests` by restoring the live-feed download test that `main` had reduced to a comment.
-- [x] Merged tree verified: Debug build 0 errors, 1,564 tests pass (the published line had 1,563); the 10 obsolete Skia warnings were fixed by compositing through an SKSurface snapshot and SKSamplingOptions, leaving 0 warnings.
+- [x] Merged tree verified at merge time: Debug build 0 errors, 1,564 tests pass (the published line had 1,563); the 10 obsolete Skia warnings were fixed by compositing through an SKSurface snapshot and SKSamplingOptions, leaving 0 warnings.
 - [ ] Publish a successor release from the merged tree only after the full build, tests and release gates pass.
-- [x] DN-103 audit: privileged-action audit fails closed. A chained "requested" record is written before quarantine, firewall, USB, process termination or host isolation; lock/key/append failure refuses the action. Fault-injection tests cover a held mutex and an unwritable path (1,567 tests, 0 warnings).
+- [x] DN-103 audit: privileged-action audit fails closed. A chained "requested" record is written before quarantine, firewall, USB, process termination or host isolation; lock/key/append failure refuses the action. Fault-injection tests cover a held mutex and an unwritable path. Automatic/scheduled release is covered too, and the package gate now uses tracked `tools/ci/smoke-package.ps1`; 1,567 tests pass with 0 warnings.
 - [x] Removed dead `ActionBrokerPipeWorker`/`QuarantineManager`, nine unreferenced machine-specific root scripts, and the hardcoded v0.1.23 package-smoke path in `run-gates.ps1`.
 - [ ] DN-104: the release-channel scripts named in this chat's project instructions are absent from `tools/release`; implement and test them, or correct the instructions after owner review. Do not publish from unverified scripts.
 - [ ] Resolve the remaining open acceptance items from 0.1.44 (signed release, clean-machine recovery, targeted driver install, protected-log broker, real in-app update).

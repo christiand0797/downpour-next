@@ -206,9 +206,9 @@
       "id": "freebuff-project-audit",
       "role": "agent",
       "taskId": "DN-103",
-      "status": "active",
-      "heartbeatUtc": "2026-12-01T04:30:00Z",
-      "notes": "DN-103 whole-project audit: release-line reconciliation, fail-closed action auditing with fault injection, dead-code and script cleanup, build/docs fixes; preparing final audit passes."
+      "status": "idle",
+      "heartbeatUtc": "2026-12-01T11:51:53Z",
+      "notes": "DN-103 whole-project audit complete after three independent passes: release-line reconciliation, fail-closed action auditing (including automatic release), caller verification tests, dead-code/script cleanup, tracked package smoke, docs/queue corrections. Debug 0 warnings/errors; 1,567 tests pass. DN-104 (named release-channel scripts) remains queued."
     }
   ]
 }

@@ -179,7 +179,7 @@ public sealed class HostIsolationHandler(
                     return Respond(false, "denied-consent", "Consent token is missing, expired, or does not match this operation.", executor.IsIsolated, executor.ActiveUntilUtc);
                 }
 
-                var outcome = executor.Release(request.Reason);
+                var outcome = executor.Release(request.Reason, intentAlreadyRecorded: true);
                 return Respond(outcome.Succeeded, outcome.ResultCode, outcome.Message, executor.IsIsolated, executor.ActiveUntilUtc);
             }
 

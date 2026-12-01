@@ -3,8 +3,8 @@
     Runs the repository's release gates without GitHub-hosted runners.
 
 .DESCRIPTION
-    Restores, builds and tests the solution, then optionally runs the packaged window smoke against an
-    existing portable folder. Exits non-zero at the first failing gate so a self-hosted workflow fails
+    Restores, builds and tests the solution, then optionally runs the tracked package-layout smoke
+    against an existing portable folder. Exits non-zero at the first failing gate so a self-hosted workflow fails
     exactly where a person would stop.
 
 .PARAMETER Configuration
@@ -23,7 +23,7 @@
     pwsh ./tools/ci/run-gates.ps1 -Configuration Release
 
 .EXAMPLE
-    pwsh ./tools/ci/run-gates.ps1 -PackagePath artifacts/DownpourNext-win-x64-0.1.44 -SmokeScript artifacts/v0.1.44-window-smoke.ps1
+    pwsh ./tools/ci/run-gates.ps1 -PackagePath artifacts/DownpourNext-win-x64-0.1.44
 #>
 [CmdletBinding()]
 param(
@@ -61,12 +61,9 @@ try {
 
     if ($PackagePath) {
         $package = Resolve-Path -LiteralPath $PackagePath
-        if (-not $SmokeScript) {
-            throw 'Pass -SmokeScript with the package window-smoke script; no version-specific smoke script is tracked (DN-104).'
-        }
-        $smoke = Resolve-Path -LiteralPath $SmokeScript
-        Write-Output "==> Packaged window smoke ($package)"
-        & pwsh -NoProfile -File $smoke
+        $smoke = if ($SmokeScript) { Resolve-Path -LiteralPath $SmokeScript } else { Join-Path $root 'tools/ci/smoke-package.ps1' }
+        Write-Output "==> Package smoke ($package)"
+        & pwsh -NoProfile -File $smoke -PackagePath $package
         if ($LASTEXITCODE -ne 0) { throw "Packaged smoke failed with exit code $LASTEXITCODE" }
     }
 

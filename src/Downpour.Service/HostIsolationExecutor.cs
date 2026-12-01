@@ -29,6 +29,9 @@ public sealed class HostIsolationExecutor : IDisposable
     public const string RuleAllowLoopbackIn = "DownpourNext_Isolation_Allow_Loopback_In";
     public const string RuleAllowLoopbackOut = "DownpourNext_Isolation_Allow_Loopback_Out";
 
+    /// <summary>Documented administrator route when the audit store cannot authorize an automatic release.</summary>
+    public const string ManualReleaseHint = "An administrator can restore connectivity with: netsh advfirewall firewall delete rule name=DownpourNext_Isolation_Block_Out; netsh advfirewall firewall delete rule name=DownpourNext_Isolation_Block_In";
+
     public const int MinimumDurationMinutes = 5;
     public const int MaximumDurationMinutes = 1440; // 24 hours
     public const int DefaultDurationMinutes = 30;
@@ -192,13 +195,13 @@ public sealed class HostIsolationExecutor : IDisposable
         return (true, "isolated", $"Host has been isolated for {durationMinutes} minutes. Isolation will automatically expire at {expiresAtUtc:HH:mm:ss} UTC.", rulesCreated, expiresAtUtc);
     }
 
-    public (bool Succeeded, string ResultCode, string Message) Release(string? reason)
+    public (bool Succeeded, string ResultCode, string Message) Release(string? reason, bool intentAlreadyRecorded = false)
     {
         lock (_gate)
         {
-            if (!_audit.TryRecordIntent("release-isolation", "host", reason, out var auditProblem))
+            if (!intentAlreadyRecorded && !_audit.TryRecordIntent("release-isolation", "host", reason, out var auditProblem))
                 return (false, "denied-audit-unavailable",
-                    $"Isolation release was not attempted because its audit record could not be written ({auditProblem}).");
+                    $"Isolation release was not attempted because its audit record could not be written ({auditProblem}). {ManualReleaseHint}");
             bool wasIsolated = _currentState?.IsIsolated == true;
             var errors = TryRemoveRules();
             if (errors.Count > 0)

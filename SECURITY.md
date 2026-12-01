@@ -26,6 +26,17 @@ The repository owner made these decisions explicitly. Keep the stated limits whe
 - **Anti-Stalker (owner request 2026-10-07):** reads Windows camera/microphone/screen-capture/location usage records, remote session metadata (client name/address), process names and installed-software names, and keeps a local watch log (`state/watch-log.v1.jsonl`, 2 MiB rollover). Nothing leaves the PC. (DN-030)
 - **Threat databases (owner request 2026-10-07):** on by default with a Settings switch. Downloads only catalogued public feeds in full from fixed HTTPS hosts (no redirects, size limits, strict parsers, integrity-checked cache); no indicator, address or file from this PC is ever sent. Locally hashes loaded drivers and running programs outside the Windows folder (128 MiB cap each) and reads the TCP table with owning process IDs and the DNS cache. IP origin is an offline country/network lookup that never identifies a person; there is no active tracking or "hack back". Matches become findings; nothing is blocked automatically. (DN-031)
 
+## Emergency isolation recovery
+
+Automatic and scheduled host-isolation release writes an audit intent before removing any firewall rule. If the audit key or log is damaged or unwritable, the service refuses that release instead of making an unaudited change; the in-process recovery path retries every 30 seconds, and a scheduled attempt exits non-zero so Task Scheduler records the refusal. This can leave the network blocked. An administrator can restore connectivity independently with an elevated prompt:
+
+```
+netsh advfirewall firewall delete rule name=DownpourNext_Isolation_Block_Out
+netsh advfirewall firewall delete rule name=DownpourNext_Isolation_Block_In
+```
+
+This manual route is the only bypass and is not performed by the service. Afterwards repair or rotate the action-audit store, verify the isolation rules are absent, and let the scheduled recovery retry. The same hint is returned in the `denied-audit-unavailable` release response.
+
 ## Current threat model
 
 Threat-feed publication age and local download age are evaluated separately. Supported provider timestamps identify a snapshot build, not the last sighting of each indicator; absent formats remain unknown, and invalid or missing required publication metadata disables matching for that copy. Explicit source-age budgets expire transient network evidence without silently truncating datasets. Known historical network lists remain browsable but do not produce current matches. Historical hash evidence remains available with its age stated. Cache lifetime also expires in-memory data while downloads are paused. Older central alerts from previous service sessions lack durable source provenance and remain dated historical observations; current source status must be consulted when reviewing them. Multi-million-entry exact indexing compares complete normalized strings, preserves feed attribution, and uses bounded parser budgets. Full-feed browsing allocates only the selected page and never transmits local queries to providers.
