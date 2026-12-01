@@ -1351,7 +1351,7 @@ See `AGENTS.md`, `SECURITY.md`, `docs/SECURITY_MODEL.md`, `docs/FEATURE_PARITY.m
 - The persistence sweep now lists every local Windows account and whether it is in Administrators, as entries in the existing TOFU baseline. New enabled administrator → `CRITICAL`; new enabled standard user → `HIGH`; disabled → `MEDIUM`; an existing account added to Administrators → `CRITICAL` modification (`T1136.001`). The Persistence page filter includes the category.
 - Read-only and unelevated (`NetUserEnum`, `NetUserGetLocalGroups`). Only `enabled|disabled` and `administrator|standard user` are baselined — no logon times, because that is user activity and would make every sign-in look like a modification. Account names are stored locally; nothing leaves the machine.
 - Two defects found by a temporary harness before release: (1) the first version paged `NetUserEnum` with a resume handle and reported **256 accounts on a machine with 8** — now a single `MAX_PREFERRED_LENGTH` call with de-duplication; (2) `NetLocalGroupGetMembers` level 3 resolves member names and **blocked for minutes** with an unreachable domain controller — membership is now per account via `NetUserGetLocalGroups`, with the group name from its well-known SID via `LookupAccountSid`. Capture after the fix: 2.08 s.
-- Verification: Debug 0 warnings/0 errors, 1,563 tests (6 new in `LocalAccountPersistenceTests`). The Persistence page with the new category was not viewed.
+- Verification: Debug 0 warnings/0 errors, 1,567 tests (6 new in `LocalAccountPersistenceTests`). The Persistence page with the new category was not viewed.
 - v0.1.44 published (DN-098 pending): built from `2d24aede02d725ea11be39127c22ae3b7768234b`; 1,563 Release tests, 1,077 package entries (773,011,784 expanded bytes, 52 components), every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,650,231 bytes sha256 `74b217d6…`, SBOM `8cdcbaff…`, SHA256SUMS `b9f3eb0d…`.
 - Still not built, by design: anything that identifies a person from an account compromise. Attribution needs a provider's logs and legal process, not local inference.
 
@@ -1650,7 +1650,7 @@ picture froze once fullscreen.
 - The theme picker is now generated from `VisualShow.Catalog`, so there is one owner of the theme list; the labels
   are derived from each theme's title. The harness confirms 49 unique entries (48 themes plus "All themes · shuffle").
 - Audit fixes in `e8ded40`: `capabilities.json` lists all 48 scenes and the new names; `AGENT_REGISTRY.json` records
-  DN-048; theme titles are original (`slab-city`, `night-garage`, `heat-pursuit`, `festival-run`, `crash-lab`,
+  DN-102; theme titles are original (`slab-city`, `night-garage`, `heat-pursuit`, `festival-run`, `crash-lab`,
   `loop-track`, `palm-sunset`); `SceneGlow` was removed in favour of the shared `VisualTheme.Glow`; Heat Pursuit's
   lane bars are filled; Festival Run's crowd sits fully inside the canvas.
 - Coherence pass in `aa543c7`: navigation returns success, Crash Lab gained a second chassis and crash barrier,
@@ -1697,11 +1697,16 @@ picture froze once fullscreen.
   state-changing operation. If that record cannot be written they return `denied-audit-unavailable` and do not run the
   action; the response explains that the action was not attempted.
 - Fault-injection tests hold the machine-wide audit mutex on a separate thread and use an unwritable path. Both
-  `Record` and `TryRecordIntent` fail; a quarantine request leaves the target file in place. 1,563 tests pass with
+  `Record` and `TryRecordIntent` fail; a quarantine request leaves the target file in place. 1,567 tests pass with
   0 warnings/errors.
 - Removed the dead `ActionBrokerPipeWorker` (bounded channel with no producer or pipe) and `QuarantineManager` plus its
   tests; removed nine unreferenced machine-specific root scripts. `tools/ci/run-gates.ps1` no longer hardcodes the
   missing `artifacts/v0.1.23-window-smoke.ps1`; a packaged smoke now requires an explicit `-SmokeScript` (DN-104).
-- Added `ActionCallerVerifierTests`, which exercises the real `ParentDesktopCallerVerifier` and confirms a process that
-  is not the Downpour desktop is rejected. Released 14 stale `in_progress` queue claims with no active owner back to
-  `queued`; DN-012, DN-042 and DN-103 remain claimed by active work.
+- Added positive and negative `ActionCallerVerifierTests`: the real verifier rejects a non-desktop parent, a mismatched
+  process ID and a changed image, and accepts a matching parent/start-time/image through the internal test seam.
+- Automatic and scheduled host-isolation release now writes a chained intent before removing any firewall rule and
+  refuses with `denied-audit-unavailable` if it cannot; the release path also handles a late audit failure. The five pipe
+  loops catch `ActionAuditUnavailableException` after an action, log it critically and keep serving instead of dying.
+  A read-only audit file test proves isolation remains in place when the release intent cannot be written.
+- Released 14 stale `in_progress` queue claims with no active owner back to `queued`; DN-012, DN-042 and DN-103 remain
+  claimed by active work.

@@ -281,7 +281,15 @@ public sealed class UsbActionPipeWorker(
                     }
                     else
                     {
-                        response = await handler.HandleAsync(request, callerDenial, stoppingToken);
+                        try
+                        {
+                            response = await handler.HandleAsync(request, callerDenial, stoppingToken);
+                        }
+                        catch (ActionAuditUnavailableException exception)
+                        {
+                            logger.LogCritical(exception, "The action outcome could not be written to the audit log; disconnecting the client.");
+                            continue;
+                        }
                     }
                 }
 

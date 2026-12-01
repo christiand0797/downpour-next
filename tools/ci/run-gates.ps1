@@ -23,7 +23,7 @@
     pwsh ./tools/ci/run-gates.ps1 -Configuration Release
 
 .EXAMPLE
-    pwsh ./tools/ci/run-gates.ps1 -PackagePath artifacts/DownpourNext-win-x64-0.1.23
+    pwsh ./tools/ci/run-gates.ps1 -PackagePath artifacts/DownpourNext-win-x64-0.1.44 -SmokeScript artifacts/v0.1.44-window-smoke.ps1
 #>
 [CmdletBinding()]
 param(

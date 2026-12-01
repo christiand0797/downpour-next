@@ -2065,7 +2065,7 @@
         "Documentation claims, versions and release records match the code",
         "Findings fixed or recorded with evidence"
       ],
-      "notes": "Whole-project audit in progress. Reconciled main with published v0.1.44 (82 commits), unioned 45 routes, renumbered visuals tasks to DN-099-103, removed obsolete driver duplicates, fixed Skia warnings, made action auditing fail closed with fault-injection tests, removed dead broker/quarantine-manager code and machine-specific scripts, and corrected README/handoff claims. Build 0 warnings/errors; 1,563 tests pass. Release tooling named by the project instructions is missing (DN-104). Remaining: final audit passes."
+      "notes": "Whole-project audit in progress. Reconciled main with published v0.1.44 (82 commits), unioned 45 routes, renumbered visuals tasks to DN-099-103, removed obsolete driver duplicates, fixed Skia warnings, made action auditing fail closed with fault-injection tests, removed dead broker/quarantine-manager code and machine-specific scripts, and corrected README/handoff claims. Build 0 warnings/errors; 1,567 tests pass. Release tooling named by the project instructions is missing (DN-104). Remaining: final audit passes."
     },
     {
       "id": "DN-104",

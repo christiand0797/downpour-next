@@ -193,7 +193,15 @@ public sealed class ProcessTerminationActionPipeWorker(
                 {
                     using var actionTimeout = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
                     actionTimeout.CancelAfter(TimeSpan.FromSeconds(15));
-                    response = await handler.HandleAsync(request, caller.Verify(pipe), actionTimeout.Token);
+                    try
+                    {
+                        response = await handler.HandleAsync(request, caller.Verify(pipe), actionTimeout.Token);
+                    }
+                    catch (ActionAuditUnavailableException exception)
+                    {
+                        logger.LogCritical(exception, "The action outcome could not be written to the audit log; disconnecting the client.");
+                        continue;
+                    }
                 }
 
                 if (response.ResultCode is not "preview")

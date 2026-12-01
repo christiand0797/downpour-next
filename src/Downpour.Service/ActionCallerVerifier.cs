@@ -24,9 +24,13 @@ public sealed class ParentDesktopCallerVerifier : IActionCallerVerifier
     private readonly string? _parentImage;
     private readonly DateTime? _parentStart;
     private readonly string? _parentError;
+    private readonly Func<NamedPipeServerStream, uint?> _clientProcessId;
+    private readonly Func<int, string?> _imagePath;
 
     public ParentDesktopCallerVerifier()
     {
+        _clientProcessId = pipe => GetNamedPipeClientProcessId(pipe.SafePipeHandle, out var id) ? id : null;
+        _imagePath = ImagePath;
         using var self = Process.GetCurrentProcess();
         var serviceStart = self.StartTime;
         var parent = ParentProcessId(self.Id);
@@ -60,21 +64,34 @@ public sealed class ParentDesktopCallerVerifier : IActionCallerVerifier
         _parentId = parent;
     }
 
+    /// <summary>Test seam: verifies the same comparisons without depending on the test host's real parent.</summary>
+    internal ParentDesktopCallerVerifier(int? parentId, string? parentImage, DateTime? parentStart, string? parentError,
+        Func<NamedPipeServerStream, uint?> clientProcessId, Func<int, string?> imagePath)
+    {
+        _parentId = parentId;
+        _parentImage = parentImage;
+        _parentStart = parentStart;
+        _parentError = parentError;
+        _clientProcessId = clientProcessId;
+        _imagePath = imagePath;
+    }
+
     public string? Verify(NamedPipeServerStream pipe)
     {
         if (_parentError is not null) return _parentError;
-        if (!GetNamedPipeClientProcessId(pipe.SafePipeHandle, out var clientId)) return "The caller could not be identified.";
-        if (clientId != _parentId) return "Only the Downpour desktop that started the service may request actions.";
+        if (_clientProcessId(pipe) is not { } clientId) return "The caller could not be identified.";
+        if (_parentId is not { } parentId || clientId != (uint)parentId)
+            return "Only the Downpour desktop that started the service may request actions.";
         try
         {
             using var process = Process.GetProcessById((int)clientId);
-            if (process.StartTime != _parentStart) return "The caller's process identity changed.";
+            if (_parentStart is null || process.StartTime != _parentStart) return "The caller's process identity changed.";
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
             return "The caller is no longer running.";
         }
-        return ImagePath((int)clientId) is { } image && image.Equals(_parentImage, StringComparison.OrdinalIgnoreCase)
+        return _imagePath((int)clientId) is { } image && image.Equals(_parentImage, StringComparison.OrdinalIgnoreCase)
             ? null : "The caller's image changed.";
     }
 

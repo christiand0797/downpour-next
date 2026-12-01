@@ -196,6 +196,9 @@ public sealed class HostIsolationExecutor : IDisposable
     {
         lock (_gate)
         {
+            if (!_audit.TryRecordIntent("release-isolation", "host", reason, out var auditProblem))
+                return (false, "denied-audit-unavailable",
+                    $"Isolation release was not attempted because its audit record could not be written ({auditProblem}).");
             bool wasIsolated = _currentState?.IsIsolated == true;
             var errors = TryRemoveRules();
             if (errors.Count > 0)
@@ -206,7 +209,8 @@ public sealed class HostIsolationExecutor : IDisposable
                     0, "Recovery required", [RuleBlockOut, RuleBlockIn]);
                 _currentState = _currentState with { IsIsolated = true };
                 try { SaveState(_currentState); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-                _audit.Record("release-isolation", "cleanup-incomplete", "host", string.Join("; ", errors));
+                try { _audit.Record("release-isolation", "cleanup-incomplete", "host", string.Join("; ", errors)); }
+                catch (ActionAuditUnavailableException) { }
                 return (false, "cleanup-incomplete", "Some isolation rules could not be removed or verified. Existing automatic recovery is retained; retry release with administrator access.");
             }
 
@@ -219,7 +223,7 @@ public sealed class HostIsolationExecutor : IDisposable
                 if (_currentState is not null) SaveState(_currentState);
                 _audit.Record("release-isolation", "released", "host", reason);
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ActionAuditUnavailableException)
             {
                 // Rules are gone, but retain the task to retry the durable bookkeeping.
                 return (false, "released-state-error", "Isolation rules were removed; the recovery state or audit could not be saved. The scheduled recovery task is retained.");
