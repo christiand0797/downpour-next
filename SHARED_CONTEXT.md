@@ -1420,10 +1420,16 @@ picture froze once fullscreen.
   lights), Canyon Run, Festival Run (stage/lasers/crowd), Crash Lab (wireframe crash lab), Loop Track (orange loops),
   Wasteland (mesas/dust devils), Palm Sunset (80s palms/grid), Drift Smoke (skid arcs/smoke), Voxel World (blocky
   hills) and Rally Stage (headlights through pines). They are registered in `VisualThemes.All` and in the picker.
-- Audit fixes after `ef612c1`: `capabilities.json` lists all 48 scenes and the new names; `AGENT_REGISTRY.json`
-  records DN-048; theme titles are original (`slab-city`, `night-garage`, `heat-pursuit`, `festival-run`, `crash-lab`,
-  `loop-track`, `palm-sunset`) so the no-trademark claim is true; `SceneGlow` was removed in favour of the shared
-  `VisualTheme.Glow`; Heat Pursuit's lane bars are filled; Festival Run's crowd sits fully inside the canvas.
+- Audit fixes after `ef612c1` (commit `e8ded40`, pushed): `capabilities.json` lists all 48 scenes and the new names;
+  `AGENT_REGISTRY.json` records DN-048; theme titles are original (`slab-city`, `night-garage`, `heat-pursuit`,
+  `festival-run`, `crash-lab`, `loop-track`, `palm-sunset`) so the no-trademark claim is true; `SceneGlow` was
+  removed in favour of the shared `VisualTheme.Glow`; Heat Pursuit's lane bars are filled; Festival Run's crowd sits
+  fully inside the canvas; the request helper moved to `Downpour.Core` with three tests.
+- Coherence pass after the second audit: `App.NavigateToRoute`/`MainWindow.ShowRoute` now return success and the
+  Dashboard clears the request when navigation fails; the request helper takes an injectable clock so expiry is
+  tested deterministically; `VisualsPage` asserts in Debug that the picker and `VisualShow.Catalog` agree; Crash Lab
+  gained a second chassis and crash barrier; Wasteland gained a far ridge and stronger dust funnels; the docs now
+  include an inspiration table and idle/live-load frame-cost ranges. Commits `ef612c1` and `e8ded40` are pushed.
 - Verification: `dotnet build Downpour.slnx -c Debug` -> 0 errors; `dotnet test Downpour.slnx -c Debug --no-build` ->
   1390 passed (three new request-helper tests); the reflection harness rendered all 48 themes for six frames each at
   960x540 with 0 failures and 238/240 changed transitions. Direct scene cost for the twelve new themes: median

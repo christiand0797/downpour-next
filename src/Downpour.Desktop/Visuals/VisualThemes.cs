@@ -1905,6 +1905,9 @@ internal sealed class VisualShow
         new RallyStageVisual(),
     };
 
+    internal static IReadOnlyList<VisualTheme> Catalog => All;
+
+
     private readonly Random _rng = new(424242);
     private readonly List<VisualTheme> _bag = new();
     private readonly List<VisualTheme> _available;

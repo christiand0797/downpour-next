@@ -49,12 +49,13 @@ public partial class App : Application
         if (Current is App app) app._window?.Close();
     }
 
-    internal static void NavigateToRoute(string routeId)
+    internal static bool NavigateToRoute(string routeId)
     {
         if (Current is App app && app._window is MainWindow mainWindow)
         {
-            mainWindow.ShowRoute(routeId);
+            return mainWindow.ShowRoute(routeId);
         }
+        return false;
     }
 
     /// <summary>False while the window is hidden in the tray or minimized, so live refresh can pause.</summary>

@@ -25,6 +25,26 @@ same process handles Windows audio, and no Python, console window or helper exec
     cracked earth), Palm Sunset (a striped sun, palms and a neon grid), Drift Smoke (a sideways coupe, skid arcs and
     tire smoke), Voxel World (blocky hills and floating cubes) and Rally Stage (headlights through a night forest).
   Every theme exposes an accent colour used by the HUD, the beat flash and the edge glow.
+
+### Game-inspired scenes
+
+The twelve latest scenes are original compositions; their titles and art do not reproduce game names, logos or
+assets. They were designed as homages to games in this machine's library:
+
+| Scene | Inspired by |
+| --- | --- |
+| Slab City | Midnight Club 3 lowrider culture |
+| Night Garage | Need for Speed Underground tuner garages |
+| Heat Pursuit | Most Wanted police chases |
+| Canyon Run | Carbon canyon roads |
+| Festival Run | Forza Horizon festival stages |
+| Crash Lab | BeamNG.drive soft-body crashes |
+| Loop Track | Hot Wheels track loops |
+| Wasteland | FUEL's open desert |
+| Palm Sunset | 80s Vice City sunsets |
+| Drift Smoke | drift-racing smoke and skid arcs |
+| Voxel World | block-building sandbox worlds |
+| Rally Stage | night rally stages |
 - Audio analysis: true stereo capture (left and right taps, not just the left channel) with stereo width,
   L/R correlation and per-channel levels; 64 log-spaced bands with adaptive per-band gain, spectral centroid and
   flatness, five region envelopes (sub, bass, mid, treble, air), spectral-flux beat detection, kick/snare/hat
@@ -80,7 +100,7 @@ harness), and about 18 ms in the live loop.
   orrery, wire terrain).
 - `Visuals/VisualThemesMore2.cs` — eight more (bubbles, lissajous, radial EQ, swarm, truchet, prism, clockwork,
   night bloom).
-- `Visuals/VisualThemesGames.cs` — twelve game-inspired scene studies, from Dub City to Rally Stage.
+- `Visuals/VisualThemesGames.cs` — twelve original scene studies, from Slab City to Rally Stage.
 - `Visuals/VisualPresentation.cs` — scene recording, glitch/grade pass and HUD.
 - `Visuals/NativeVisualsSession.cs` — engine lifecycle, ticking and drawing.
 - `Pages/VisualsPage.xaml(.cs)` — the tab.
@@ -97,13 +117,13 @@ harness), and about 18 ms in the live loop.
 - After the 36-theme expansion: `dotnet build Downpour.slnx -c Debug` and `dotnet test Downpour.slnx -c Debug`
   ran clean (the solution's full suite), and the app was launched with several of the new themes selected and the
   crossfade cycled, with no renderer exception or crash-log entry.
-- After the 48-theme expansion: the same build is clean; 1390 tests pass (three cover the one-shot request helper);
-  a reflection harness instantiated
-  every one of the 48 themes against the built assembly and rendered six frames each at 960 x 540 — no exceptions,
-  no blank frames, and 238/240 frame transitions changed. A UIA run on the Dashboard found the `Start visuals`
-  button, invoked it, and the Visuals page then reported `Live` with the page's Start button showing `Stop visuals`.
-- Direct scene cost for the twelve new themes, 960 x 540, 120 frames each after warm-up: median 2.3-7.1 ms and
-  p90 3.1-8.5 ms (Slab City is the heaviest at 7.1 ms median), leaving room inside a 16.7 ms frame; these numbers
-  exclude the presentation pass and are not a fullscreen 4K measurement.
-- Frame cost was not re-measured after the final detail pass, and the graded/aberrated output has not been inspected
-  frame by frame on every display size.
+- After the 48-theme expansion: the same build is clean; 1390 tests pass (three cover the one-shot request helper).
+  A reflection harness instantiated every one of the 48 themes against the built assembly and rendered six frames
+  each at 960 x 540 — no exceptions, no blank frames, and 238/240 frame transitions changed. A UIA run on the
+  Dashboard found the `Start visuals` button, invoked it, and the Visuals page then reported `Live` with the page's
+  Start button showing `Stop visuals`. `NavigateToRoute` now reports success so a failed navigation clears the
+  request immediately, and the Debug build asserts that the picker and the theme catalog stay in sync.
+- Direct scene cost for the twelve new themes, 960 x 540, 120 frames after warm-up, measured both idle and while
+  the show was running: median 2.3-8.2 ms and p90 3.1-9.3 ms (Slab City is the heaviest at about 8.2 ms under
+  load), leaving room inside a 16.7 ms frame; these numbers exclude the presentation pass and are not a fullscreen
+  4K measurement. The graded/aberrated output has not been inspected frame by frame on every display size.

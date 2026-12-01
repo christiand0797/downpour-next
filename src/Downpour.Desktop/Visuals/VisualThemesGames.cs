@@ -71,7 +71,7 @@ internal static class GameProps
     }
 }
 
-/// <summary>Midnight Club DUB energy: three lowriders under chrome light on a wet neon street.</summary>
+/// <summary>Lowrider culture: three lowriders under chrome light on a wet neon street.</summary>
 internal sealed class SlabCityVisual : VisualTheme
 {
     public override string Name => "slab-city";
@@ -144,7 +144,7 @@ internal sealed class SlabCityVisual : VisualTheme
     }
 }
 
-/// <summary>Need for Speed Underground tuner-garage neon: light tubes, a lit bay and one tuned coupe.</summary>
+/// <summary>Tuner-garage neon: light tubes, a lit bay and one tuned coupe.</summary>
 internal sealed class NightGarageVisual : VisualTheme
 {
     public override string Name => "night-garage";
@@ -228,7 +228,7 @@ internal sealed class NightGarageVisual : VisualTheme
     }
 }
 
-/// <summary>Most Wanted heat: a night highway lit by alternating red and blue pursuit light bars.</summary>
+/// <summary>Night pursuit: a highway lit by alternating red and blue light bars.</summary>
 internal sealed class HeatPursuitVisual : VisualTheme
 {
     public override string Name => "heat-pursuit";
@@ -364,7 +364,7 @@ internal sealed class HeatPursuitVisual : VisualTheme
     }
 }
 
-/// <summary>Carbon canyon: dusk ridges, a winding road and drift smoke in the valley.</summary>
+/// <summary>Canyon dusk: ridges, a winding road and drift smoke in the valley.</summary>
 internal sealed class CanyonVisual : VisualTheme
 {
     public override string Name => "canyon";
@@ -472,7 +472,7 @@ internal sealed class CanyonVisual : VisualTheme
     }
 }
 
-/// <summary>Horizon festival: stage truss, laser fans, confetti and a sunset crowd.</summary>
+/// <summary>Festival stage: truss, laser fans, confetti and a sunset crowd.</summary>
 internal sealed class FestivalRunVisual : VisualTheme
 {
     public override string Name => "festival-run";
@@ -565,7 +565,7 @@ internal sealed class FestivalRunVisual : VisualTheme
             }
     }
 }
-/// <summary>BeamNG-style crash lab: a deforming wireframe chassis, shockwaves and debris.</summary>
+/// <summary>Crash lab: a deforming wireframe chassis, shockwaves and debris.</summary>
 internal sealed class CrashLabVisual : VisualTheme
 {
     public override string Name => "crash-lab";
@@ -651,6 +651,26 @@ internal sealed class CrashLabVisual : VisualTheme
             }
         }
 
+        // A second test chassis and a crash barrier fill out the lab.
+        using (var ghost = new SKPaint
+               {
+                   IsAntialias = true,
+                   Style = SKPaintStyle.Stroke,
+                   StrokeWidth = 1.2f,
+                   Color = new SKColor(90, 160, 220, 90),
+               })
+        {
+            canvas.DrawRoundRect(SKRect.Create(cx - 360f, cy - 24f, 96f, 30f), 8f, 8f, ghost);
+            canvas.DrawCircle(cx - 330f, cy + 8f, 11f, ghost);
+            canvas.DrawCircle(cx - 296f, cy + 8f, 11f, ghost);
+        }
+        using (var barrier = new SKPaint { IsAntialias = true })
+            for (int i = 0; i < 4; i++)
+            {
+                barrier.Color = i % 2 == 0 ? new SKColor(200, 90, 40, 215) : new SKColor(30, 26, 30, 225);
+                canvas.DrawRect(width * 0.8f + i * 26f, cy - 40f, 26f, 80f, barrier);
+            }
+
         using (var debris = new SKPaint { IsAntialias = true })
             for (int i = 0; i < 24; i++)
             {
@@ -662,7 +682,7 @@ internal sealed class CrashLabVisual : VisualTheme
             }
     }
 }
-/// <summary>Hot Wheels loop: an orange track, one comet car and a shower of sparks.</summary>
+/// <summary>Loop track: an orange track, one comet car and a shower of sparks.</summary>
 internal sealed class LoopTrackVisual : VisualTheme
 {
     public override string Name => "loop-track";
@@ -730,7 +750,7 @@ internal sealed class LoopTrackVisual : VisualTheme
         canvas.Restore();
     }
 }
-/// <summary>FUEL wasteland: mesas, dust devils and cracked earth under a huge desert sky.</summary>
+/// <summary>Wasteland: mesas, dust devils and cracked earth under a huge desert sky.</summary>
 internal sealed class WastelandVisual : VisualTheme
 {
     public override string Name => "wasteland";
@@ -752,6 +772,20 @@ internal sealed class WastelandVisual : VisualTheme
         using (var sun = new SKPaint { IsAntialias = true, Color = new SKColor(255, 240, 210, 230) })
             canvas.DrawCircle(width * 0.74f, horizon - 70f, 22f, sun);
 
+        using (var far = new SKPaint { IsAntialias = true, Color = new SKColor(140, 108, 118, 130) })
+        using (var backdrop = new SKPath())
+        {
+            backdrop.MoveTo(-10f, horizon);
+            for (int i = 0; i <= 10; i++)
+            {
+                float x = i / 10f * width;
+                float peak = 26f + Hash(i, 11.2f, 4f) * 54f;
+                backdrop.LineTo(x, horizon - peak);
+            }
+            backdrop.LineTo(width + 10f, horizon);
+            backdrop.Close();
+            canvas.DrawPath(backdrop, far);
+        }
         for (int layer = 0; layer < 3; layer++)
         {
             float baseY = horizon - 6f + layer * 12f;
@@ -801,14 +835,14 @@ internal sealed class WastelandVisual : VisualTheme
             for (int devil = 0; devil < 2; devil++)
             {
                 float bx = width * (0.28f + devil * 0.42f) + MathF.Sin(t * 0.3f + devil) * 30f;
-                for (int i = 0; i < 16; i++)
+                for (int i = 0; i < 24; i++)
                 {
-                    float f = i / 16f;
+                    float f = i / 24f;
                     float y = horizon + (height - horizon) * (0.15f + f * 0.7f);
-                    float spiral = f * 8f + t * (1.2f + devil * 0.3f);
-                    float r = 8f + f * 46f;
-                    dust.Color = new SKColor(214, 174, 126, (byte)((1f - f) * 120));
-                    canvas.DrawCircle(bx + MathF.Cos(spiral) * r, y, 2f + f * 4f, dust);
+                    float spiral = f * 9f + t * (1.2f + devil * 0.3f);
+                    float r = 8f + f * 58f;
+                    dust.Color = new SKColor(224, 184, 136, (byte)((1f - f) * 165));
+                    canvas.DrawCircle(bx + MathF.Cos(spiral) * r, y, 2.2f + f * 5f, dust);
                 }
             }
 
@@ -821,7 +855,7 @@ internal sealed class WastelandVisual : VisualTheme
             canvas.DrawRect(0, horizon - 40f, width, height - horizon + 40f, haze);
     }
 }
-/// <summary>Vice sunset: a striped sun, palms and a neon grid over a shimmering ocean.</summary>
+/// <summary>80s sunset: a striped sun, palms and a neon grid over a shimmering ocean.</summary>
 internal sealed class PalmSunsetVisual : VisualTheme
 {
     public override string Name => "palm-sunset";

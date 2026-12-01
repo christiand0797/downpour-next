@@ -942,7 +942,7 @@
         "The new scenes use no copyrighted game assets, logos or trademarks",
         "Theme titles are original; game references live only in documentation"
       ],
-      "notes": "Dashboard START VISUALS shortcut uses a testable one-shot request (Downpour.Core.VisualsStartRequest, 5 s expiry). New themes: slab-city, night-garage, heat-pursuit, canyon, festival-run, crash-lab, loop-track, wasteland, palm-sunset, drift-smoke, voxel-world, rally-stage. Audit fixes: capabilities.json lists 48 scenes, AGENT_REGISTRY updated, original titles replace trademarked ones, glow helper shared, Heat Pursuit lane bars filled, Festival Run crowd visible. Debug build 0 errors; 1390 tests pass (3 new); 48/48 render; 238/240 transitions; median scene cost 2.3-7.1 ms; UIA Status=Live."
+      "notes": "Dashboard START VISUALS shortcut uses a testable one-shot request (Downpour.Core.VisualsStartRequest, 5 s expiry). New themes: slab-city, night-garage, heat-pursuit, canyon, festival-run, crash-lab, loop-track, wasteland, palm-sunset, drift-smoke, voxel-world, rally-stage. Audit fixes: capabilities.json lists 48 scenes, AGENT_REGISTRY updated, original titles replace trademarked ones, glow helper shared, Heat Pursuit lane bars filled, Festival Run crowd visible. Debug build 0 errors; 1390 tests pass (3 new); 48/48 render; 238/240 transitions; median scene cost 2.3-7.1 ms; UIA Status=Live. Coherence pass: navigation success signal, deterministic expiry clock, Debug catalog/picker assert, docs inspiration table, richer Crash Lab and Wasteland. Commits ef612c1 + e8ded40."
     }
   ]
 }

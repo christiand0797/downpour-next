@@ -72,6 +72,19 @@ public sealed partial class VisualsPage : Page
         ("Rally Stage", "rally-stage"),
     ];
 
+#if DEBUG
+    private static void ValidateThemeChoices()
+    {
+        var all = VisualShow.Catalog.Select(theme => theme.Name).ToHashSet(StringComparer.Ordinal);
+        var picker = Choices.Where(choice => choice.Theme is not null)
+            .Select(choice => choice.Theme!).ToHashSet(StringComparer.Ordinal);
+        System.Diagnostics.Debug.Assert(all.SetEquals(picker), "Theme picker does not match VisualThemes.All.");
+        System.Diagnostics.Debug.Assert(
+            Choices.Select(choice => choice.Label).Distinct(StringComparer.Ordinal).Count() == Choices.Length,
+            "Theme picker labels must be unique.");
+    }
+#endif
+
     private readonly NativeVisualsSession _session = new();
     private DQT? _frameTimer;
     private bool _resumeOnReturn;
@@ -80,6 +93,9 @@ public sealed partial class VisualsPage : Page
     public VisualsPage()
     {
         InitializeComponent();
+#if DEBUG
+        ValidateThemeChoices();
+#endif
         NavigationCacheMode = NavigationCacheMode.Required;
         ThemePicker.ItemsSource = Choices.Select(choice => choice.Label).ToList();
         ThemePicker.SelectedIndex = 0;

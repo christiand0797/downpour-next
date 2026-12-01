@@ -24,17 +24,18 @@ public sealed class VisualsStartRequestTests
     [Fact]
     public void ExpiredRequestDoesNotStart()
     {
-        TimeSpan original = VisualsStartRequest.Lifetime;
+        Func<DateTimeOffset> original = VisualsStartRequest.Clock;
+        DateTimeOffset now = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
         try
         {
-            VisualsStartRequest.Lifetime = TimeSpan.Zero;
+            VisualsStartRequest.Clock = () => now;
             VisualsStartRequest.Request();
-            Thread.Sleep(5);
+            now = now.AddSeconds(6);
             Assert.False(VisualsStartRequest.Consume());
         }
         finally
         {
-            VisualsStartRequest.Lifetime = original;
+            VisualsStartRequest.Clock = original;
         }
     }
 }

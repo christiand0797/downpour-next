@@ -12,12 +12,15 @@ public static class VisualsStartRequest
 
     internal static TimeSpan Lifetime { get; set; } = TimeSpan.FromSeconds(5);
 
+    /// <summary>Replaceable for deterministic tests; production uses the wall clock.</summary>
+    internal static Func<DateTimeOffset> Clock { get; set; } = static () => DateTimeOffset.UtcNow;
+
     public static void Request()
     {
         lock (Gate)
         {
             _pending = true;
-            _requestedAt = DateTimeOffset.UtcNow;
+            _requestedAt = Clock();
         }
     }
 
@@ -25,7 +28,7 @@ public static class VisualsStartRequest
     {
         lock (Gate)
         {
-            bool pending = _pending && DateTimeOffset.UtcNow - _requestedAt <= Lifetime;
+            bool pending = _pending && Clock() - _requestedAt <= Lifetime;
             _pending = false;
             return pending;
         }

@@ -476,11 +476,13 @@ public sealed partial class MainWindow : Window
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern int GetSystemMetrics(int index);
 
-    internal void ShowRoute(string routeId)
+    internal bool ShowRoute(string routeId)
     {
-        if (_closed) return;
+        if (_closed) return false;
         var capability = _capabilities.FirstOrDefault(candidate => candidate.RouteId.Equals(routeId, StringComparison.OrdinalIgnoreCase));
-        if (capability is not null) Navigate(capability);
+        if (capability is null) return false;
+        Navigate(capability);
+        return true;
     }
 
     private void Navigate(CapabilityDefinition capability)
