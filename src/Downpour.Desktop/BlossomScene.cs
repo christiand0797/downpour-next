@@ -853,7 +853,8 @@ public sealed partial class BlossomScene : UserControl
 
     private void Tick()
     {
-        if (!App.IsMainWindowVisible || _content is null) { _lastTick = DateTime.UtcNow; return; }
+        try { if (!App.IsMainWindowVisible || _content is null) { _lastTick = DateTime.UtcNow; return; } }
+        catch (System.NullReferenceException) { _lastTick = DateTime.UtcNow; return; }
         var now = DateTime.UtcNow;
         var dt = Math.Clamp((now - _lastTick).TotalSeconds, 0, 0.1);
         _lastTick = now;
