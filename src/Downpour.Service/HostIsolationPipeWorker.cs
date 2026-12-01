@@ -43,6 +43,11 @@ public sealed class HostIsolationHandler(
         // Turning off new isolation must never disable recovery from an existing one.
         if (!enabled && request.Operation is not (HostIsolationOperations.GetStatus or HostIsolationOperations.PreviewRelease or HostIsolationOperations.Release))
             return Respond(false, "disabled", "Host isolation actions are turned off in Settings.", executor.IsIsolated, executor.ActiveUntilUtc);
+        if (request.Operation is HostIsolationOperations.Isolate or HostIsolationOperations.Release &&
+            !audit.TryRecordIntent(request.Operation, "host", request.Reason, out var auditProblem))
+            return new HostIsolationResponse(1, request.RequestId, false, "denied-audit-unavailable",
+                $"The action was not attempted because its audit record could not be written ({auditProblem}).", enabled,
+                executor.IsIsolated, executor.ActiveUntilUtc);
 
         switch (request.Operation)
         {

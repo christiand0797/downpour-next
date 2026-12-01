@@ -15,11 +15,15 @@ namespace Downpour.Service;
 /// Limits: code running as this user can use the same DPAPI key, so this proves integrity against offline edits,
 /// copies and careless tampering, not against malware already running as the user.
 /// </summary>
-public sealed class ActionAuditLog(string path)
+/// <summary>Raised when a privileged action cannot be recorded in the tamper-evident audit log.</summary>
+public sealed class ActionAuditUnavailableException(string message, Exception? inner = null) : Exception(message, inner);
+
+public sealed class ActionAuditLog(string path, TimeSpan? mutexTimeout = null)
 {
     private const long MaximumBytes = 1024 * 1024;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly object _gate = new();
+    private readonly TimeSpan _mutexTimeout = mutexTimeout ?? TimeSpan.FromSeconds(5);
     private bool _loaded;
     private byte[]? _key;
     private string? _keyProblem;
@@ -41,7 +45,30 @@ public sealed class ActionAuditLog(string path)
     private string AnchorPath => path + ".anchor";
     private string RolledPath => path + ".1";
 
-    public void Record(string operation, string resultCode, string? objectId, string? fileName)
+    /// <summary>Appends one chained result record. Throws <see cref="ActionAuditUnavailableException"/> when it cannot.</summary>
+    public void Record(string operation, string resultCode, string? objectId, string? fileName) =>
+        Append(operation, resultCode, objectId, fileName);
+
+    /// <summary>
+    /// Writes a chained "requested" record before a privileged action. A false result means the caller must refuse the
+    /// action: an action that cannot be audited must not run.
+    /// </summary>
+    public bool TryRecordIntent(string operation, string? objectId, string? fileName, out string problem)
+    {
+        try
+        {
+            Append(operation, "requested", objectId, fileName);
+            problem = "";
+            return true;
+        }
+        catch (ActionAuditUnavailableException ex)
+        {
+            problem = ex.Message;
+            return false;
+        }
+    }
+
+    private void Append(string operation, string resultCode, string? objectId, string? fileName)
     {
         var body = JsonSerializer.Serialize(new { at = DateTimeOffset.UtcNow, operation, resultCode, objectId, fileName });
         lock (_gate)
@@ -52,20 +79,18 @@ public sealed class ActionAuditLog(string path)
             var owned = false;
             try
             {
-                try { owned = mutex.WaitOne(TimeSpan.FromSeconds(5)); }
+                try { owned = mutex.WaitOne(_mutexTimeout); }
                 catch (AbandonedMutexException) { owned = true; }
+                if (!owned)
+                    throw new ActionAuditUnavailableException("The audit log lock could not be acquired; the action was refused.");
                 _loaded = false;
                 EnsureLoaded();
+                if (_key is null)
+                    throw new ActionAuditUnavailableException($"The audit log cannot be verified: {_keyProblem ?? "its key is unavailable"}; the action was refused.");
                 if (File.Exists(path) && new FileInfo(path).Length > MaximumBytes)
                 {
                     File.Move(path, RolledPath, overwrite: true);
                     _oldest = FirstSequence(RolledPath) ?? _sequence + 1;
-                }
-                if (_key is null)
-                {
-                    // Never lose an audit record: without the key it is written unchained and the next check reports it.
-                    File.AppendAllText(path, body + "\n");
-                    return;
                 }
                 var line = AuditChain.Line(_key, _sequence + 1, _head, body, out var mac);
                 File.AppendAllText(path, line + "\n");
@@ -73,7 +98,11 @@ public sealed class ActionAuditLog(string path)
                 _head = mac;
                 WriteAnchor();
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or IntelKeyStore.CryptographicFailure) { }
+            catch (ActionAuditUnavailableException) { throw; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or IntelKeyStore.CryptographicFailure)
+            {
+                throw new ActionAuditUnavailableException($"The audit log could not be written ({ex.GetType().Name}); the action was refused.", ex);
+            }
             finally
             {
                 if (owned) mutex.ReleaseMutex();
@@ -252,6 +281,10 @@ public sealed partial class QuarantineActionHandler(
             return new(1, request.RequestId, true, "listed", $"{items.Length} item(s).", enabled, null, items, RecoveryNotes);
         }
         if (!enabled) return Respond(false, "disabled", "Quarantine actions are turned off in Settings.");
+        if (request.Operation is QuarantineOperations.Quarantine or QuarantineOperations.Restore &&
+            !audit.TryRecordIntent(request.Operation, request.ObjectId, SafeName(request.Path), out var auditProblem))
+            return new QuarantineResponse(1, request.RequestId, false, "denied-audit-unavailable",
+                $"The action was not attempted because its audit record could not be written ({auditProblem}).", enabled);
 
         switch (request.Operation)
         {

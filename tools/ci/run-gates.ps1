@@ -31,7 +31,8 @@ param(
     [string]$Configuration = 'Release',
     [switch]$SkipBuild,
     [switch]$SkipTests,
-    [string]$PackagePath
+    [string]$PackagePath,
+    [string]$SmokeScript
 )
 
 $ErrorActionPreference = 'Stop'
@@ -60,9 +61,11 @@ try {
 
     if ($PackagePath) {
         $package = Resolve-Path -LiteralPath $PackagePath
+        if (-not $SmokeScript) {
+            throw 'Pass -SmokeScript with the package window-smoke script; no version-specific smoke script is tracked (DN-104).'
+        }
+        $smoke = Resolve-Path -LiteralPath $SmokeScript
         Write-Output "==> Packaged window smoke ($package)"
-        $smoke = Join-Path $root 'artifacts/v0.1.23-window-smoke.ps1'
-        if (-not (Test-Path -LiteralPath $smoke)) { throw 'The packaged window smoke script is missing.' }
         & pwsh -NoProfile -File $smoke
         if ($LASTEXITCODE -ne 0) { throw "Packaged smoke failed with exit code $LASTEXITCODE" }
     }

@@ -1,1 +1,0 @@
-dotnet publish "D:/Moved/downpour/downpour v2/src/Downpour.Desktop/Downpour.Desktop.csproj" -c Debug -r win-x64 --self-contained true -p:WindowsPackageType=None -p:PublishReadyToRun=false -o "D:/Moved/downpour/downpour v2/artifacts/run-gui-selfcontained"

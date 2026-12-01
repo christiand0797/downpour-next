@@ -8,7 +8,9 @@
 - [x] Fixed the conflict in `ThreatFeedExpansionTests` by restoring the live-feed download test that `main` had reduced to a comment.
 - [x] Merged tree verified: Debug build 0 errors, 1,564 tests pass (the published line had 1,563); the 10 obsolete Skia warnings were fixed by compositing through an SKSurface snapshot and SKSamplingOptions, leaving 0 warnings.
 - [ ] Publish a successor release from the merged tree only after the full build, tests and release gates pass.
-- [ ] DN-104: the release-channel scripts named in AGENTS.md are absent from `tools/release`; implement and test them, or correct the contributor instructions after owner review. Do not publish from unverified scripts.
+- [x] DN-103 audit: privileged-action audit fails closed. A chained "requested" record is written before quarantine, firewall, USB, process termination or host isolation; lock/key/append failure refuses the action. Fault-injection tests cover a held mutex and an unwritable path (1,563 tests, 0 warnings).
+- [x] Removed dead `ActionBrokerPipeWorker`/`QuarantineManager`, nine unreferenced machine-specific root scripts, and the hardcoded v0.1.23 package-smoke path in `run-gates.ps1`.
+- [ ] DN-104: the release-channel scripts named in this chat's project instructions are absent from `tools/release`; implement and test them, or correct the instructions after owner review. Do not publish from unverified scripts.
 - [ ] Resolve the remaining open acceptance items from 0.1.44 (signed release, clean-machine recovery, targeted driver install, protected-log broker, real in-app update).
 
 ## 2026-11-23 0.1.41: a rollback that cannot restore says so (buffy)

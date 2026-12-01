@@ -5,13 +5,14 @@
 - **Latest published release:** v0.1.44 (GitHub Latest, 2026-11-28). `main` now contains that tag through merge
   `444d9b4`, so the shipped security/feed/onboarding work is no longer orphaned. The merge also keeps the newer
   Dashboard weather, first-run setup, 48-scene Visuals tab, fullscreen fixes and the Dashboard **START VISUALS** shortcut.
-- **Build:** `dotnet build Downpour.slnx -c Debug` -> 0 warnings, 0 errors; `dotnet test ... --no-build` -> 1,564 passed.
+- **Build:** `dotnet build Downpour.slnx -c Debug` -> 0 warnings, 0 errors; `dotnet test ... --no-build` -> 1,562 passed.
   The ten obsolete Skia warnings were removed by compositing through an `SKSurface` snapshot with `SKSamplingOptions`.
+  Privileged actions now fail closed when their audit intent cannot be written.
 - **Version:** `Directory.Build.props` remains 0.1.44, the last published version. Bump it only when cutting the next
   release from this merged tree.
-- **Release tooling gap:** `AGENTS.md` names `Cut-Release.ps1`, `Invoke-Nightly.ps1`, `Register-NightlyTask.ps1`,
-  `Package-Portable.ps1` and `Test-Portable.ps1`, but `tools/release` contains only `sign-release.ps1`. DN-104 tracks
-  implementing or correcting those instructions before the next release.
+- **Release tooling gap:** this chat's project instructions name `Cut-Release.ps1`, `Invoke-Nightly.ps1`,
+  `Register-NightlyTask.ps1`, `Package-Portable.ps1` and `Test-Portable.ps1`, but `tools/release` contains only
+  `sign-release.ps1`. DN-104 tracks implementing or correcting those instructions before the next release.
 - **Audit:** DN-103 is in progress; the release-history merge, task-ID collisions (visuals tasks are DN-099..DN-103),
   stale README/handoff claims and the obsolete driver-package duplicates have been corrected. Native release gates,
   signing, clean-machine recovery and real in-app update acceptance remain open.
@@ -1686,3 +1687,21 @@ picture froze once fullscreen.
   drawn through `SKSamplingOptions` (linear) and removing the obsolete paint properties. Debug build -> 0 warnings,
   0 errors. The reflection harness now also renders three compositor frames through `VisualPresentation`: no exception,
   two of three frames changed, and the output was inspected (HUD, waveform, spectrum and scene all present).
+
+## 2026-12-01 audit: privileged-action auditing fails closed
+
+- `ActionAuditLog.Record` now throws `ActionAuditUnavailableException` on a lock timeout, missing/damaged key, rollover
+  failure, append failure or anchor failure; it no longer writes an unchained record or swallows I/O errors. The new
+  `TryRecordIntent` appends a chained `"requested"` record before an action.
+- Quarantine, firewall, USB, process-termination and host-isolation handlers call `TryRecordIntent` before executing a
+  state-changing operation. If that record cannot be written they return `denied-audit-unavailable` and do not run the
+  action; the response explains that the action was not attempted.
+- Fault-injection tests hold the machine-wide audit mutex on a separate thread and use an unwritable path. Both
+  `Record` and `TryRecordIntent` fail; a quarantine request leaves the target file in place. 1,563 tests pass with
+  0 warnings/errors.
+- Removed the dead `ActionBrokerPipeWorker` (bounded channel with no producer or pipe) and `QuarantineManager` plus its
+  tests; removed nine unreferenced machine-specific root scripts. `tools/ci/run-gates.ps1` no longer hardcodes the
+  missing `artifacts/v0.1.23-window-smoke.ps1`; a packaged smoke now requires an explicit `-SmokeScript` (DN-104).
+- Added `ActionCallerVerifierTests`, which exercises the real `ParentDesktopCallerVerifier` and confirms a process that
+  is not the Downpour desktop is rejected. Released 14 stale `in_progress` queue claims with no active owner back to
+  `queued`; DN-012, DN-042 and DN-103 remain claimed by active work.

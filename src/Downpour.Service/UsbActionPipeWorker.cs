@@ -41,6 +41,10 @@ public sealed class UsbActionHandler(
 
         if (!enabled)
             return Respond(false, "disabled", "USB actions are turned off in Settings.");
+        if (request.Operation is UsbActionOperations.BlockDevice or UsbActionOperations.UnblockDevice or UsbActionOperations.SetUsbStorage &&
+            !audit.TryRecordIntent(request.Operation, request.DeviceId, request.FriendlyName, out var auditProblem))
+            return new UsbActionResponse(1, request.RequestId, false, "denied-audit-unavailable",
+                $"The action was not attempted because its audit record could not be written ({auditProblem}).", enabled);
 
         switch (request.Operation)
         {

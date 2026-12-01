@@ -42,6 +42,10 @@ public sealed class FirewallActionHandler(
 
         if (!enabled)
             return Respond(false, "disabled", "Firewall actions are turned off in Settings.");
+        if (request.Operation is FirewallActionOperations.BlockIp or FirewallActionOperations.RemoveRule or FirewallActionOperations.CleanupLegacy &&
+            !audit.TryRecordIntent(request.Operation, request.TargetIp ?? request.RuleName, null, out var auditProblem))
+            return new FirewallActionResponse(1, request.RequestId, false, "denied-audit-unavailable",
+                $"The action was not attempted because its audit record could not be written ({auditProblem}).", enabled);
 
         switch (request.Operation)
         {
