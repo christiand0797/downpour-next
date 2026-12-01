@@ -2,7 +2,8 @@ using SkiaSharp;
 
 namespace Downpour_Desktop.Visuals;
 
-// Game-inspired scene studies. Everything is drawn from primitives: no game assets, logos or trademarks.
+// Original scene studies inspired by games. Everything is drawn from primitives; no game art, logos or other
+// assets are reproduced.
 internal static class GameProps
 {
     private static SKColor Lighten(SKColor c, int amount) =>
@@ -17,16 +18,8 @@ internal static class GameProps
     {
         float w = 154f * scale, h = 34f * scale;
         using var paint = new SKPaint { IsAntialias = true };
-        using (var halo = new SKPaint
-               {
-                   IsAntialias = true,
-                   BlendMode = SKBlendMode.Plus,
-                   Shader = SKShader.CreateRadialGradient(
-                       new SKPoint(cx, cy + h * 0.75f), 92f * scale,
-                       new[] { glow.WithAlpha((byte)Math.Clamp(glowAlpha, 0f, 255f)), glow.WithAlpha(0) },
-                       null, SKShaderTileMode.Clamp),
-               })
-            canvas.DrawCircle(cx, cy + h * 0.75f, 92f * scale, halo);
+        VisualTheme.Glow(canvas, new SKPoint(cx, cy + h * 0.75f), 92f * scale,
+            glow.WithAlpha((byte)Math.Clamp(glowAlpha, 0f, 255f)));
         paint.Color = new SKColor(0, 0, 0, 150);
         canvas.DrawOval(SKRect.Create(cx - w * 0.56f, cy + h * 0.55f, w * 1.12f, h * 0.55f), paint);
 
@@ -78,26 +71,11 @@ internal static class GameProps
     }
 }
 
-internal static class SceneGlow
-{
-    public static void Circle(SKCanvas canvas, float x, float y, float radius, SKColor color)
-    {
-        using var paint = new SKPaint
-        {
-            IsAntialias = true,
-            BlendMode = SKBlendMode.Plus,
-            Shader = SKShader.CreateRadialGradient(new SKPoint(x, y), radius,
-                new[] { color, color.WithAlpha(0) }, null, SKShaderTileMode.Clamp),
-        };
-        canvas.DrawCircle(x, y, radius, paint);
-    }
-}
-
 /// <summary>Midnight Club DUB energy: three lowriders under chrome light on a wet neon street.</summary>
-internal sealed class DubCityVisual : VisualTheme
+internal sealed class SlabCityVisual : VisualTheme
 {
-    public override string Name => "dub-city";
-    public override string Title => "DUB CITY";
+    public override string Name => "slab-city";
+    public override string Title => "SLAB CITY";
     public override SKColor Accent => new(255, 196, 90);
 
     public override void Draw(SKCanvas canvas, VisualFrame frame, float width, float height)
@@ -167,10 +145,10 @@ internal sealed class DubCityVisual : VisualTheme
 }
 
 /// <summary>Need for Speed Underground tuner-garage neon: light tubes, a lit bay and one tuned coupe.</summary>
-internal sealed class UndergroundVisual : VisualTheme
+internal sealed class NightGarageVisual : VisualTheme
 {
-    public override string Name => "underground";
-    public override string Title => "UNDERGROUND";
+    public override string Name => "night-garage";
+    public override string Title => "NIGHT GARAGE";
     public override SKColor Accent => new(120, 255, 235);
 
     public override void Draw(SKCanvas canvas, VisualFrame frame, float width, float height)
@@ -251,10 +229,10 @@ internal sealed class UndergroundVisual : VisualTheme
 }
 
 /// <summary>Most Wanted heat: a night highway lit by alternating red and blue pursuit light bars.</summary>
-internal sealed class MostWantedVisual : VisualTheme
+internal sealed class HeatPursuitVisual : VisualTheme
 {
-    public override string Name => "most-wanted";
-    public override string Title => "MOST WANTED";
+    public override string Name => "heat-pursuit";
+    public override string Title => "HEAT PURSUIT";
     public override SKColor Accent => new(255, 110, 110);
 
     public override void Draw(SKCanvas canvas, VisualFrame frame, float width, float height)
@@ -316,7 +294,12 @@ internal sealed class MostWantedVisual : VisualTheme
                 dash.MoveTo(vx - w0, y0); dash.LineTo(vx + w0, y0);
                 dash.LineTo(vx + w1, y1); dash.LineTo(vx - w1, y1);
                 dash.Close();
-                canvas.DrawPath(dash, edge);
+                using var lane = new SKPaint
+                {
+                    IsAntialias = true,
+                    Color = new SKColor(255, 220, 130, (byte)Math.Clamp(90 + frame.Level * 100, 0f, 255f)),
+                };
+                canvas.DrawPath(dash, lane);
             }
         }
 
@@ -401,7 +384,7 @@ internal sealed class CanyonVisual : VisualTheme
             canvas.DrawRect(0, 0, width, horizon, sky);
 
         float sunX = width * 0.62f, sunY = horizon - 42f;
-        SceneGlow.Circle(canvas, sunX, sunY, 150f, new SKColor(255, 170, 90, 70));
+        Glow(canvas, new SKPoint(sunX, sunY), 150f, new SKColor(255, 170, 90, 70));
         using (var sun = new SKPaint { IsAntialias = true, Color = new SKColor(255, 214, 150, 235) })
             canvas.DrawCircle(sunX, sunY, 36f, sun);
 
@@ -490,10 +473,10 @@ internal sealed class CanyonVisual : VisualTheme
 }
 
 /// <summary>Horizon festival: stage truss, laser fans, confetti and a sunset crowd.</summary>
-internal sealed class HorizonVisual : VisualTheme
+internal sealed class FestivalRunVisual : VisualTheme
 {
-    public override string Name => "horizon-festival";
-    public override string Title => "HORIZON";
+    public override string Name => "festival-run";
+    public override string Title => "FESTIVAL RUN";
     public override SKColor Accent => new(255, 205, 90);
 
     public override void Draw(SKCanvas canvas, VisualFrame frame, float width, float height)
@@ -508,7 +491,7 @@ internal sealed class HorizonVisual : VisualTheme
             canvas.DrawRect(0, 0, width, height * 0.72f, sky);
 
         float sunX = width * 0.5f, sunY = height * 0.56f, sunR = 74f;
-        SceneGlow.Circle(canvas, sunX, sunY, 210f, new SKColor(255, 170, 100, (byte)Math.Clamp(46 + frame.Bass * 40, 0f, 255f)));
+        Glow(canvas, new SKPoint(sunX, sunY), 210f, new SKColor(255, 170, 100, (byte)Math.Clamp(46 + frame.Bass * 40, 0f, 255f)));
         using (var sun = new SKPaint { IsAntialias = true, Color = new SKColor(255, 226, 150, 245) })
             canvas.DrawCircle(sunX, sunY, sunR, sun);
         using (var cut = new SKPaint { IsAntialias = true, Color = new SKColor(255, 138, 74, 255) })
@@ -575,17 +558,18 @@ internal sealed class HorizonVisual : VisualTheme
             {
                 float x = i / 59f * width;
                 float bob = MathF.Abs(MathF.Sin(t * 2.1f + i * 0.6f)) * (10f + frame.Bass * 16f);
-                canvas.DrawCircle(x, height - 4f - bob, 15f, crowd);
-                canvas.DrawCircle(x, height - 4f - bob, 15.5f, rim);
-                canvas.DrawRect(x - 17f, height - 4f - bob, 34f, 30f, crowd);
+                float headY = height - 22f - bob;
+                canvas.DrawCircle(x, headY, 15f, crowd);
+                canvas.DrawCircle(x, headY, 15.5f, rim);
+                canvas.DrawRect(x - 17f, headY, 34f, 32f, crowd);
             }
     }
 }
 /// <summary>BeamNG-style crash lab: a deforming wireframe chassis, shockwaves and debris.</summary>
-internal sealed class BeamDriveVisual : VisualTheme
+internal sealed class CrashLabVisual : VisualTheme
 {
-    public override string Name => "beam-drive";
-    public override string Title => "BEAM DRIVE";
+    public override string Name => "crash-lab";
+    public override string Title => "CRASH LAB";
     public override SKColor Accent => new(255, 140, 60);
 
     public override void Draw(SKCanvas canvas, VisualFrame frame, float width, float height)
@@ -679,10 +663,10 @@ internal sealed class BeamDriveVisual : VisualTheme
     }
 }
 /// <summary>Hot Wheels loop: an orange track, one comet car and a shower of sparks.</summary>
-internal sealed class HotWheelsVisual : VisualTheme
+internal sealed class LoopTrackVisual : VisualTheme
 {
-    public override string Name => "hot-wheels";
-    public override string Title => "HOT WHEELS";
+    public override string Name => "loop-track";
+    public override string Title => "LOOP TRACK";
     public override SKColor Accent => new(255, 120, 30);
 
     public override void Draw(SKCanvas canvas, VisualFrame frame, float width, float height)
@@ -690,7 +674,7 @@ internal sealed class HotWheelsVisual : VisualTheme
         FillVertical(canvas, width, height, new SKColor(12, 6, 4), new SKColor(40, 12, 6));
         float t = (float)frame.Clock;
         float cx = width * 0.5f, cy = height * 0.52f, rx = width * 0.3f, ry = height * 0.34f;
-        SceneGlow.Circle(canvas, cx, cy, width * 0.42f, new SKColor(255, 90, 20, (byte)Math.Clamp(18 + frame.Bass * 40, 0f, 255f)));
+        Glow(canvas, new SKPoint(cx, cy), width * 0.42f, new SKColor(255, 90, 20, (byte)Math.Clamp(18 + frame.Bass * 40, 0f, 255f)));
 
         canvas.Save();
         canvas.Translate(cx, cy);
@@ -764,7 +748,7 @@ internal sealed class WastelandVisual : VisualTheme
                        new[] { 0f, 0.6f, 1f }, SKShaderTileMode.Clamp),
                })
             canvas.DrawRect(0, 0, width, horizon, sky);
-        SceneGlow.Circle(canvas, width * 0.74f, horizon - 70f, 150f, new SKColor(255, 220, 160, 60));
+        Glow(canvas, new SKPoint(width * 0.74f, horizon - 70f), 150f, new SKColor(255, 220, 160, 60));
         using (var sun = new SKPaint { IsAntialias = true, Color = new SKColor(255, 240, 210, 230) })
             canvas.DrawCircle(width * 0.74f, horizon - 70f, 22f, sun);
 
@@ -838,10 +822,10 @@ internal sealed class WastelandVisual : VisualTheme
     }
 }
 /// <summary>Vice sunset: a striped sun, palms and a neon grid over a shimmering ocean.</summary>
-internal sealed class ViceSunsetVisual : VisualTheme
+internal sealed class PalmSunsetVisual : VisualTheme
 {
-    public override string Name => "vice-sunset";
-    public override string Title => "VICE SUNSET";
+    public override string Name => "palm-sunset";
+    public override string Title => "PALM SUNSET";
     public override SKColor Accent => new(255, 92, 184);
 
     public override void Draw(SKCanvas canvas, VisualFrame frame, float width, float height)
@@ -857,7 +841,7 @@ internal sealed class ViceSunsetVisual : VisualTheme
             canvas.DrawRect(0, 0, width, horizon, sky);
 
         float sunX = width * 0.5f, sunY = horizon - 38f, sunR = 86f;
-        SceneGlow.Circle(canvas, sunX, sunY, 200f, new SKColor(255, 100, 150, (byte)Math.Clamp(40 + frame.Bass * 40, 0f, 255f)));
+        Glow(canvas, new SKPoint(sunX, sunY), 200f, new SKColor(255, 100, 150, (byte)Math.Clamp(40 + frame.Bass * 40, 0f, 255f)));
         using (var sun = new SKPaint
                {
                    IsAntialias = true,
@@ -943,7 +927,7 @@ internal sealed class DriftSmokeVisual : VisualTheme
     {
         FillVertical(canvas, width, height, new SKColor(6, 8, 12), new SKColor(14, 18, 26));
         float t = (float)frame.Clock;
-        SceneGlow.Circle(canvas, width * 0.62f, height * 0.72f, 260f,
+        Glow(canvas, new SKPoint(width * 0.62f, height * 0.72f), 260f,
             new SKColor(255, 120, 50, (byte)Math.Clamp(26 + frame.Bass * 40, 0f, 255f)));
 
         // Skid arcs sweeping in from the left.
@@ -1104,7 +1088,7 @@ internal sealed class RallyStageVisual : VisualTheme
                        new[] { new SKColor(6, 12, 24), new SKColor(20, 44, 60) }, null, SKShaderTileMode.Clamp),
                })
             canvas.DrawRect(0, 0, width, horizon, sky);
-        SceneGlow.Circle(canvas, width * 0.7f, height * 0.18f, 120f, new SKColor(190, 230, 255, 50));
+        Glow(canvas, new SKPoint(width * 0.7f, height * 0.18f), 120f, new SKColor(190, 230, 255, 50));
         using (var moon = new SKPaint { IsAntialias = true, Color = new SKColor(222, 240, 255, 220) })
             canvas.DrawCircle(width * 0.7f, height * 0.18f, 26f, moon);
 

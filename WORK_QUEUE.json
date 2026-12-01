@@ -929,15 +929,20 @@
         "src/Downpour.Desktop/Visuals/VisualThemesGames.cs",
         "src/Downpour.Desktop/Visuals/VisualThemes.cs",
         "docs/VISUALS_TAB.md",
-        "SHARED_CONTEXT.md"
+        "SHARED_CONTEXT.md",
+        "src/Downpour.Core/VisualsStartRequest.cs",
+        "tests/Downpour.Tests/VisualsStartRequestTests.cs",
+        "capabilities.json",
+        "AGENT_REGISTRY.json"
       ],
       "acceptance": [
         "The Dashboard shows a START VISUALS button that opens the Visuals tab and starts the show",
         "The theme picker lists the twelve new game-inspired scenes",
         "Every theme renders with audio bands and animates across frames without exceptions",
-        "The new scenes use no copyrighted game assets, logos or trademarks"
+        "The new scenes use no copyrighted game assets, logos or trademarks",
+        "Theme titles are original; game references live only in documentation"
       ],
-      "notes": "Added a one-shot App.RequestVisualsStart/ConsumeVisualsStartRequest request consumed by VisualsPage.OnNavigatedTo. New themes: dub-city, underground, most-wanted, canyon, horizon-festival, beam-drive, hot-wheels, wasteland, vice-sunset, drift-smoke, voxel-world, rally-stage. Debug build 0 errors; 1387 tests pass; 48/48 render in the reflection harness with 238 frame transitions; UIA confirmed the Dashboard button navigates and starts the show (Status=Live)."
+      "notes": "Dashboard START VISUALS shortcut uses a testable one-shot request (Downpour.Core.VisualsStartRequest, 5 s expiry). New themes: slab-city, night-garage, heat-pursuit, canyon, festival-run, crash-lab, loop-track, wasteland, palm-sunset, drift-smoke, voxel-world, rally-stage. Audit fixes: capabilities.json lists 48 scenes, AGENT_REGISTRY updated, original titles replace trademarked ones, glow helper shared, Heat Pursuit lane bars filled, Festival Run crowd visible. Debug build 0 errors; 1390 tests pass (3 new); 48/48 render; 238/240 transitions; median scene cost 2.3-7.1 ms; UIA Status=Live."
     }
   ]
 }

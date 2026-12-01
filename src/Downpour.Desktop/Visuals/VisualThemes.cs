@@ -98,7 +98,7 @@ internal abstract class VisualTheme
         canvas.DrawRect(0, 0, width, height, paint);
     }
 
-    protected static void Glow(SKCanvas canvas, SKPoint centre, float radius, SKColor color)
+    protected internal static void Glow(SKCanvas canvas, SKPoint centre, float radius, SKColor color)
     {
         if (radius <= 0.5f || color.Alpha == 0) return;
         using var shader = SKShader.CreateRadialGradient(
@@ -1891,15 +1891,15 @@ internal sealed class VisualShow
         new PrismVisual(),
         new ClockworkVisual(),
         new BloomVisual(),
-        new DubCityVisual(),
-        new UndergroundVisual(),
-        new MostWantedVisual(),
+        new SlabCityVisual(),
+        new NightGarageVisual(),
+        new HeatPursuitVisual(),
         new CanyonVisual(),
-        new HorizonVisual(),
-        new BeamDriveVisual(),
-        new HotWheelsVisual(),
+        new FestivalRunVisual(),
+        new CrashLabVisual(),
+        new LoopTrackVisual(),
         new WastelandVisual(),
-        new ViceSunsetVisual(),
+        new PalmSunsetVisual(),
         new DriftSmokeVisual(),
         new VoxelWorldVisual(),
         new RallyStageVisual(),

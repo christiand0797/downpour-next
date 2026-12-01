@@ -88,7 +88,7 @@ public sealed partial class HomePage : Page
 
     private void VisualsButton_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
     {
-        App.RequestVisualsStart();
+        VisualsStartRequest.Request();
         App.NavigateToRoute("visuals");
     }
 

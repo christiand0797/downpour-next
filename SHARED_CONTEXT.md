@@ -1409,19 +1409,24 @@ picture froze once fullscreen.
 
 ## Checkpoint 2026-12-01: Dashboard visuals shortcut and 12 game-inspired themes
 
-- The Dashboard header now has **START VISUALS** next to the rain-mode button. It calls
-  `App.RequestVisualsStart()` and `App.NavigateToRoute("visuals")`; `VisualsPage.OnNavigatedTo` consumes the one-shot
-  request (and keeps honouring the command-line `AutoStartVisuals`) and starts the session. UIA: button present,
-  invoking it navigates, `StatusText` becomes `Live`, and the page button becomes `Stop visuals`.
-- Added `Visuals/VisualThemesGames.cs` with twelve game-inspired scene studies drawn only from Skia primitives (no
-  game assets/logos): Dub City (Midnight Club lowriders), Underground (tuner garage), Most Wanted (pursuit lights),
-  Canyon Run (dusk canyon road), Horizon (festival lasers/crowd), Beam Drive (wireframe crash lab), Hot Wheels (orange
-  loops), Wasteland (FUEL-style mesas/dust devils), Vice Sunset (80s palms/grid), Drift Smoke (skid arcs/smoke), Voxel
-  World (blocky hills) and Rally Stage (headlights through pines). They are registered in `VisualThemes.All` and in the
-  tab's picker, so the show/randomizer and the picker both include them.
+- Commit `ef612c1` (pushed) adds a **START VISUALS** button to the Dashboard header next to the rain-mode button.
+  It calls `VisualsStartRequest.Request()` then `App.NavigateToRoute("visuals")`; `VisualsPage.OnNavigatedTo` consumes
+  the request (and still honours the command-line `AutoStartVisuals`) and starts the session. The helper lives in
+  `Downpour.Core/VisualsStartRequest.cs`, is lock-protected, consumed once and expires after 5 s so a navigation that
+  never lands cannot start the show later. UIA: button present, invoking navigates, `StatusText` becomes `Live`, and
+  the page button becomes `Stop visuals`.
+- `Visuals/VisualThemesGames.cs` adds twelve original scene studies inspired by the games in the library, drawn only
+  from Skia primitives (no game art/logos): Slab City (lowriders), Night Garage (tuner bay), Heat Pursuit (pursuit
+  lights), Canyon Run, Festival Run (stage/lasers/crowd), Crash Lab (wireframe crash lab), Loop Track (orange loops),
+  Wasteland (mesas/dust devils), Palm Sunset (80s palms/grid), Drift Smoke (skid arcs/smoke), Voxel World (blocky
+  hills) and Rally Stage (headlights through pines). They are registered in `VisualThemes.All` and in the picker.
+- Audit fixes after `ef612c1`: `capabilities.json` lists all 48 scenes and the new names; `AGENT_REGISTRY.json`
+  records DN-048; theme titles are original (`slab-city`, `night-garage`, `heat-pursuit`, `festival-run`, `crash-lab`,
+  `loop-track`, `palm-sunset`) so the no-trademark claim is true; `SceneGlow` was removed in favour of the shared
+  `VisualTheme.Glow`; Heat Pursuit's lane bars are filled; Festival Run's crowd sits fully inside the canvas.
 - Verification: `dotnet build Downpour.slnx -c Debug` -> 0 errors; `dotnet test Downpour.slnx -c Debug --no-build` ->
-  1387 passed, 0 failed; reflection harness against the built assembly rendered all 48 themes for six frames
-  each at 960x540 with 0 failures and 238/240 changed transitions; contact sheet inspected and three weak scenes
-  (canyon road, drift headlight box, hot-wheels loop) were rebuilt before the final run. The app was left running with
-  the show started and `Status=Live` (`Following M492i-B2 ... loopback (4 outputs)`).
-- Not measured: frame cost of the new scenes and a live cycle through all twelve on the Dell monitor.
+  1390 passed (three new request-helper tests); the reflection harness rendered all 48 themes for six frames each at
+  960x540 with 0 failures and 238/240 changed transitions. Direct scene cost for the twelve new themes: median
+  2.3-7.1 ms, p90 3.1-8.5 ms at 960x540 (presentation pass excluded). The app was left running with the show started
+  and `Status=Live` (`Following M492i-B2 ... loopback (4 outputs)`).
+- Not measured: full presentation cost at 4K/fullscreen, or a live manual cycle through all twelve on the Dell.

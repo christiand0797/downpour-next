@@ -17,13 +17,13 @@ same process handles Windows audio, and no Python, console window or helper exec
     equalizer (the 64 bands in a ring with peak caps), swarm (boid-like particles that splash on a kick), truchet
     (flipping arc tiles), prism (a glass triangle splitting a beam into a spectrum fan), clockwork (meshing brass
     gears on a blueprint grid) and night bloom (a dusk garden that opens petal by petal with the bands).
-  - Twelve game-inspired scene studies in `VisualThemesGames.cs`, drawn only from primitives (no game assets or
-    logos): Dub City (lowriders and chrome under a neon skyline), Underground (a tuner garage with light tubes),
-    Most Wanted (red/blue pursuit cones over a night highway), Canyon Run (dusk ridges and a winding road), Horizon
-    (a festival stage, laser fans and a crowd), Beam Drive (a deforming wireframe chassis and shockwaves), Hot Wheels
-    (a looping orange track with a comet car), Wasteland (mesas, dust devils and cracked earth), Vice Sunset (a
-    striped sun, palms and a neon grid), Drift Smoke (a sideways coupe, skid arcs and tire smoke), Voxel World
-    (blocky hills and floating cubes) and Rally Stage (headlights through a night forest).
+  - Twelve original scene studies in `VisualThemesGames.cs`, inspired by the racing and open-world games in the
+    library and drawn only from primitives (no game art or logos): Slab City (lowriders and chrome under a neon
+    skyline), Night Garage (a tuner bay with light tubes), Heat Pursuit (red/blue cones over a night highway), Canyon
+    Run (dusk ridges and a winding road), Festival Run (a stage, laser fans and a crowd), Crash Lab (a deforming
+    wireframe chassis and shockwaves), Loop Track (orange loops with a comet car), Wasteland (mesas, dust devils and
+    cracked earth), Palm Sunset (a striped sun, palms and a neon grid), Drift Smoke (a sideways coupe, skid arcs and
+    tire smoke), Voxel World (blocky hills and floating cubes) and Rally Stage (headlights through a night forest).
   Every theme exposes an accent colour used by the HUD, the beat flash and the edge glow.
 - Audio analysis: true stereo capture (left and right taps, not just the left channel) with stereo width,
   L/R correlation and per-channel levels; 64 log-spaced bands with adaptive per-band gain, spectral centroid and
@@ -97,9 +97,13 @@ harness), and about 18 ms in the live loop.
 - After the 36-theme expansion: `dotnet build Downpour.slnx -c Debug` and `dotnet test Downpour.slnx -c Debug`
   ran clean (the solution's full suite), and the app was launched with several of the new themes selected and the
   crossfade cycled, with no renderer exception or crash-log entry.
-- After the 48-theme expansion: the same build is clean; the full suite passes; a reflection harness instantiated
+- After the 48-theme expansion: the same build is clean; 1390 tests pass (three cover the one-shot request helper);
+  a reflection harness instantiated
   every one of the 48 themes against the built assembly and rendered six frames each at 960 x 540 — no exceptions,
   no blank frames, and 238/240 frame transitions changed. A UIA run on the Dashboard found the `Start visuals`
   button, invoked it, and the Visuals page then reported `Live` with the page's Start button showing `Stop visuals`.
+- Direct scene cost for the twelve new themes, 960 x 540, 120 frames each after warm-up: median 2.3-7.1 ms and
+  p90 3.1-8.5 ms (Slab City is the heaviest at 7.1 ms median), leaving room inside a 16.7 ms frame; these numbers
+  exclude the presentation pass and are not a fullscreen 4K measurement.
 - Frame cost was not re-measured after the final detail pass, and the graded/aberrated output has not been inspected
   frame by frame on every display size.
