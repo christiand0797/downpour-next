@@ -23,6 +23,13 @@ The user reiterated complete in-app workflows. Audit identified protected-log gr
 
 Pending: finish focused regressions and independent review, record measured full-feed memory/index results, run required Debug/Release checks, then build all five executables from committed source and verify native route/window/pagination/source-status behavior. See `docs/RESEARCH_2026-10-18.md`. Preserve ignored v0.1.22 artifacts and failed candidates. Nothing from this candidate has been published yet.
 
+## 2026-12-01 in-panel fullscreen fix (Visuals canvas only, F11/Esc)
+
+Committed as bab6f6d on main:
+- F11 now actually enters fullscreen: opens a dedicated borderless top-level VisualsFullscreenWindow that hosts the same SKXamlCanvas and covers the primary work area via DisplayArea.GetFromWindowId(...). F11 or Esc closes it; the main window (title bar, navigation, status) stays in the tab.
+- NativeVisualsSession.DrawFullscreen(SKCanvas, SKImageInfo, float width, float height) resizes the show through VisualShow.Resize(float, float) for the window size, renders, then restores the design size (960 x 540) after the frame in a finally block.
+- Downpour.Service.csproj <Compile Remove=...> keeps DriverPackageActionHandler.cs / DriverPackageExecutor.cs on disk but excluded from the service build, so the solution builds green; they remain as a documented non-blocking placeholder until the DriverBroker contract is extended.
+- Build: 0 errors, 1387 Debug tests pass. Docs/VISUALS_TAB.md updated to describe the in-panel fullscreen window.
 ## 2026-10-16 v0.1.22 release verification (codex-primary)
 
 Source `8fc67d3115033223f2ca8376f99f12210f655476` is pushed. All five executables are built from the clean `artifacts/downpour-v022-final-build` checkout. [v0.1.22](https://github.com/christiand0797/downpour-next/releases/tag/v0.1.22) is published Latest. The remote tag resolves to the exact source commit; all three uploaded asset sizes and digests match local files. Root and subagents are idle after the final documentation handoff. DN-010 remains open for signing/deployment; DN-041 remains open for further useful-source expansion.

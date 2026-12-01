@@ -45,7 +45,8 @@ harness), and about 18 ms in the live loop.
 ## Controls
 
 - **Start visuals** / **Stop visuals** in the tab; **Next theme**; theme picker ("All themes · shuffle" by default).
-  Everything runs inside the main Downpour window; there is no separate visuals window or process.
+  F11 toggles an in-panel fullscreen for the visuals canvas only: when the session is running, F11 opens a separate borderless top-level window hosting the same SKXamlCanvas (styled black, icon from Assets/AppIcon.ico) that covers the primary work area via DisplayArea.GetFromWindowId(...); F11 or Esc closes it. The main window - title bar, navigation, status - stays in the tab. The fullscreen window calls the session's DrawFullscreen(SKCanvas, SKImageInfo, float, float), which resizes the show through VisualShow.Resize(float, float) for the window size then restores the design size (960 x 540) after the frame.
+  Everything else runs inside the main Downpour window; this fullscreen window is a dedicated owner-owned overlay, not a separate visuals process.
 - `NativeVisualsSession.Tick()` is driven at 60 fps from a `DispatcherQueueTimer`; leaving the tab stops capture and
   drawing and returning resumes it.
 
