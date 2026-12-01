@@ -72,6 +72,21 @@ public sealed partial class BlossomScene : UserControl
     private double _nextTilt = 6, _tiltUntil, _tiltTarget;
     private double _nextBlink = 3, _blinkUntil, _nextSlowBlink = 20, _slowBlinkUntil;
     private double _nextFlick = 5, _flickUntil;
+    private bool _hovered;
+    private double _purrUntil;
+    private double _petNudgeUntil;
+    private double _nextYawn = 18, _yawnUntil;
+    private double _nextZzz = 8;
+    private readonly Canvas _heartLayer = new() { IsHitTestVisible = false };
+    private readonly List<Heart> _hearts = [];
+    private readonly Queue<TextBlock> _heartPool = new();
+
+    private sealed class Heart
+    {
+        public required TextBlock Shape { get; init; }
+        public required TranslateTransform Move { get; init; }
+        public double X, Y, Vy, Life, Age;
+    }
 
     private sealed class Petal
     {
@@ -82,7 +97,8 @@ public sealed partial class BlossomScene : UserControl
 
     public BlossomScene()
     {
-        IsHitTestVisible = false;
+        // The scene is visually overlaid but only Kuro himself catches input; everything else stays click-through.
+        IsHitTestVisible = true;
         HorizontalAlignment = HorizontalAlignment.Stretch;
         VerticalAlignment = VerticalAlignment.Stretch;
         _animate = !AppPreferences.ReduceMotion && new Windows.UI.ViewManagement.UISettings().AnimationsEnabled;
@@ -132,8 +148,18 @@ public sealed partial class BlossomScene : UserControl
         _overlay.Children.Add(_cat);
         _overlay.Children.Add(_fireflyLayer);
         _overlay.Children.Add(_petalLayer);
+        _overlay.Children.Add(_heartLayer);
         _overlay.Children.Add(_labels);
         Content = _overlay;
+
+        // Kuro can be petted; the rest of the overlay has no background and no hit-testable children, so it passes clicks through.
+        _cat.IsHitTestVisible = true;
+        _cat.Background = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)); // make the whole cat bounds easy to pet
+        ToolTipService.SetToolTip(_cat, "Pet Kuro");
+        AutomationProperties.SetName(_cat, "Kuro the cat — click to pet");
+        _cat.PointerPressed += (_, e) => { Pet(); e.Handled = true; };
+        _cat.PointerEntered += (_, _) => _hovered = true;
+        _cat.PointerExited += (_, _) => _hovered = false;
         AutomationProperties.SetName(this, "Sakura Sentinel: cherry petals fall onto the page faster as system load rises; Kuro the cat sits on a card");
         UpdateStatus();
 
@@ -199,6 +225,8 @@ public sealed partial class BlossomScene : UserControl
     private void UpdateStatus()
     {
         var mood = _threats > 0 ? $"on guard · {_threats} open threat{(_threats == 1 ? "" : "s")}"
+            : _time < _purrUntil ? "purring"
+            : _time < _yawnUntil ? "yawning"
             : ActivityMood is { } playing ? playing
             : _load < 0.25 ? "calm" : _load < 0.55 ? "curious" : _load < 0.8 ? "restless" : "hunting the storm";
         _status.Text = $"LOAD {_load * 100:0}%  ·  KURO IS {mood.ToUpperInvariant()}";
@@ -477,6 +505,70 @@ public sealed partial class BlossomScene : UserControl
     private static readonly Color FurColor = Color.FromArgb(255, 9, 6, 14);
     private static readonly Color RimColor = Color.FromArgb(215, 255, 150, 214);
 
+    /// <summary>A small interaction: petting makes Kuro purr, perk up, and float a heart.</summary>
+    private void Pet()
+    {
+        if (_cat.Visibility != Visibility.Visible) return;
+        if (!_animate) { _status.Text = $"LOAD {_load * 100:0}%  ·  KURO IS PURRING"; return; }
+        if (_activity == CatActivity.LyingDown) _activityEnd = _time; // wake up for pets
+        _purrUntil = _time + 4.5;
+        _petNudgeUntil = _time + 0.45;
+        _nextYawn = Math.Max(_nextYawn, _time + 12);
+        _nextZzz = _time + 8;
+        SpawnHeart();
+        if (_random.NextDouble() < 0.45) SpawnHeart();
+        UpdateStatus();
+    }
+
+    private void SpawnHeart() => SpawnFloater("♥", 14, Color.FromArgb(255, 255, 150, 214), 18, -18 - _random.NextDouble() * 14, 1.8 + _random.NextDouble() * 0.8);
+
+    private void SpawnZzz() => SpawnFloater(_random.NextDouble() < 0.5 ? "z" : "Z", 11 + _random.NextDouble() * 4, Color.FromArgb(220, 170, 225, 255), 14, -10 - _random.NextDouble() * 8, 2.0 + _random.NextDouble() * 0.8);
+
+    private void SpawnFloater(string text, double fontSize, Color color, double drift, double vy, double life)
+    {
+        var shape = _heartPool.Count > 0 ? _heartPool.Dequeue() : new TextBlock { IsHitTestVisible = false };
+        shape.Text = text;
+        shape.FontSize = fontSize;
+        shape.Foreground = new SolidColorBrush(color);
+        if (shape.Parent is null) _heartLayer.Children.Add(shape);
+        shape.Opacity = 1;
+        shape.Visibility = Visibility.Visible;
+        var move = shape.RenderTransform as TranslateTransform ?? new TranslateTransform();
+        shape.RenderTransform = move;
+        var headX = _catOrigin.X + (45 + _pose.TranslateX + (_headShift.X + _headPose.X) * 0.3) * CatScale;
+        var headY = _catOrigin.Y + (18 + _pose.TranslateY) * CatScale;
+        var heart = new Heart
+        {
+            Shape = shape, Move = move,
+            X = headX + (_random.NextDouble() - 0.5) * drift,
+            Y = headY - 6 - _random.NextDouble() * 10,
+            Vy = vy,
+            Life = life, Age = 0,
+        };
+        move.X = heart.X;
+        move.Y = heart.Y;
+        _hearts.Add(heart);
+    }
+
+    private void AnimateHearts(double dt)
+    {
+        for (var i = _hearts.Count - 1; i >= 0; i--)
+        {
+            var h = _hearts[i];
+            h.Age += dt;
+            h.Y += h.Vy * dt;
+            h.X += Math.Sin(h.Age * 3.4 + h.X * 0.1) * 8 * dt;
+            var t = h.Age / h.Life;
+            h.Shape.Opacity = t < 0.7 ? 1 : Math.Max(0, 1 - (t - 0.7) / 0.3);
+            h.Move.X = h.X;
+            h.Move.Y = h.Y;
+            if (h.Age < h.Life) continue;
+            h.Shape.Visibility = Visibility.Collapsed;
+            _heartPool.Enqueue(h.Shape);
+            _hearts.RemoveAt(i);
+        }
+    }
+
     private (Ellipse LeftEye, Ellipse RightEye) DrawCat()
     {
         var fur = new SolidColorBrush(FurColor);
@@ -542,6 +634,39 @@ public sealed partial class BlossomScene : UserControl
             torso.Children.Add(new Line { X1 = x, Y1 = y, X2 = x + dx - jitter, Y2 = y + dy, Stroke = rim, StrokeThickness = 1, Opacity = 0.75 });
         }
         _cat.Children.Add(torso);
+
+        // Collar: a slim cyan HUD band with a small tag, so Kuro belongs in Downpour.
+        var collar = new Microsoft.UI.Xaml.Shapes.Path
+        {
+            Stroke = new SolidColorBrush(Color.FromArgb(230, 0x00, 0xE5, 0xFF)),
+            StrokeThickness = 2.4,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round,
+            Data = new PathGeometry
+            {
+                Figures =
+                {
+                    new PathFigure
+                    {
+                        StartPoint = new Point(34, 52),
+                        Segments = { new QuadraticBezierSegment { Point1 = new Point(45, 58), Point2 = new Point(56, 52) } }
+                    }
+                }
+            }
+        };
+        torso.Children.Add(collar);
+        var tagRing = new Ellipse { Width = 4.5, Height = 4.5, Stroke = new SolidColorBrush(Color.FromArgb(255, 0x8A, 0xF6, 0xFF)), StrokeThickness = 0.8 };
+        Canvas.SetLeft(tagRing, 42.8); Canvas.SetTop(tagRing, 55.5);
+        torso.Children.Add(tagRing);
+        var tag = new Border
+        {
+            Width = 8, Height = 6, CornerRadius = new CornerRadius(1.5),
+            Background = new SolidColorBrush(Color.FromArgb(235, 0x00, 0xE5, 0xFF)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(255, 0xEA, 0xFB, 0xFF)),
+            BorderThickness = new Thickness(0.5),
+        };
+        Canvas.SetLeft(tag, 41); Canvas.SetTop(tag, 58.5);
+        torso.Children.Add(tag);
 
         // Head: wider than tall, with cheek ruff, rounded ears with pink inner ears and tufts.
         _headTilt.CenterX = 30;
@@ -774,9 +899,51 @@ public sealed partial class BlossomScene : UserControl
         _breath.ScaleY = 1 + 0.018 * Math.Sin(_time * 1.6);
         _breath.ScaleX = 1 - 0.008 * Math.Sin(_time * 1.6);
         var tailSpeed = 1.1 + _load * 4.5 + (_threats > 0 ? 2 : 0);
-        _tailRotation.Angle = Math.Sin(_time * tailSpeed) * (22 + _load * 12) + Math.Sin(_time * tailSpeed * 2.3) * 4;
+        var purrLift = _time < _purrUntil ? -18 : 0;
+        _tailRotation.Angle = purrLift + Math.Sin(_time * tailSpeed) * (22 + _load * 12) + Math.Sin(_time * tailSpeed * 2.3) * 4;
         SweepPetals();
         AnimatePlay(dt);
+
+        // Character: purr when petted, a happy nudge, hover attention, and the occasional yawn.
+        var purring = _time < _purrUntil;
+        if (purring && _activity == CatActivity.Sitting)
+        {
+            var purr = Math.Sin(_time * 42) * 0.55;
+            _pose.TranslateY += purr * 0.25;
+            _pose.Rotation += purr * 0.35;
+            _breath.ScaleY += Math.Abs(Math.Sin(_time * 21)) * 0.008;
+        }
+        if (_time < _petNudgeUntil && _activity == CatActivity.Sitting)
+        {
+            var nudge = 1 - (_petNudgeUntil - _time) / 0.45;
+            _headPose.Y += -3.5 * Math.Sin(nudge * Math.PI);
+        }
+        if ((_hovered || purring) && _threats == 0)
+        {
+            _leftEar.Angle += (-10 - _leftEar.Angle) * Math.Min(1, dt * 10);
+            _rightEar.Angle += (10 - _rightEar.Angle) * Math.Min(1, dt * 10);
+        }
+        if (_time >= _nextYawn && _threats == 0 && _activity == CatActivity.Sitting && !purring && _lie < 0.2)
+        {
+            _yawnUntil = _time + 1.6;
+            _nextYawn = _time + 22 + _random.NextDouble() * 28;
+            UpdateStatus();
+        }
+        var yawning = _time < _yawnUntil;
+        if (yawning)
+        {
+            var yp = 1 - Math.Abs((_yawnUntil - _time) / 0.8 - 1); // 0..1..0
+            _headPose.Y += -2.0 * yp;
+            _headTilt.Angle += (-6 * yp - _headTilt.Angle) * Math.Min(1, dt * 4);
+        }
+        if (_lie > 0.75 && _threats == 0 && _time >= _nextZzz)
+        {
+            SpawnZzz();
+            _nextZzz = _time + 2.4 + _random.NextDouble() * 2.2;
+        }
+        AnimateHearts(dt);
+        if (_time >= _purrUntil && _time - dt < _purrUntil) UpdateStatus();
+        if (_time >= _yawnUntil && _time - dt < _yawnUntil) UpdateStatus();
 
         // Tail tip curls with the swish and gives an extra flick now and then (more often when restless).
         if (_time >= _nextFlick)
@@ -820,7 +987,8 @@ public sealed partial class BlossomScene : UserControl
             _glanceUntil = _time + 2.2;
             _nextGlance = _time + 16 + _random.NextDouble() * 20;
         }
-        var glancing = _time >= _glanceUntil || _threats > 0;
+        var wantsAttention = _hovered || _time < _purrUntil;
+        var glancing = _time >= _glanceUntil || _threats > 0 || wantsAttention;
         _headShift.X += ((glancing ? -5 : 0) - _headShift.X) * Math.Min(1, dt * 6);
         SetEyes(glancing);
         // Quick blinks, and when calm a slow blink (a cat's sign of trust).
@@ -834,8 +1002,12 @@ public sealed partial class BlossomScene : UserControl
             _slowBlinkUntil = _time + 1.4;
             _nextSlowBlink = _time + 25 + _random.NextDouble() * 20;
         }
+        var purringNow = _time < _purrUntil;
+        var yawningNow = _time < _yawnUntil;
+        var yawnSquint = yawningNow ? 0.35 + 0.65 * Math.Abs((_yawnUntil - _time) / 0.8 - 1) : 1;
+        var happyCap = purringNow ? 0.62 : 1;
         var openness = _time < _slowBlinkUntil ? 0.15 + 0.85 * Math.Abs(Math.Cos((_slowBlinkUntil - _time) / 1.4 * Math.PI)) : _time < _blinkUntil ? 0.1 : 1;
-        _eyeScale.ScaleY = Math.Min(openness, _eyeCap);
+        _eyeScale.ScaleY = Math.Min(openness, Math.Min(_eyeCap, Math.Min(happyCap, yawnSquint)));
     }
 
     /// <summary>The top edge of the first card a petal crosses this frame, if any.</summary>

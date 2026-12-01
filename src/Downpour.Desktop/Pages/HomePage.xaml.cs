@@ -1,6 +1,9 @@
 using System.Collections.ObjectModel;
+using System.Net.Http;
+using System.Text.Json;
 using Downpour.Contracts;
 using Downpour.Core;
+using Downpour_Desktop.Weather;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Controls;
@@ -35,6 +38,9 @@ public sealed partial class HomePage : Page
     private ChartGrid? _resourceGrid;
     private ChartLineRenderer? _cpuSeries;
     private ChartLineRenderer? _memorySeries;
+    private WeatherSnapshot? _weather;
+    private DateTimeOffset _weatherAttemptedAt = DateTimeOffset.MinValue;
+    private bool _weatherRequestInFlight;
 
     public ObservableCollection<DashboardProcessRow> Processes { get; } = [];
 
@@ -49,12 +55,18 @@ public sealed partial class HomePage : Page
         GaugeHost.Children.Add(_memoryGauge);
 
         _snapshotTimer = DispatcherQueue.GetForCurrentThread().CreateTimer();
-        _snapshotTimer.Interval = TimeSpan.FromSeconds(1);
+        _snapshotTimer.Interval = TimeSpan.FromMilliseconds(500);
         _snapshotTimer.IsRepeating = true;
-        _snapshotTimer.Tick += async (_, _) => { await RefreshSnapshotAsync(); await RefreshSecurityAsync(); };
+        _snapshotTimer.Tick += async (_, _) =>
+        {
+            await RefreshSnapshotAsync();
+            await RefreshSecurityAsync();
+            if (DateTimeOffset.UtcNow - _weatherAttemptedAt > TimeSpan.FromMinutes(10)) await RefreshWeatherAsync();
+        };
         _snapshotTimer.Start();
         _ = RefreshSnapshotAsync();
         _ = RefreshSecurityAsync();
+        _ = RefreshWeatherAsync();
     }
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
@@ -64,6 +76,7 @@ public sealed partial class HomePage : Page
         UpdateStormModeButton(StormModeController.CurrentMode);
         if (!_snapshotTimer.IsRunning) _snapshotTimer.Start();
         _ = RefreshSnapshotAsync();
+        if (DateTimeOffset.UtcNow - _weatherAttemptedAt > TimeSpan.FromMinutes(10)) _ = RefreshWeatherAsync();
     }
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)
@@ -287,6 +300,176 @@ public sealed partial class HomePage : Page
         }
     }
 
+    private async void WeatherRefreshButton_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e) =>
+        await RefreshWeatherAsync(force: true);
+
+    /// <summary>
+    /// Approximate local forecast from the public IP and Open-Meteo. The card keeps the last good reading
+    /// when the network is unavailable and says so instead of blanking out.
+    /// </summary>
+    private async Task RefreshWeatherAsync(bool force = false)
+    {
+        if (_weatherRequestInFlight) return;
+        if (!force && DateTimeOffset.UtcNow - _weatherAttemptedAt < TimeSpan.FromMinutes(10)) return;
+
+        _weatherAttemptedAt = DateTimeOffset.UtcNow;
+        _weatherRequestInFlight = true;
+        WeatherStatus.Text = _weather is null ? "Locating…" : "Refreshing…";
+        try
+        {
+            var snapshot = await WeatherService.FetchAsync();
+            _weather = snapshot;
+            RenderWeather(snapshot);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException
+                                              or JsonException or InvalidOperationException or FormatException)
+        {
+            if (_weather is null)
+            {
+                WeatherStatus.Text = "Offline";
+                WeatherCondition.Text = "Forecast unavailable";
+                WeatherDetail.Text = "No answer from the weather service. Check the connection and refresh.";
+                WeatherPlace.Text = "Local conditions";
+                WeatherChartEmpty.Text = "The hourly forecast appears once the weather service answers";
+                WeatherChartEmpty.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
+            }
+            else
+            {
+                WeatherStatus.Text = $"Offline · last update {_weather.Retrieved:HH:mm}";
+            }
+        }
+        finally
+        {
+            _weatherRequestInFlight = false;
+        }
+    }
+
+    private void RenderWeather(WeatherSnapshot snapshot)
+    {
+        var (condition, glyph) = WeatherText.Describe(snapshot.Code, snapshot.IsDay);
+        WeatherGlyph.Text = glyph;
+        WeatherTemp.Text = snapshot.TemperatureText;
+        WeatherCondition.Text = condition;
+        WeatherDetail.Text = $"Feels like {snapshot.FeelsLikeText} · Wind {snapshot.WindText} · Humidity {snapshot.Humidity}%";
+        WeatherPlace.Text = snapshot.LocationText;
+        WeatherStatus.Text = $"Updated {snapshot.Retrieved:HH:mm} · {snapshot.Hours.Count} h ahead";
+        RenderWeatherDays(snapshot);
+        DrawWeatherChart();
+    }
+
+    private void RenderWeatherDays(WeatherSnapshot snapshot)
+    {
+        WeatherDays.Children.Clear();
+        var dim = new SolidColorBrush(Color.FromArgb(200, 0x9C, 0xC9, 0xDC));
+        foreach (var day in snapshot.Days)
+        {
+            var (_, glyph) = WeatherText.Describe(day.Code, true);
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+            row.Children.Add(new TextBlock
+            {
+                Text = day.Date.DayOfWeek.ToString()[..3], FontSize = 11, Width = 30, Foreground = dim
+            });
+            row.Children.Add(new TextBlock
+            {
+                Text = glyph, FontFamily = new FontFamily("Segoe UI Emoji"), FontSize = 12, Width = 20
+            });
+            row.Children.Add(new TextBlock
+            {
+                Text = $"{Math.Round(day.Max)}° / {Math.Round(day.Min)}°", FontSize = 11, Width = 62
+            });
+            row.Children.Add(new TextBlock
+            {
+                Text = $"{day.RainChance}%", FontSize = 11, Width = 30, Foreground = dim
+            });
+            WeatherDays.Children.Add(row);
+        }
+    }
+
+    private void WeatherChart_SizeChanged(object sender, Microsoft.UI.Xaml.SizeChangedEventArgs e) => DrawWeatherChart();
+
+    /// <summary>Hourly temperature line with rain-chance columns, drawn at the card's current width.</summary>
+    private void DrawWeatherChart()
+    {
+        WeatherChart.Children.Clear();
+        var hours = _weather?.Hours;
+        var width = WeatherChart.ActualWidth;
+        var height = WeatherChart.ActualHeight;
+        if (hours is null || hours.Count < 2 || width < 60 || height < 40)
+        {
+            WeatherChartEmpty.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
+            return;
+        }
+        WeatherChartEmpty.Visibility = Microsoft.UI.Xaml.Visibility.Collapsed;
+
+        var minimum = hours.Min(point => point.Temperature);
+        var maximum = hours.Max(point => point.Temperature);
+        if (maximum - minimum < 2)
+        {
+            maximum += 1;
+            minimum -= 1;
+        }
+
+        const double left = 6, right = 6, top = 18, bottom = 18;
+        var plotWidth = width - left - right;
+        var plotHeight = height - top - bottom;
+        double X(int index) => left + plotWidth * index / (hours.Count - 1);
+        double Y(double value) => top + (1 - (value - minimum) / (maximum - minimum)) * plotHeight;
+
+        for (var index = 0; index < hours.Count; index++)
+        {
+            var chance = hours[index].RainChance / 100d;
+            if (chance < 0.02) continue;
+            var barHeight = Math.Max(2, chance * plotHeight * 0.6);
+            var bar = new Rectangle
+            {
+                Width = Math.Max(3, plotWidth / hours.Count - 4),
+                Height = barHeight,
+                RadiusX = 1,
+                RadiusY = 1,
+                Fill = new SolidColorBrush(Color.FromArgb(64, 0x00, 0xE5, 0xFF))
+            };
+            Canvas.SetLeft(bar, X(index) - bar.Width / 2);
+            Canvas.SetTop(bar, height - bottom - barHeight);
+            WeatherChart.Children.Add(bar);
+        }
+
+        var line = new Polyline
+        {
+            Stroke = new SolidColorBrush(Color.FromArgb(255, 0x5C, 0xEE, 0xFF)),
+            StrokeThickness = 1.8,
+            StrokeLineJoin = PenLineJoin.Round
+        };
+        for (var index = 0; index < hours.Count; index++)
+        {
+            line.Points.Add(new Point(X(index), Y(hours[index].Temperature)));
+        }
+        WeatherChart.Children.Add(line);
+
+        var dotBrush = new SolidColorBrush(Color.FromArgb(255, 0xEA, 0xFB, 0xFF));
+        var labelBrush = new SolidColorBrush(Color.FromArgb(170, 0x9C, 0xC9, 0xDC));
+        for (var index = 0; index < hours.Count; index++)
+        {
+            var dot = new Ellipse { Width = 3.6, Height = 3.6, Fill = dotBrush };
+            Canvas.SetLeft(dot, X(index) - 1.8);
+            Canvas.SetTop(dot, Y(hours[index].Temperature) - 1.8);
+            WeatherChart.Children.Add(dot);
+
+            if (index % 3 != 0 && index != hours.Count - 1) continue;
+            var hour = new TextBlock { Text = hours[index].Time.ToString("h tt"), FontSize = 9, Foreground = labelBrush };
+            Canvas.SetLeft(hour, X(index) - 14);
+            Canvas.SetTop(hour, height - bottom + 4);
+            WeatherChart.Children.Add(hour);
+
+            var temperature = new TextBlock
+            {
+                Text = $"{Math.Round(hours[index].Temperature)}°", FontSize = 9, Foreground = labelBrush
+            };
+            Canvas.SetLeft(temperature, X(index) - 9);
+            Canvas.SetTop(temperature, Y(hours[index].Temperature) - 16);
+            WeatherChart.Children.Add(temperature);
+        }
+    }
+
     private async Task RefreshSnapshotAsync()
     {
         if (_snapshotRequestInFlight) return;
@@ -318,7 +501,7 @@ public sealed partial class HomePage : Page
 
             App.MarkSensorServiceConnected();
             SensorHeadline.Text = "Sensor service connected · live";
-            SensorDescription.Text = "Downpour is online with live local measurements updating every second. Detections feed Triage; response actions run only after you confirm each one.";
+            SensorDescription.Text = "Downpour is online with live local measurements updating twice a second. Detections feed Triage; response actions run only after you confirm each one.";
             SensorBadge.Text = "ONLINE";
             SensorDot.Fill = new SolidColorBrush(Color.FromArgb(255, 73, 227, 193));
             var captured = snapshot.CapturedAtUtc.ToLocalTime();
@@ -334,7 +517,7 @@ public sealed partial class HomePage : Page
                 "Confirm to act", "Detection is automatic; quarantine, process, firewall, and USB actions need your confirmation");
 
             _history.Enqueue(new ResourceSample(snapshot.CpuPercent, memoryPercent));
-            while (_history.Count > 120) _history.Dequeue();
+            while (_history.Count > 240) _history.Dequeue();
             DrawResourceChart();
 
             var dashboardProcesses = snapshot.TopProcesses.Take(8).ToArray();
@@ -365,7 +548,7 @@ public sealed partial class HomePage : Page
                 "—", "No current service data", "Unknown", "Current sample unavailable");
             CollectionReconciler.Apply(Processes, Array.Empty<DashboardProcessRow>(), row => row.ProcessId, (_, _) => { });
             _history.Enqueue(new ResourceSample(null, null));
-            while (_history.Count > 120) _history.Dequeue();
+            while (_history.Count > 240) _history.Dequeue();
             DrawResourceChart();
             ChartEmpty.Text = "Sample unavailable · waiting for current telemetry";
             ChartEmpty.Visibility = Microsoft.UI.Xaml.Visibility.Visible;

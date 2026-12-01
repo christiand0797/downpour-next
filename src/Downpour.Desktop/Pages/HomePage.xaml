@@ -108,6 +108,54 @@
                 </Border>
             </Grid>
 
+            <Border x:Name="WeatherCard" Padding="16,13" CornerRadius="12"
+                    Background="{StaticResource DownpourSurfaceBrush}" BorderBrush="{StaticResource DownpourStrokeBrush}" BorderThickness="1">
+                <Grid RowSpacing="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <StackPanel Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Text="LOCAL CONDITIONS" FontSize="11" FontWeight="SemiBold" CharacterSpacing="120" Foreground="{StaticResource HudTextDimBrush}" VerticalAlignment="Center" />
+                                <TextBlock x:Name="WeatherStatus" Text="Locating…" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <TextBlock x:Name="WeatherGlyph" Text="🌧" FontFamily="Segoe UI Emoji" FontSize="28" VerticalAlignment="Center" />
+                                <TextBlock x:Name="WeatherTemp" Text="—" FontSize="30" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <StackPanel Spacing="3" VerticalAlignment="Center">
+                                    <TextBlock x:Name="WeatherCondition" Text="Waiting for the forecast" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="WeatherDetail" Text="Feels like — · Wind — · Humidity —" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6" HorizontalAlignment="Right">
+                            <Button x:Name="WeatherRefreshButton" Content="⟳  Refresh" Click="WeatherRefreshButton_Click" Padding="10,5"
+                                    Background="#B30A1727" BorderBrush="#8849D9EF" BorderThickness="1" Foreground="#FF8DEBFA"
+                                    FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                            <TextBlock x:Name="WeatherPlace" Text="—" FontSize="11" TextAlignment="Right" MaxWidth="280" TextWrapping="Wrap"
+                                       Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Grid.Row="1" ColumnSpacing="16" MinHeight="104">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <Canvas x:Name="WeatherChart" IsHitTestVisible="False" SizeChanged="WeatherChart_SizeChanged"
+                                AutomationProperties.Name="Hourly temperature and rain chance for the next twelve hours" />
+                        <TextBlock x:Name="WeatherChartEmpty" Grid.ColumnSpan="2" Text="Hourly forecast appears when the weather service answers"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" TextWrapping="Wrap" TextAlignment="Center"
+                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                        <StackPanel x:Name="WeatherDays" Grid.Column="1" Spacing="5" VerticalAlignment="Center" />
+                    </Grid>
+
+                    <TextBlock Grid.Row="2" FontSize="10" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                               Text="Approximate location from your public IP · forecast by Open-Meteo · refreshed every 10 minutes" />
+                </Grid>
+            </Border>
+
             <Grid ColumnSpacing="12">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                 <Border Padding="15" CornerRadius="10" Background="{StaticResource DownpourSurfaceElevatedBrush}" BorderBrush="{StaticResource DownpourMutedStrokeBrush}" BorderThickness="1">
@@ -170,8 +218,8 @@
                 </Grid>
             </Border>
         </StackPanel>
-        <!-- Sakura Sentinel overlay: petals land on the cards above; click-through. -->
-        <ContentControl x:Name="SakuraLayer" IsHitTestVisible="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+        <!-- Sakura Sentinel overlay: petals fall over cards; Kuro himself is the only interactive spot. -->
+        <ContentControl x:Name="SakuraLayer" IsHitTestVisible="True" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
       </Grid>
     </ScrollViewer>
 </Page>
