@@ -34,6 +34,9 @@ public partial class App : Application
             ? app._sensorService.EnsureRunningAsync()
             : Task.CompletedTask;
 
+    /// <summary>Raised as the main window closes so overlays can shut down with it.</summary>
+    internal static event Action? MainWindowClosing;
+
     /// <summary>Bring the main window back after an overlay closes, so the next F11 reaches the page.</summary>
     internal static void FocusMainWindow()
     {
@@ -123,6 +126,9 @@ public partial class App : Application
         _sensorService = sensorService;
         _window.Closed += (_, _) =>
         {
+            // A fullscreen overlay is a separate top-level window; without this it would keep the
+            // process alive after Downpour is closed.
+            MainWindowClosing?.Invoke();
             _notifier?.Dispose();
             _tray?.Dispose();
             sensorService.Dispose();

@@ -242,6 +242,7 @@ public sealed partial class VisualsPage : Page
 
         _fullscreenWindow = fullscreenWindow;
         _isFullscreen = true;
+        App.MainWindowClosing += OnMainWindowClosing;
         SetStatus("Fullscreen", "Press F11 or Esc to exit");
     }
 
@@ -264,6 +265,7 @@ public sealed partial class VisualsPage : Page
         if (!_isFullscreen) return;
         _isFullscreen = false;
         _fullscreenWindow = null;
+        App.MainWindowClosing -= OnMainWindowClosing;
         Surface.Invalidate();
 
         if (_session.Running)
@@ -275,6 +277,16 @@ public sealed partial class VisualsPage : Page
         {
             SetStatus("Stopped", "Visuals stopped");
         }
+    }
+
+    /// <summary>Close the overlay without trying to restore focus to a window that is closing.</summary>
+    private void OnMainWindowClosing()
+    {
+        _isFullscreen = false;
+        App.MainWindowClosing -= OnMainWindowClosing;
+        var window = _fullscreenWindow;
+        _fullscreenWindow = null;
+        try { window?.Close(); } catch { /* the app is shutting down */ }
     }
 
     /// <summary>The work area of the display that currently holds the main window.</summary>
