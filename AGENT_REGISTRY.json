@@ -6,9 +6,9 @@
       "id": "codex-primary",
       "role": "primary",
       "taskId": "DN-041",
-      "status": "active",
+      "status": "idle",
       "heartbeatUtc": "2026-10-18T21:38:18.9925607+00:00",
-      "notes": "DN-041 integration: full HaGeZi, compact index, source freshness, local paged browser; DN-042 incomplete installer search correction. Completing tests/review before v0.1.23 build/release. Handoff docs updated."
+      "notes": "DN-041 integration: full HaGeZi, compact index, source freshness, local paged browser; DN-042 incomplete installer search correction. Completing tests/review before v0.1.23 build/release. Handoff docs updated. Marked idle by DN-103 audit: heartbeat older than six weeks and no matching handoff activity."
     },
     {
       "id": "v29_action_map",
@@ -94,9 +94,9 @@
       "id": "antigravity-worker",
       "role": "primary",
       "taskId": "DN-008",
-      "status": "active",
+      "status": "idle",
       "heartbeatUtc": "2026-10-07T21:00:00Z",
-      "notes": "Completed DN-008 Phase 4 (Reversible USB Device Instance Block & USBSTOR mass storage toggle with immutable deny-list protecting root hubs, controllers, keyboards, mice, touchpads, and boot disk; PnP CM_Locate/Disable/Enable devnode backend; atomic durable blocked list; 60s consent tokens; caller verification; audit logging; UsbPage & RemediationPage UI; 773/773 tests pass). Next: DN-008 Phase 5 (host emergency isolation with auto-expiry)."
+      "notes": "Completed DN-008 Phase 4 (Reversible USB Device Instance Block & USBSTOR mass storage toggle with immutable deny-list protecting root hubs, controllers, keyboards, mice, touchpads, and boot disk; PnP CM_Locate/Disable/Enable devnode backend; atomic durable blocked list; 60s consent tokens; caller verification; audit logging; UsbPage & RemediationPage UI; 773/773 tests pass). Next: DN-008 Phase 5 (host emergency isolation with auto-expiry). Marked idle by DN-103 audit: heartbeat older than six weeks and no matching handoff activity."
     },
     {
       "id": "claude-parity-audit",
@@ -150,25 +150,25 @@
       "id": "freshness",
       "role": "agent",
       "taskId": "DN-041",
-      "status": "active",
+      "status": "idle",
       "heartbeatUtc": "2026-10-17T11:26:02.6885282-06:00",
-      "notes": "Delegated DN-041 implementation/review; root manages registry."
+      "notes": "Delegated DN-041 implementation/review; root manages registry. Marked idle by DN-103 audit: heartbeat older than six weeks and no matching handoff activity."
     },
     {
       "id": "compact_index",
       "role": "agent",
       "taskId": "DN-041",
-      "status": "active",
+      "status": "idle",
       "heartbeatUtc": "2026-10-17T11:26:02.6989418-06:00",
-      "notes": "Delegated DN-041 implementation/review; root manages registry."
+      "notes": "Delegated DN-041 implementation/review; root manages registry. Marked idle by DN-103 audit: heartbeat older than six weeks and no matching handoff activity."
     },
     {
       "id": "source_health",
       "role": "agent",
       "taskId": "DN-042",
-      "status": "active",
+      "status": "idle",
       "heartbeatUtc": "2026-10-17T11:26:02.6991614-06:00",
-      "notes": "Direct-operation audit complete; implementing fail-closed WUA installer search outcome handling and tests. Then independent source/index review."
+      "notes": "Direct-operation audit complete; implementing fail-closed WUA installer search outcome handling and tests. Then independent source/index review. Marked idle by DN-103 audit: heartbeat older than six weeks and no matching handoff activity."
     },
     {
       "id": "buffy",
@@ -208,7 +208,7 @@
       "taskId": "DN-103",
       "status": "active",
       "heartbeatUtc": "2026-12-01T04:30:00Z",
-      "notes": "Auditing the whole repository; fixes and evidence recorded in DN-049."
+      "notes": "DN-103 whole-project audit: release-line reconciliation, task-ID cleanup, build/docs/driver fixes; continuing with security review and audit passes."
     }
   ]
 }

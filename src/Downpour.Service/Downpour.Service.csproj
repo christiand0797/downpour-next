@@ -42,8 +42,5 @@
   </ItemGroup>
   
 
-  <ItemGroup>
-    <Compile Remove="DriverPackageActionHandler.cs;DriverPackageExecutor.cs" />
-  </ItemGroup>
 
 </Project>

@@ -1,5 +1,21 @@
 # Downpour Next shared context
 
+## Current state (2026-12-01)
+
+- **Latest published release:** v0.1.44 (GitHub Latest, 2026-11-28). `main` now contains that tag through merge
+  `444d9b4`, so the shipped security/feed/onboarding work is no longer orphaned. The merge also keeps the newer
+  Dashboard weather, first-run setup, 48-scene Visuals tab, fullscreen fixes and the Dashboard **START VISUALS** shortcut.
+- **Build:** `dotnet build Downpour.slnx -c Debug` -> 0 warnings, 0 errors; `dotnet test ... --no-build` -> 1,564 passed.
+  The ten obsolete Skia warnings were removed by compositing through an `SKSurface` snapshot with `SKSamplingOptions`.
+- **Version:** `Directory.Build.props` remains 0.1.44, the last published version. Bump it only when cutting the next
+  release from this merged tree.
+- **Release tooling gap:** `AGENTS.md` names `Cut-Release.ps1`, `Invoke-Nightly.ps1`, `Register-NightlyTask.ps1`,
+  `Package-Portable.ps1` and `Test-Portable.ps1`, but `tools/release` contains only `sign-release.ps1`. DN-104 tracks
+  implementing or correcting those instructions before the next release.
+- **Audit:** DN-103 is in progress; the release-history merge, task-ID collisions (visuals tasks are DN-099..DN-103),
+  stale README/handoff claims and the obsolete driver-package duplicates have been corrected. Native release gates,
+  signing, clean-machine recovery and real in-app update acceptance remain open.
+
 ## 2026-11-27 build checkpoint (opencode-build-agent)
 
 Committed as `62f1cb8` on main:
@@ -1663,7 +1679,9 @@ picture froze once fullscreen.
   and `AGENT_REGISTRY.json` carry the new IDs.
 - Verification of the merged tree: `dotnet build Downpour.slnx -c Debug` -> 0 errors; `dotnet test Downpour.slnx -c
   Debug --no-build` -> 1,564 passed, 0 failed (the published line's 1,563 plus the merged tree's tests). The feed catalog
-  and parser take the shipped 0.1.44 behavior; the live-feed test is restored.
+  and parser take the shipped 0.1.44 behavior; the live-feed test is restored. The obsolete excluded
+  `DriverPackageActionHandler`/`Executor` duplicates were removed, matching v0.1.44's broker/inventory architecture, and
+  the stale `<Compile Remove>` was deleted.
 - The ten obsolete Skia `FilterQuality` warnings were then fixed by moving final compositing to an `SKSurface` snapshot
   drawn through `SKSamplingOptions` (linear) and removing the obsolete paint properties. Debug build -> 0 warnings,
   0 errors. The reflection harness now also renders three compositor frames through `VisualPresentation`: no exception,
