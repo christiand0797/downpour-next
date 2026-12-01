@@ -941,6 +941,27 @@
         "Theme titles are original; game references live only in documentation"
       ],
       "notes": "Dashboard START VISUALS navigates with a start flag consumed from the page parameter; the picker is derived from VisualShow.Catalog (49 entries: shuffle + 48 themes). New themes: slab-city, night-garage, heat-pursuit, canyon, festival-run, crash-lab, loop-track, wasteland, palm-sunset, drift-smoke, voxel-world, rally-stage. Audit fixes: capabilities.json lists 48 scenes, AGENT_REGISTRY updated, original titles, shared glow, filled Heat Pursuit lanes, visible Festival Run crowd, richer Crash Lab/Wasteland, navigation success signalling. Debug build 0 errors; 1387 tests pass; 48/48 render; 238/240 transitions; median scene cost 2.3-8.2 ms; UIA Status=Live; latest commit 0621624."
+    },
+    {
+      "id": "DN-049",
+      "title": "Whole-project audit pass: correctness, security invariants, docs and handoff",
+      "status": "in_progress",
+      "priority": "high",
+      "files": [
+        "SHARED_CONTEXT.md",
+        "WORK_QUEUE.json",
+        "AGENT_REGISTRY.json",
+        "TODO.md",
+        "capabilities.json"
+      ],
+      "acceptance": [
+        "Debug build and full test suite results recorded",
+        "Capability catalog routes, navigation and pages agree",
+        "Security-sensitive patterns and machine-specific data checked",
+        "Documentation claims, versions and release records match the code",
+        "Findings fixed or recorded with evidence"
+      ],
+      "notes": "Started 2026-12-01 by freebuff-project-audit; scope is the whole repository, continuing the earlier visuals audits. No product behavior change unless an audit finding requires one."
     }
   ]
 }
