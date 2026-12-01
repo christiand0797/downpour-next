@@ -1728,8 +1728,18 @@ picture froze once fullscreen.
   `-NoPublish` never advances the published state. `Package-Portable.ps1` no longer writes a README that claims the
   package is unsigned when a signing key was supplied.
 - Verified 2026-12-01: Release build and 1,585 tests; nightly package `artifacts/DownpourNext-nightly-20261201.zip`
-  (1,100 files, 984.4 MB expanded) with `artifacts/vnightly-20261201-evidence.json`; signed-manifest package on the
+  (1,100 files, 984.7 MB expanded) with `artifacts/vnightly-20261201-evidence.json`; signed-manifest package on the
   0.1.44 stage with an ephemeral RSA-3072 key (signature verifies, one flipped byte rejected, `.sig` inside the
   archive, listed in the checksum file, `signed: true` in evidence). Not exercised: the elevated route/window/
   visuals smoke, scheduled-task registration against Task Scheduler, and the online GitHub publish path. Two UAC
   prompts from an earlier attempted launch were still waiting at the secure desktop when this checkpoint was written.
+- Three independent audits reviewed the release channels (through `652c0ce`); the two blocking findings they raised
+  were fixed and re-checked: `-SkipSmoke` can no longer publish, and a repeat nightly replaces its own release
+  instead of attaching new assets to an old tag. The remaining gaps are unexercised paths, not known defects: the
+  elevated route/window/visuals smoke, Task Scheduler registration, online publish, the resume branch, and the
+  same-commit nightly reupload.
+- The owner asked for the app on the Dell monitor with visuals fullscreen and left running. The packaged Release
+  build needs elevation and two UAC prompts were waiting unattended, so the current Debug build was started at
+  10:05 with `--open-route visuals --visuals-fullscreen --display 2`: PID 34268, two maximized windows at
+  `(1917,-3)-(3843,1083)` on the 1920x1080 monitor at x=1920, visuals window titled `RAIN ON GLASS`. The packaged
+  `Downpour.Desktop.exe` still needs one elevated launch (or the two prompts cleared) to take its place.

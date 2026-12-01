@@ -217,6 +217,11 @@ $propsText = Get-Content -LiteralPath $buildPropsPath -Raw
 if ($propsText -match '<Version>([^<]+)</Version>' -and $Matches[1] -eq $Version -and $headSubject -eq "Release $tag") {
     Write-Host "Resuming $tag from the existing release commit $sourceCommit; the bump and commit are already in place." -ForegroundColor Yellow
 } else {
+    if ($propsText -match '<Version>([^<]+)</Version>' -and $Matches[1] -eq $Version) {
+        Fail ("Directory.Build.props already says $Version but HEAD is '$headSubject', not 'Release $tag'. " +
+            'A commit that is not the release commit must not be published under this tag: amend the release ' +
+            'commit message back to that subject, or bump the version and cut again.')
+    }
     $versionPattern = '<Version>[^<]+</Version>'
     if ($propsText -notmatch $versionPattern) { Fail 'Directory.Build.props has no <Version> element.' }
     $propsText = $propsText -replace $versionPattern, "<Version>$Version</Version>"
