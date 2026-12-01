@@ -75,8 +75,9 @@ raw access error:
 
 - **Nightly and stable runs need an elevated shell** because the packaged smoke starts the Release
 desktop, which carries `requireAdministrator`. The scheduled task is registered at `Highest` for that
-reason; running `Invoke-Nightly.ps1 -NoPublish -SkipSmoke` or `Cut-Release.ps1 -SkipSmoke` is the
-deliberate way to work unelevated.
+reason; running `Invoke-Nightly.ps1 -NoPublish -SkipSmoke` or `Cut-Release.ps1 -NoPublish -SkipSmoke` is
+the deliberate way to work unelevated. `-SkipSmoke` without `-NoPublish` is refused: an unverified
+package is never tagged or published.
 - **Registering or removing the scheduled task needs an elevated shell** (the task runs at `Highest`),
   but `-WhatIf` previews registration without touching Task Scheduler and works unelevated.
 - **A publishing run needs `gh` on PATH and authenticated, and `HEAD` equal to `origin/main`.**
@@ -161,7 +162,11 @@ launches the administrator-requesting desktop: a release that cannot be smoked m
 writes notes, bumps the version or creates a commit with no tag. It commits the version bump and
 notes, builds from that commit, packages, smokes, tags, pushes the commit and tag, publishes as
 Latest, and verifies the uploaded digests. If any gate fails, nothing is pushed and nothing is
-published. `-SkipSmoke` is for inspecting a local package, not for cutting a release.
+published. `-SkipSmoke` is for inspecting a local package with `-NoPublish`, not for cutting a release.
+
+A gate that fails after the release commit does not wedge the cut: re-running the same version resumes
+from the existing `Release v<version>` commit instead of failing on an empty commit. If a failed push
+left a local tag behind, the refusal names the `git tag -d v<version>` that clears it.
 
 ## Reusable pieces
 

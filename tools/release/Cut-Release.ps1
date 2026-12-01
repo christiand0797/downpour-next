@@ -113,7 +113,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $repo 'Downpour.slnx'))) { Fail "Not
 if (-not $SkipSmoke -and -not $DryRun -and -not (Test-Elevated)) {
     Fail ('The packaged smoke launches the Release desktop, which embeds a requireAdministrator manifest, so ' +
         'it would stop at a UAC prompt an unattended release cannot answer. Re-run from an elevated ' +
-        'PowerShell, or pass -SkipSmoke only to inspect a local package. Nothing was written, committed or tagged.')
+        'PowerShell, or pass -NoPublish -SkipSmoke only to inspect a local package. Nothing was written, committed or tagged.')
 }
 if (-not (Test-Path -LiteralPath $artifacts)) { New-Item -ItemType Directory -Path $artifacts | Out-Null }
 
@@ -139,7 +139,9 @@ if (-not $NoPublish) {
 }
 
 & git -C $repo rev-parse --verify --quiet "refs/tags/$tag" | Out-Null
-if ($LASTEXITCODE -eq 0) { Fail "Tag $tag already exists locally." }
+if ($LASTEXITCODE -eq 0) {
+    Fail "Tag $tag already exists locally. If an earlier run created it and never pushed it, delete it with: git tag -d $tag"
+}
 $remoteTag = & git -C $repo ls-remote --tags $remoteUrl "refs/tags/$tag"
 if ($LASTEXITCODE -ne 0) { Fail 'Could not query the remote for an existing tag.' }
 if ($remoteTag) { Fail "Tag $tag already exists on the remote." }
@@ -202,22 +204,29 @@ if ($DryRun) {
     else { Write-Host '  signing : none (unsigned package)' }
     Write-Host "  smoke   : Test-Portable.ps1$(if ($SkipSmoke) { ' (skipped by -SkipSmoke)' } else { ' (needs an elevated shell: the Release desktop requests administrator)' })"
     Write-Host "  tag     : $tag"
-    Write-Host "  publish : $(if ($NoPublish) { 'no (-NoPublish)' } else { 'push commit and tag, then GitHub release as Latest' })"
+    Write-Host "  publish : $(if ($NoPublish) { 'no (-NoPublish)' } elseif ($SkipSmoke) { 'refused: -SkipSmoke needs -NoPublish' } else { 'push commit and tag, then GitHub release as Latest' })"
     exit 0
 }
 
 # --- Version bump and commit ----------------------------------------------
 
+# A build, package or smoke failure leaves the release commit with no tag. Re-running the same version must
+# continue from that commit instead of dying in "nothing to commit" and leaving the cut wedged.
+$headSubject = (Invoke-Git @('log', '-1', '--pretty=%s')).Trim()
 $propsText = Get-Content -LiteralPath $buildPropsPath -Raw
-$versionPattern = '<Version>[^<]+</Version>'
-if ($propsText -notmatch $versionPattern) { Fail 'Directory.Build.props has no <Version> element.' }
-$propsText = $propsText -replace $versionPattern, "<Version>$Version</Version>"
-[IO.File]::WriteAllText($buildPropsPath, $propsText)
+if ($propsText -match '<Version>([^<]+)</Version>' -and $Matches[1] -eq $Version -and $headSubject -eq "Release $tag") {
+    Write-Host "Resuming $tag from the existing release commit $sourceCommit; the bump and commit are already in place." -ForegroundColor Yellow
+} else {
+    $versionPattern = '<Version>[^<]+</Version>'
+    if ($propsText -notmatch $versionPattern) { Fail 'Directory.Build.props has no <Version> element.' }
+    $propsText = $propsText -replace $versionPattern, "<Version>$Version</Version>"
+    [IO.File]::WriteAllText($buildPropsPath, $propsText)
 
-Invoke-Git @('add', 'Directory.Build.props', $notesRelative) | Out-Null
-Invoke-Git @('commit', '-m', "Release $tag") | Out-Null
-$sourceCommit = (Invoke-Git @('rev-parse', 'HEAD')).Trim()
-Write-Host "Release commit $sourceCommit" -ForegroundColor Cyan
+    Invoke-Git @('add', 'Directory.Build.props', $notesRelative) | Out-Null
+    Invoke-Git @('commit', '-m', "Release $tag") | Out-Null
+    $sourceCommit = (Invoke-Git @('rev-parse', 'HEAD')).Trim()
+    Write-Host "Release commit $sourceCommit" -ForegroundColor Cyan
+}
 
 # --- Build -----------------------------------------------------------------
 

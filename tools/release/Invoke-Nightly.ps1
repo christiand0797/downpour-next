@@ -350,18 +350,33 @@ Full history: https://github.com/$githubRepo/compare/$($state.lastCommit ?? 'mai
 if ($NoPublish) {
     Write-Log 'Not publishing (-NoPublish); the local package and evidence are complete.'
 } else {
+    $createRelease = $true
     $existing = & gh release view $tag -R $githubRepo --json tagName,targetCommitish 2>$null
     if ($LASTEXITCODE -eq 0) {
-        # Uploading over an existing release would leave its tag on the earlier commit while the new
-        # assets describe this one. Replace the release so the tag, target and notes move together.
-        Write-Log "Release $tag already exists; replacing it with a release at $shortHead"
-        & gh release delete $tag -R $githubRepo --yes --cleanup-tag | Out-Null
-        if ($LASTEXITCODE -ne 0) { Fail "Could not remove the previous $tag release; nothing was uploaded." }
+        $existingRelease = $existing | ConvertFrom-Json
+        if ($existingRelease.targetCommitish -eq $head) {
+            # Same commit: replace the assets and notes in place, so a failed upload cannot leave the day
+            # without a release. Only a release pointing at another commit has to be recreated.
+            $createRelease = $false
+            Write-Log "Release $tag already points at $shortHead; replacing its assets and notes"
+            & gh release upload $tag -R $githubRepo --clobber @releasePaths
+            if ($LASTEXITCODE -ne 0) { Fail "gh release upload failed with exit code $LASTEXITCODE" }
+            & gh release edit $tag -R $githubRepo --notes-file $notesPath
+            if ($LASTEXITCODE -ne 0) { Fail "gh release edit failed with exit code $LASTEXITCODE" }
+        } else {
+            # Uploading over a release whose tag is on another commit would leave the tag behind while the
+            # new assets describe this one. Recreate it so the tag, target and notes move together.
+            Write-Log "Release $tag points at $($existingRelease.targetCommitish); replacing it with a release at $shortHead"
+            & gh release delete $tag -R $githubRepo --yes --cleanup-tag | Out-Null
+            if ($LASTEXITCODE -ne 0) { Fail "Could not remove the previous $tag release; nothing was uploaded." }
+        }
     }
-    Write-Log "Creating prerelease $tag at $shortHead"
-    & gh release create $tag -R $githubRepo --title "Downpour Next nightly $Date" `
-        --notes-file $notesPath --prerelease --target $head @releasePaths
-    if ($LASTEXITCODE -ne 0) { Fail "gh release create failed with exit code $LASTEXITCODE" }
+    if ($createRelease) {
+        Write-Log "Creating prerelease $tag at $shortHead"
+        & gh release create $tag -R $githubRepo --title "Downpour Next nightly $Date" `
+            --notes-file $notesPath --prerelease --target $head @releasePaths
+        if ($LASTEXITCODE -ne 0) { Fail "gh release create failed with exit code $LASTEXITCODE" }
+    }
 
     Write-Log 'Verifying the published release and its assets'
     $releaseJson = & gh release view $tag -R $githubRepo --json assets,targetCommitish
