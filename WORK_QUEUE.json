@@ -930,8 +930,6 @@
         "src/Downpour.Desktop/Visuals/VisualThemes.cs",
         "docs/VISUALS_TAB.md",
         "SHARED_CONTEXT.md",
-        "src/Downpour.Core/VisualsStartRequest.cs",
-        "tests/Downpour.Tests/VisualsStartRequestTests.cs",
         "capabilities.json",
         "AGENT_REGISTRY.json"
       ],
@@ -942,7 +940,7 @@
         "The new scenes use no copyrighted game assets, logos or trademarks",
         "Theme titles are original; game references live only in documentation"
       ],
-      "notes": "Dashboard START VISUALS shortcut uses a testable one-shot request (Downpour.Core.VisualsStartRequest, 5 s expiry). New themes: slab-city, night-garage, heat-pursuit, canyon, festival-run, crash-lab, loop-track, wasteland, palm-sunset, drift-smoke, voxel-world, rally-stage. Audit fixes: capabilities.json lists 48 scenes, AGENT_REGISTRY updated, original titles replace trademarked ones, glow helper shared, Heat Pursuit lane bars filled, Festival Run crowd visible. Debug build 0 errors; 1390 tests pass (3 new); 48/48 render; 238/240 transitions; median scene cost 2.3-7.1 ms; UIA Status=Live. Coherence pass: navigation success signal, deterministic expiry clock, Debug catalog/picker assert, docs inspiration table, richer Crash Lab and Wasteland. Commits ef612c1, e8ded40, aa543c7."
+      "notes": "Dashboard START VISUALS navigates with a start flag consumed from the page parameter; the picker is derived from VisualShow.Catalog (49 entries: shuffle + 48 themes). New themes: slab-city, night-garage, heat-pursuit, canyon, festival-run, crash-lab, loop-track, wasteland, palm-sunset, drift-smoke, voxel-world, rally-stage. Audit fixes: capabilities.json lists 48 scenes, AGENT_REGISTRY updated, original titles, shared glow, filled Heat Pursuit lanes, visible Festival Run crowd, richer Crash Lab/Wasteland, navigation success signalling. Debug build 0 errors; 1387 tests pass; 48/48 render; 238/240 transitions; median scene cost 2.3-8.2 ms; UIA Status=Live."
     }
   ]
 }

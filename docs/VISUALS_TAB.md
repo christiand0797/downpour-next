@@ -82,8 +82,9 @@ harness), and about 18 ms in the live loop.
 
 ## Controls
 
-- **START VISUALS** on the Dashboard opens the Visuals tab and starts the show in one click (it sets a one-shot
-  request that the page consumes on navigation); **Start visuals** / **Stop visuals** in the tab; **Next theme**;
+- **START VISUALS** on the Dashboard opens the Visuals tab and starts the show in one click (it navigates with a
+  start flag that the page reads from `NavigationEventArgs.Parameter`); **Start visuals** / **Stop visuals** in the
+  tab; **Next theme**;
   theme picker ("All themes · shuffle" by default).
   F11 toggles a fullscreen canvas while the session is running: F11 opens a separate borderless top-level window hosting the same SKXamlCanvas (styled black, icon from Assets/AppIcon.ico). Its bounds come from `DisplayArea.GetFromWindowId` for the **main window**, so it opens on the display Downpour is currently on (for example the Dell monitor) instead of the primary display; as a maximized borderless window it may extend a few pixels past the work area. F11 or Esc closes it. The 60 fps frame timer keeps running in fullscreen and invalidates the fullscreen canvas (the page canvas is left alone while the overlay is open), so the show never freezes. The overlay draws through the normal `Draw(SKCanvas, SKImageInfo)` path at the 960 x 540 design resolution, and `VisualPresentation` scales it to the window. Closing the overlay restores the page canvas and re-activates the main window; stopping the session closes the overlay too.
   Everything else runs inside the main Downpour window; this fullscreen window is a dedicated owned overlay, not a separate visuals process.
@@ -117,12 +118,13 @@ harness), and about 18 ms in the live loop.
 - After the 36-theme expansion: `dotnet build Downpour.slnx -c Debug` and `dotnet test Downpour.slnx -c Debug`
   ran clean (the solution's full suite), and the app was launched with several of the new themes selected and the
   crossfade cycled, with no renderer exception or crash-log entry.
-- After the 48-theme expansion: the same build is clean; 1390 tests pass (three cover the one-shot request helper).
-  A reflection harness instantiated every one of the 48 themes against the built assembly and rendered six frames
-  each at 960 x 540 — no exceptions, no blank frames, and 238/240 frame transitions changed. A UIA run on the
-  Dashboard found the `Start visuals` button, invoked it, and the Visuals page then reported `Live` with the page's
-  Start button showing `Stop visuals`. `NavigateToRoute` now reports success so a failed navigation clears the
-  request immediately, and the Debug build asserts that the picker and the theme catalog stay in sync.
+- After the 48-theme expansion: the same build is clean; 1387 tests pass. A reflection harness instantiated every
+  one of the 48 themes against the built assembly and rendered six frames each at 960 x 540 — no exceptions, no
+  blank frames, and 238/240 frame transitions changed; it also confirmed the generated picker has 49 unique entries
+  (48 themes plus shuffle). A UIA run on the Dashboard found the `Start visuals` button, invoked it, and the Visuals
+  page then reported `Live` with the page's Start button showing `Stop visuals`. The start flag travels as the
+  navigation parameter, so a failed navigation cannot leave a pending request, and the picker is derived from
+  `VisualShow.Catalog` rather than a second hand-maintained list.
 - Direct scene cost for the twelve new themes, 960 x 540, 120 frames after warm-up, measured both idle and while
   the show was running: median 2.3-8.2 ms and p90 3.1-9.3 ms (Slab City is the heaviest at about 8.2 ms under
   load), leaving room inside a 16.7 ms frame; these numbers exclude the presentation pass and are not a fullscreen

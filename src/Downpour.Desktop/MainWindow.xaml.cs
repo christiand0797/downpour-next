@@ -476,107 +476,107 @@ public sealed partial class MainWindow : Window
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern int GetSystemMetrics(int index);
 
-    internal bool ShowRoute(string routeId)
+    internal bool ShowRoute(string routeId, object? parameter = null)
     {
         if (_closed) return false;
         var capability = _capabilities.FirstOrDefault(candidate => candidate.RouteId.Equals(routeId, StringComparison.OrdinalIgnoreCase));
         if (capability is null) return false;
-        Navigate(capability);
+        Navigate(capability, parameter);
         return true;
     }
 
-    private void Navigate(CapabilityDefinition capability)
+    private void Navigate(CapabilityDefinition capability, object? parameter = null)
     {
         if (_closed) return;
         if (string.Equals(_currentRouteId, capability.RouteId, StringComparison.OrdinalIgnoreCase)) return;
         _currentRouteId = capability.RouteId;
         NavView.SelectedItem = _routeItems[capability.RouteId];
         if (capability.RouteId.Equals("dashboard", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(HomePage));
+            NavFrame.Navigate(typeof(HomePage), parameter);
         else if (capability.RouteId.Equals("processes", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(ProcessPage));
+            NavFrame.Navigate(typeof(ProcessPage), parameter);
         else if (capability.RouteId.Equals("drivers", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(DriverPage));
+            NavFrame.Navigate(typeof(DriverPage), parameter);
         else if (capability.RouteId.Equals("driver-packages", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(DriverPackagesPage));
+            NavFrame.Navigate(typeof(DriverPackagesPage), parameter);
         else if (capability.RouteId.Equals("services", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(ServicesPage));
+            NavFrame.Navigate(typeof(ServicesPage), parameter);
         else if (capability.RouteId.Equals("network", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(NetworkPage));
+            NavFrame.Navigate(typeof(NetworkPage), parameter);
         else if (capability.RouteId.Equals("performance", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(PerformancePage));
+            NavFrame.Navigate(typeof(PerformancePage), parameter);
         else if (capability.RouteId.Equals("cooling", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(CoolingPage));
+            NavFrame.Navigate(typeof(CoolingPage), parameter);
         else if (capability.RouteId.Equals("security-events", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(SecurityEventsPage));
+            NavFrame.Navigate(typeof(SecurityEventsPage), parameter);
         else if (capability.RouteId.Equals("alerts", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(AlertsPage));
+            NavFrame.Navigate(typeof(AlertsPage), parameter);
         else if (capability.RouteId.Equals("intel", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(IntelPage));
+            NavFrame.Navigate(typeof(IntelPage), parameter);
         else if (capability.RouteId.Equals("vulnerabilities", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(VulnerabilitiesPage));
+            NavFrame.Navigate(typeof(VulnerabilitiesPage), parameter);
         else if (capability.RouteId.Equals("scanner", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(ScannerPage));
+            NavFrame.Navigate(typeof(ScannerPage), parameter);
         else if (capability.RouteId.Equals("threat-intel", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(ThreatIntelligencePage));
+            NavFrame.Navigate(typeof(ThreatIntelligencePage), parameter);
         else if (capability.RouteId.Equals("settings", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(SettingsPage));
+            NavFrame.Navigate(typeof(SettingsPage), parameter);
         else if (capability.RouteId.Equals("hardening", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(HardeningPage));
+            NavFrame.Navigate(typeof(HardeningPage), parameter);
         else if (capability.RouteId.Equals("firewall", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(FirewallPage));
+            NavFrame.Navigate(typeof(FirewallPage), parameter);
         else if (capability.RouteId.Equals("hunt", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(PersistencePage));
+            NavFrame.Navigate(typeof(PersistencePage), parameter);
         else if (capability.RouteId.Equals("remote-access", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(RemoteAccessPage));
+            NavFrame.Navigate(typeof(RemoteAccessPage), parameter);
         else if (capability.RouteId.Equals("usb", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(UsbPage));
+            NavFrame.Navigate(typeof(UsbPage), parameter);
         else if (capability.RouteId.Equals("wifi", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(WifiPage));
+            NavFrame.Navigate(typeof(WifiPage), parameter);
         else if (capability.RouteId.Equals("dns", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(DnsPage));
+            NavFrame.Navigate(typeof(DnsPage), parameter);
         else if (capability.RouteId.Equals("timeline", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(InvestigationTimelinePage));
+            NavFrame.Navigate(typeof(InvestigationTimelinePage), parameter);
         else if (capability.RouteId.Equals("aegis", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(AegisPage));
+            NavFrame.Navigate(typeof(AegisPage), parameter);
         else if (capability.RouteId.Equals("cleanup", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(CleanupPage));
+            NavFrame.Navigate(typeof(CleanupPage), parameter);
         else if (capability.RouteId.Equals("forensics", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(ForensicsPage));
+            NavFrame.Navigate(typeof(ForensicsPage), parameter);
         else if (capability.RouteId.Equals("sandbox", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(SandboxPage));
+            NavFrame.Navigate(typeof(SandboxPage), parameter);
         else if (capability.RouteId.Equals("ransomware", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(RansomwarePage));
+            NavFrame.Navigate(typeof(RansomwarePage), parameter);
         else if (capability.RouteId.Equals("memory", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(MemoryPage));
+            NavFrame.Navigate(typeof(MemoryPage), parameter);
         else if (capability.RouteId.Equals("vpn", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(VpnPage));
+            NavFrame.Navigate(typeof(VpnPage), parameter);
         else if (capability.RouteId.Equals("anti-stalker", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(AntiStalkerPage));
+            NavFrame.Navigate(typeof(AntiStalkerPage), parameter);
         else if (capability.RouteId.Equals("audio", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(AudioPage));
+            NavFrame.Navigate(typeof(AudioPage), parameter);
         else if (capability.RouteId.Equals("visuals", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(VisualsPage));
+            NavFrame.Navigate(typeof(VisualsPage), parameter);
         else if (capability.RouteId.Equals("devices", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(DevicesPage));
+            NavFrame.Navigate(typeof(DevicesPage), parameter);
         else if (capability.RouteId.Equals("cve", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(CvePage));
+            NavFrame.Navigate(typeof(CvePage), parameter);
         else if (capability.RouteId.Equals("threat-databases", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(ThreatDatabasesPage));
+            NavFrame.Navigate(typeof(ThreatDatabasesPage), parameter);
         else if (capability.RouteId.Equals("remediation", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(RemediationPage));
+            NavFrame.Navigate(typeof(RemediationPage), parameter);
         else if (capability.RouteId.Equals("iot", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(IoTPage));
+            NavFrame.Navigate(typeof(IoTPage), parameter);
         else if (capability.RouteId.Equals("emergency", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(EmergencyPage));
+            NavFrame.Navigate(typeof(EmergencyPage), parameter);
         else if (capability.RouteId.Equals("parental-controls", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(ParentalControlsPage));
+            NavFrame.Navigate(typeof(ParentalControlsPage), parameter);
         else if (capability.RouteId.Equals("defense", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(DefenseSuitePage));
+            NavFrame.Navigate(typeof(DefenseSuitePage), parameter);
         else if (capability.RouteId.Equals("cognitive-immune-system", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(CognitiveImmuneSystemPage));
+            NavFrame.Navigate(typeof(CognitiveImmuneSystemPage), parameter);
         else if (capability.RouteId.Equals("tools", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(ToolsPage));
+            NavFrame.Navigate(typeof(ToolsPage), parameter);
         else if (capability.RouteId.Equals("threats", StringComparison.OrdinalIgnoreCase))
             NavFrame.Navigate(typeof(TriagePage), TriagePage.ThreatsMode);
         else if (capability.RouteId.Equals("possible-threats", StringComparison.OrdinalIgnoreCase))

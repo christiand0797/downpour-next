@@ -1,4 +1,3 @@
-using Downpour.Core;
 using Downpour_Desktop.Visuals;
 using Microsoft.UI.Dispatching;
 using DQT = Microsoft.UI.Dispatching.DispatcherQueueTimer;
@@ -19,71 +18,29 @@ namespace Downpour_Desktop.Pages;
 /// </summary>
 public sealed partial class VisualsPage : Page
 {
-    private static readonly (string Label, string? Theme)[] Choices =
-    [
-        ("All themes · shuffle", null),
-        ("Night City", "night-city"),
-        ("Neon Drift", "neon"),
-        ("Plasma", "plasma"),
-        ("Retro EQ", "eq"),
-        ("Oscilloscope", "scope"),
-        ("Aquarium", "aquarium"),
-        ("Shark Tank", "shark-tank"),
-        ("Alien World", "alien"),
-        ("Neon Tunnel", "tunnel"),
-        ("Aurora", "aurora"),
-        ("Data Rain", "data-rain"),
-        ("Hyperspace", "hyperspace"),
-        ("Synth Grid", "synth-grid"),
-        ("Vectorscope", "vectorscope"),
-        ("Ember Field", "ember"),
-        ("Kaleidoscope", "kaleidoscope"),
-        ("Ripples", "ripple"),
-        ("Galaxy", "galaxy"),
-        ("Spectrogram", "spectrogram"),
-        ("Circuit Board", "circuit"),
-        ("Molten", "molten"),
-        ("Wormhole", "wormhole"),
-        ("Snowfall", "snowfall"),
-        ("Rain on Glass", "rain-glass"),
-        ("Fireworks", "fireworks"),
-        ("Helix", "helix"),
-        ("Orrery", "orrery"),
-        ("Wire Terrain", "terrain"),
-        ("Bubbles", "bubbles"),
-        ("Lissajous", "lissajous"),
-        ("Radial EQ", "radial-eq"),
-        ("Swarm", "swarm"),
-        ("Truchet", "truchet"),
-        ("Prism", "prism"),
-        ("Clockwork", "clockwork"),
-        ("Night Bloom", "bloom"),
-        ("Slab City", "slab-city"),
-        ("Night Garage", "night-garage"),
-        ("Heat Pursuit", "heat-pursuit"),
-        ("Canyon Run", "canyon"),
-        ("Festival Run", "festival-run"),
-        ("Crash Lab", "crash-lab"),
-        ("Loop Track", "loop-track"),
-        ("Wasteland", "wasteland"),
-        ("Palm Sunset", "palm-sunset"),
-        ("Drift Smoke", "drift-smoke"),
-        ("Voxel World", "voxel-world"),
-        ("Rally Stage", "rally-stage"),
-    ];
+    private static readonly (string Label, string? Theme)[] Choices = BuildChoices();
 
-#if DEBUG
-    private static void ValidateThemeChoices()
+    private static (string Label, string? Theme)[] BuildChoices()
     {
-        var all = VisualShow.Catalog.Select(theme => theme.Name).ToHashSet(StringComparer.Ordinal);
-        var picker = Choices.Where(choice => choice.Theme is not null)
-            .Select(choice => choice.Theme!).ToHashSet(StringComparer.Ordinal);
-        System.Diagnostics.Debug.Assert(all.SetEquals(picker), "Theme picker does not match VisualThemes.All.");
-        System.Diagnostics.Debug.Assert(
-            Choices.Select(choice => choice.Label).Distinct(StringComparer.Ordinal).Count() == Choices.Length,
-            "Theme picker labels must be unique.");
+        var choices = new List<(string Label, string? Theme)> { ("All themes · shuffle", null) };
+        foreach (var theme in VisualShow.Catalog) choices.Add((DisplayLabel(theme.Title), theme.Name));
+        return choices.ToArray();
     }
-#endif
+
+    private static string DisplayLabel(string title)
+    {
+        string[] words = title.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        for (int i = 0; i < words.Length; i++)
+        {
+            string word = words[i];
+            if (word.Length <= 2 && word.All(char.IsUpper)) continue;
+            if (i > 0 && word is "ON" or "OF" or "THE" or "AND" or "A" or "IN" or "TO")
+                words[i] = word.ToLowerInvariant();
+            else
+                words[i] = char.ToUpperInvariant(word[0]) + word[1..].ToLowerInvariant();
+        }
+        return string.Join(' ', words);
+    }
 
     private readonly NativeVisualsSession _session = new();
     private DQT? _frameTimer;
@@ -93,9 +50,6 @@ public sealed partial class VisualsPage : Page
     public VisualsPage()
     {
         InitializeComponent();
-#if DEBUG
-        ValidateThemeChoices();
-#endif
         NavigationCacheMode = NavigationCacheMode.Required;
         ThemePicker.ItemsSource = Choices.Select(choice => choice.Label).ToList();
         ThemePicker.SelectedIndex = 0;
@@ -105,7 +59,7 @@ public sealed partial class VisualsPage : Page
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
-        bool requested = VisualsStartRequest.Consume();
+        bool requested = e.Parameter is true;
         if ((App.AutoStartVisuals || requested) && !_session.Running)
         {
             StartVisuals();
