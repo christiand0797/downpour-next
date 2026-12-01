@@ -211,6 +211,13 @@ public sealed partial class VisualsPage : Page
         if (_isFullscreen || !_session.Running) return;
 
         var fullscreenWindow = new VisualsFullscreenWindow();
+        bool overlayClosed = false;
+        fullscreenWindow.Closed += (_, _) =>
+        {
+            overlayClosed = true;
+            if (_isFullscreen) OnFullscreenClosed();
+        };
+
         try
         {
             fullscreenWindow.AttachAndShow(
@@ -226,17 +233,30 @@ public sealed partial class VisualsPage : Page
             return;
         }
 
+        if (overlayClosed)
+        {
+            // Closed during activation (for example Alt+F4); never arm the fullscreen state afterwards.
+            App.FocusMainWindow();
+            return;
+        }
+
         _fullscreenWindow = fullscreenWindow;
         _isFullscreen = true;
-        fullscreenWindow.Closed += (_, _) => OnFullscreenClosed();
         SetStatus("Fullscreen", "Press F11 or Esc to exit");
     }
 
-    /// <summary>Single exit path for F11, Esc and the overlay's own close button.</summary>
+    /// <summary>Close path for the page's F11/Esc handling; the overlay's Closed handler resets state.</summary>
     private void LeaveFullscreen()
     {
         if (!_isFullscreen) return;
-        _fullscreenWindow?.Close();
+        try
+        {
+            _fullscreenWindow?.Close();
+        }
+        catch
+        {
+            OnFullscreenClosed();
+        }
     }
 
     private void OnFullscreenClosed()

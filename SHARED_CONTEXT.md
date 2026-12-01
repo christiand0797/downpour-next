@@ -1385,6 +1385,10 @@ picture froze once fullscreen.
   that display's work area into `VisualsFullscreenWindow`, which moves/resizes there before it is shown and again
   before maximizing. The overlay therefore opens on the display holding Downpour (Dell in the reported case)
   instead of whichever display Windows picked.
+- Overlay lifetime is exception-safe: the `Closed` handler is subscribed before the window is shown, the page
+  arms `_isFullscreen` only after a successful show, a close during activation leaves the page live, and closing
+  the overlay restores the page canvas and calls `App.FocusMainWindow()` (which reuses `RestoreMainWindow`, so a
+  minimized or tray-hidden main window comes back).
 - The 60 fps `DispatcherQueueTimer` is no longer stopped on entering fullscreen. Each tick calls
   `_session.Tick()` and then invalidates the fullscreen canvas while the overlay is open (or the page canvas when
   it is not), so the picture keeps animating. Leaving fullscreen or closing it invalidates the page canvas again,

@@ -37,7 +37,7 @@ public partial class App : Application
     /// <summary>Bring the main window back after an overlay closes, so the next F11 reaches the page.</summary>
     internal static void FocusMainWindow()
     {
-        if (Current is App app) app._window?.Activate();
+        if (Current is App app) app.RestoreMainWindow();
     }
 
     internal static void CloseMainWindow()
