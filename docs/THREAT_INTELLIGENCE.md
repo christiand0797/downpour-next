@@ -2,7 +2,7 @@
 
 ## Threat databases (local matching, DN-031)
 
-Current v0.1.22 catalog: 55 sources; all passed live download/production parsing on 2026-10-16. Ten-source additions, license/provenance checks, historical-data distinctions, strict type handling and future capacity work are detailed in [RESEARCH_2026-10-16.md](RESEARCH_2026-10-16.md). The catalog is the authoritative current inventory; the table below describes the original subset. Source count is not a detection guarantee or a ceiling for further expansion.
+Current catalog: 59 sources. The 58 downloadable feeds (all but the IP-origin table) were re-validated end to end on 2026-11-19; Spamhaus ASN-DROP and the OffSeq Mirage list were added and probed live on 2026-11-23 (`docs/RESEARCH_2026-11-23.md`). Six TweetFeed CC0 lists were added. abuse.ch ThreatFox, URLhaus and MalwareBazaar now answer HTTP 410 without a free `Auth-Key`, and PhishTank redirects to an expiring signed CDN URL, so those four were retired rather than left failing. Retired entries stay in the catalog for historical alert labels but are never downloaded; re-enabling them needs free `Auth-Key` support (abuse.ch), redirect-free hosting (PhishTank) or a non-empty payload (Threatview MD5, which answered HTTP 200 with 0 bytes on 2026-11-23). Feodo Tracker and Phishing Army still cover those categories. Earlier research is in [RESEARCH_2026-10-16.md](RESEARCH_2026-10-16.md). The catalog is the authoritative current inventory; the table below describes the original subset. Source count is not a detection guarantee or a ceiling for further expansion.
 
 `ThreatFeedCatalog` lists every allowed source with its fixed HTTPS URL, size limit, refresh interval, severity, MITRE technique, purpose and license. `ThreatDatabaseService` downloads due feeds whole (no redirects, 20-second connection timeout, 45-second stall timeout, 15-minute overall bound and streaming size limit), parses them with a format-specific strict parser (a feed whose entries mostly fail validation is rejected as a whole), and stores only validated payloads in `%LOCALAPPDATA%\DownpourNext\threat-db\{id}.v1.cache` with a SHA-256 corruption check. Private, loopback, link-local, CGNAT, documentation and multicast ranges are never indexed or matched. Shared platforms (Google, GitHub, Microsoft, Dropbox, Discord, URL shorteners, mobile SDK hosts such as Umeng) are never indexed because a malicious path on them cannot be told apart from normal use in a DNS cache; per-customer subdomains of user-hosting platforms (`*.vercel.app`, S3 buckets, CloudFront distributions) are kept.
 
@@ -12,12 +12,12 @@ Every 5 minutes the service matches established TCP connections with owning proc
 |---|---|---|---|
 | LOLDrivers | loldrivers.io | Apache-2.0 | vulnerable/malicious driver hashes |
 | LOLBAS | lolbas-project.github.io | GPL-3.0 | built-in tools attackers misuse (context) |
-| ThreatFox, Feodo, URLhaus, MalwareBazaar | abuse.ch public exports | CC0 | C2 IPs/domains, malware hosts and hashes |
+| Feodo Tracker | abuse.ch | CC0 | botnet C2 IPs. ThreatFox, URLhaus and MalwareBazaar exports now require a free abuse.ch `Auth-Key`, so they are not fetched |
 | Spamhaus DROP v4/v6 | spamhaus.org | DROP terms | hijacked/criminal networks |
 | ET compromised | Proofpoint ET Open | BSD | compromised hosts |
 | FireHOL level 1, IPsum 3+, CINS, GreenSnow, blocklist.de | respective projects | per source | attacker/scanner reputation |
 | Tor exits | torproject.org | public | Tor exit relays (low) |
-| Phishing Army, OpenPhish | respective projects | non-commercial | phishing domains |
+| Phishing Army, OpenPhish | respective projects | non-commercial | phishing domains (Phishing Army aggregates PhishTank, OpenPhish and CERT Polska) |
 | Stalkerware indicators | Echap | CC BY 4.0 | stalkerware servers |
 | IPtoASN | iptoasn.com | PDDL | offline country/network origin |
 | C2IntelFeeds IPs and domains | drb-ra | free use | Cobalt Strike / attack-framework C2 (30 days) |
@@ -27,11 +27,6 @@ Every 5 minutes the service matches established TCP connections with owning proc
 | Pegasus, Predator | Amnesty Security Lab | CC BY 4.0 | mercenary spyware servers (weighted like stalkerware) |
 | HaGeZi TIF mini, CERT Polska, ShadowWhisperer, Block List Project (ransomware, scam, crypto), Scam Blocklist, Spam404, NoCoin | respective projects | GPL-3.0 / MIT / Unlicense / CC | malware, ransomware, scam, phishing and cryptojacking domains |
 | ET block, FireHOL level 2/3/webclient/abusers, DShield, BruteForceBlocker, IPsum 5+ | respective projects | per source | attacker and abuse reputation |
-| ET Botnet C2 | Emerging Threats Open | free | Botnet command server IPs (T1071), 30-day publication-age policy |
-| ET DShield blocklist | Emerging Threats Open | free | DShield attacking IPs (T1071), 30-day publication-age policy |
-| ET CI Army blocklist | Emerging Threats Open | free | CI Army bad IPs (T1071), 30-day publication-age policy |
-| ET Tor exit nodes | Emerging Threats Open | free | Tor exit relay IPs (T1090.003), 30-day publication-age policy |
-| PhishTank | OpenDNS / Cisco | free (non-commercial) | Verified phishing hosts from `online-valid.csv` (T1566), CSV URL column parsed for host |
 | TweetFeed domains | TweetFeed.live | CC0 | Community-reported malicious domains (T1071), rolling 30-day window |
 | TweetFeed domains corroborated | TweetFeed.live | CC0 | Corroborated malicious domains, cross-listed with URLhaus/ThreatFox/MalwareBazaar (T1071) |
 | TweetFeed IPs | TweetFeed.live | CC0 | Community-reported malicious IPs (T1071), rolling 30-day window |
@@ -39,6 +34,8 @@ Every 5 minutes the service matches established TCP connections with owning proc
 | TweetFeed URLs | TweetFeed.live | CC0 | Community-reported malicious URLs, hosts extracted (T1189) |
 | TweetFeed SHA-256 hashes | TweetFeed.live | CC0 | Community-reported malicious file hashes (T1204) |
 | LOLRMM | lolrmm.io | Apache-2.0 | 358 remote-access tools: program names as context (T1219), service domains as low indicators |
+| Spamhaus ASN-DROP | spamhaus.org | DROP terms | autonomous systems Spamhaus says should not be routed; describes the network behind a connection (T1583.003), never the program |
+| OffSeq Mirage honeypot attackers | feeds.offseq.com | CC BY 4.0 | addresses that attacked a honeypot fleet in the last seven days (T1595); one provider's observation, absence proves nothing |
 
 Separated-value feeds use the `Delimited` format (separator, value column, optional label column). LOLRMM program names that are
 Windows components or too generic (dwm.exe, setup.exe, agent.exe, client.exe and similar) are excluded, and LOLBAS keeps priority
@@ -56,7 +53,7 @@ The route is advisory and read-only. It labels the source and catalog release/re
 
 After selecting a CVE row from the validated CISA catalog, the user can explicitly request its current score from FIRST's [EPSS API](https://api.first.org/epss/). The request sends only that CVE identifier to the fixed HTTPS host `api.first.org`; Downpour does not upload the catalog or perform bulk lookups. The lookup is bounded by a 10-second deadline and a 64 KiB response limit, rejects redirects, validates the final host/path, applies strict duplicate-property JSON parsing, requires an exact CVE match, constrains score and percentile to 0–1, and checks the score date. A recent result for the same selection is held in memory for up to 24 hours; no EPSS response is written to disk.
 
-FIRST defines EPSS as a population-level estimate of the probability that a published CVE will be exploited in the wild over the next 30 days; the score is not an asset-specific risk or proof that an installed product is vulnerable ([FIRST EPSS overview](https://www.first.org/epss/), [data access guidance](https://www.first.org/epss/data.html)). The page displays the score date, retrieval time, probability, and percentile with that limitation. NVD CVSS/CPE analysis is not implemented.
+FIRST defines EPSS as a population-level estimate of the probability that a published CVE will be exploited in the wild over the next 30 days; the score is not an asset-specific risk or proof that an installed product is vulnerable ([FIRST EPSS overview](https://www.first.org/epss/), [data access guidance](https://www.first.org/epss/data.html)). The page displays the score date, retrieval time, probability, and percentile with that limitation. NVD CVSS and CPE affected-version analysis is implemented for KEV-listed CVEs; see "Affected-version analysis" below.
 
 ## Local installed-software candidate review
 
@@ -75,8 +72,21 @@ An explicit local comparison checks normalized publisher/application names again
 - Cache reads repeat the size, digest, UTF-8, JSON, envelope, duplicate-CVE, and field checks. Data older than seven days or dated more than five minutes in the future is not used. Entries older than 24 hours are explicitly labeled stale. A cache digest detects accidental corruption; because it is stored beside the cache, it is not an authenticity signature against an attacker who can rewrite the entire user cache.
 - If a refresh fails, the page keeps a validated in-memory/cache catalog visible and says the source is unavailable; it does not present the cached data as current.
 
+## Affected-version analysis
+
+`NvdClient` parses each vulnerable CPE match and keeps NVD's four range fields (`versionStartIncluding`,
+`versionStartExcluding`, `versionEndIncluding`, `versionEndExcluding`). `VulnerabilityMatchEngine` then evaluates the
+installed display version against those bounds. A CPE with a concrete version and no bounds is an exact version, not a
+minimum; trailing zero components are equal, a pre-release suffix sorts before its release, and a `*` component matches
+the remaining prefix. When the installed version cannot be parsed, or a bound cannot be interpreted, the result stays
+conservative (treated as potentially affected) and the analysis text says so. A malformed optional bound is ignored for
+that match rather than rejecting the CVE.
+
+Ranges describe what NVD says is affected for a CPE identity. They do not prove that the installed product, edition or
+build corresponds to that CPE, so the row remains a lead to verify against the vendor advisory.
+
 ## Limitations and next steps
 
-This prototype does not verify a detached signature (the selected feed does not currently provide one through this integration), perform affected-version matching, ingest NVD/URLhaus/MISP/TAXII, or evaluate Sigma/YARA rules. EPSS currently enriches one user-selected KEV CVE at a time; bulk EPSS ingestion is not implemented. Add each additional feed as a separately allow-listed parser with its own provenance and failure state. Document Sigma and YARA compatibility before porting those rule formats.
+This prototype does not verify a detached signature (the selected feed does not currently provide one through this integration), ingest URLhaus/MISP/TAXII, or evaluate Sigma/YARA rules. EPSS currently enriches one user-selected KEV CVE at a time; bulk EPSS ingestion is not implemented. Add each additional feed as a separately allow-listed parser with its own provenance and failure state. Document Sigma and YARA compatibility before porting those rule formats.
 
 The endpoint is chosen from the official CISA catalog. CISA's web page was not directly fetchable in the research browser during implementation (HTTP 403), so the client also rejects redirects and shows a clear unavailable state if the JSON endpoint is blocked or changes.

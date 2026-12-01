@@ -140,6 +140,166 @@ public sealed class SecurityAlertRepositoryTests
     }
 
     [Fact]
+    public async Task SuppressionRecordsExpiryAndCountsTheMatchesItHides()
+    {
+        using var database = new TemporaryAlertDatabase();
+        var repository = new SecurityAlertRepository(database.Path);
+        await repository.InitializeAsync();
+        var now = DateTimeOffset.UtcNow.AddMinutes(-4);
+        var observation = SecurityEventProvider.CreateObservation("System", "Service Control Manager", 7045, 71, now)!;
+        await repository.IngestAsync(new SecurityEventSnapshot(1, now, [observation], 7, []));
+        var alert = Assert.Single((await repository.ReadSnapshotAsync()).Alerts);
+        for (var confirmation = 0; confirmation < SecurityAlertRepository.FalsePositiveConfirmationThreshold; confirmation++)
+            await repository.ChangeStateAsync(new AlertStateChangeRequest(1, Guid.NewGuid(), alert.AlertId, "Open", "FalsePositive"));
+
+        var blocked = SecurityEventProvider.CreateObservation("System", "Service Control Manager", 7045, 72, now.AddMinutes(1))!;
+        await repository.IngestAsync(new SecurityEventSnapshot(1, now.AddMinutes(1), [blocked], 7, []));
+        var snapshot = await repository.ReadSnapshotAsync();
+        Assert.Equal("Suppressed", snapshot.Alerts.Single(row => row.RecordId == 72).State);
+        Assert.Contains(snapshot.Warnings, warning => warning.Contains("active") && warning.Contains("expire"));
+
+        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={database.Path};Pooling=False");
+        await connection.OpenAsync();
+        await using var query = connection.CreateCommand();
+        query.CommandText = "SELECT expires_at_utc,matches_since_grant,suppressed FROM alert_fp_rules;";
+        await using var reader = await query.ExecuteReaderAsync();
+        Assert.True(await reader.ReadAsync());
+        Assert.False(reader.IsDBNull(0));
+        Assert.True(DateTimeOffset.Parse(reader.GetString(0)) > DateTimeOffset.UtcNow.AddDays(80));
+        Assert.True(reader.GetInt32(1) >= 1, "The suppression must record the matches it hid.");
+        Assert.Equal(1, reader.GetInt32(2));
+    }
+
+    [Fact]
+    public async Task EventCursorsPersistAndNeverRewind()
+    {
+        using var database = new TemporaryAlertDatabase();
+        var repository = new SecurityAlertRepository(database.Path);
+        await repository.InitializeAsync();
+        var now = DateTimeOffset.UtcNow;
+        Assert.Empty(await repository.ReadEventCursorsAsync());
+
+        await repository.SaveEventCursorsAsync([new EventCursor("System", 900, "hash-900", now)]);
+        var stored = Assert.Single(await repository.ReadEventCursorsAsync());
+        Assert.Equal(900, stored.Value.LastRecordId);
+        Assert.Equal("hash-900", stored.Value.LastRecordHash);
+
+        await repository.SaveEventCursorsAsync([new EventCursor("System", 880, "hash-880", now)]);
+        Assert.Equal(900, (await repository.ReadEventCursorsAsync())["System"].LastRecordId);
+        await repository.SaveEventCursorsAsync([new EventCursor("System", 940, "hash-940", now)]);
+        Assert.Equal(940, (await repository.ReadEventCursorsAsync())["System"].LastRecordId);
+
+        await repository.DeleteEventCursorAsync("System");
+        Assert.Empty(await repository.ReadEventCursorsAsync());
+    }
+
+    [Fact]
+    public async Task ClockReadingPersistsForBackwardJumpDetection()
+    {
+        using var database = new TemporaryAlertDatabase();
+        var repository = new SecurityAlertRepository(database.Path);
+        await repository.InitializeAsync();
+        Assert.Null(await repository.ReadClockReadingAsync());
+        var reading = DateTimeOffset.UtcNow.AddMinutes(-3);
+        await repository.SaveClockReadingAsync(reading);
+        Assert.Equal(reading, await repository.ReadClockReadingAsync());
+        var later = reading.AddMinutes(2);
+        await repository.SaveClockReadingAsync(later);
+        Assert.Equal(later, await repository.ReadClockReadingAsync());
+    }
+
+    [Fact]
+    public async Task RetentionSummaryIsPublishedWithTheSnapshot()
+    {
+        using var database = new TemporaryAlertDatabase();
+        var repository = new SecurityAlertRepository(database.Path);
+        await repository.InitializeAsync();
+        var now = DateTimeOffset.UtcNow;
+        await repository.IngestAsync(new SecurityEventSnapshot(1, now,
+            [SecurityEventProvider.CreateObservation("System", "Service Control Manager", 7045, 91, now)!], 7, []));
+
+        var snapshot = await repository.ReadSnapshotAsync();
+        var retention = Assert.IsType<AlertRetentionSummary>(snapshot.Retention);
+        Assert.Equal(snapshot.TotalCount, retention.Retained);
+        Assert.Equal(SecurityAlertRepository.MaximumAlertCount, retention.Capacity);
+        Assert.Equal(TimeSpan.FromDays(30), retention.Window);
+        Assert.NotNull(retention.OldestRetainedUtc);
+        Assert.Empty(retention.Warnings);
+        Assert.True(SecurityAlertClient.IsValidSnapshot(snapshot));
+        Assert.False(SecurityAlertClient.IsValidSnapshot(snapshot with { Retention = retention with { Retained = retention.Capacity + 1 } }));
+    }
+
+    [Fact]
+    public async Task SnapshotListsSuppressionsWithHiddenCountsAndRearmsFromTheList()
+    {
+        using var database = new TemporaryAlertDatabase();
+        var repository = new SecurityAlertRepository(database.Path);
+        await repository.InitializeAsync();
+        var now = DateTimeOffset.UtcNow.AddMinutes(-4);
+        var observation = SecurityEventProvider.CreateObservation("System", "Service Control Manager", 7045, 91, now)!;
+        await repository.IngestAsync(new SecurityEventSnapshot(1, now, [observation], 7, []));
+        var alert = Assert.Single((await repository.ReadSnapshotAsync()).Alerts);
+        for (var confirmation = 0; confirmation < SecurityAlertRepository.FalsePositiveConfirmationThreshold; confirmation++)
+            await repository.ChangeStateAsync(new AlertStateChangeRequest(1, Guid.NewGuid(), alert.AlertId, "Open", "FalsePositive"));
+
+        var snapshot = await repository.ReadSnapshotAsync();
+        var listed = Assert.Single(snapshot.Suppressions!);
+        Assert.Equal("Windows service installed", listed.Title.Split(':')[0]);
+        Assert.False(string.IsNullOrEmpty(listed.AlertId));
+        Assert.True(listed.MatchesSinceGrant >= 1);
+        Assert.NotNull(listed.ExpiresUtc);
+        Assert.True(SecurityAlertClient.IsValidSnapshot(snapshot));
+
+        var rearm = await repository.ChangeStateAsync(new AlertStateChangeRequest(1, Guid.NewGuid(), listed.AlertId!, "Suppressed", "RearmFalsePositive"));
+        Assert.Equal("rearmed", rearm.ResultCode);
+        Assert.Empty((await repository.ReadSnapshotAsync()).Suppressions!);
+    }
+
+    [Fact]
+    public void SnapshotValidationBoundsSuppressionRows()
+    {
+        var valid = new AlertSuppression(null, "Windows service installed", "System", 3, DateTimeOffset.UtcNow.AddDays(80), 4);
+        var snapshot = new SecurityAlertSnapshot(1, DateTimeOffset.UtcNow, 0, [], [], null, [valid]);
+        Assert.True(SecurityAlertClient.IsValidSnapshot(snapshot));
+        Assert.False(SecurityAlertClient.IsValidSnapshot(snapshot with { Suppressions = [valid with { AlertId = "not-an-id" }] }));
+        Assert.False(SecurityAlertClient.IsValidSnapshot(snapshot with { Suppressions = [valid with { MatchesSinceGrant = -1 }] }));
+        Assert.False(SecurityAlertClient.IsValidSnapshot(snapshot with { Suppressions = [valid with { Title = new string('t', 161) }] }));
+        Assert.False(SecurityAlertClient.IsValidSnapshot(snapshot with
+        {
+            Suppressions = Enumerable.Range(0, 21).Select(index => valid with { Title = $"rule {index}" }).ToArray(),
+        }));
+    }
+
+    [Fact]
+    public async Task ExpiredSuppressionStopsHidingMatchesAndIsReported()
+    {
+        using var database = new TemporaryAlertDatabase();
+        var repository = new SecurityAlertRepository(database.Path);
+        await repository.InitializeAsync();
+        var now = DateTimeOffset.UtcNow.AddMinutes(-5);
+        var observation = SecurityEventProvider.CreateObservation("System", "Service Control Manager", 7045, 81, now)!;
+        await repository.IngestAsync(new SecurityEventSnapshot(1, now, [observation], 7, []));
+        var alert = Assert.Single((await repository.ReadSnapshotAsync()).Alerts);
+        for (var confirmation = 0; confirmation < SecurityAlertRepository.FalsePositiveConfirmationThreshold; confirmation++)
+            await repository.ChangeStateAsync(new AlertStateChangeRequest(1, Guid.NewGuid(), alert.AlertId, "Open", "FalsePositive"));
+
+        await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={database.Path};Pooling=False"))
+        {
+            await connection.OpenAsync();
+            await using var expire = connection.CreateCommand();
+            expire.CommandText = "UPDATE alert_fp_rules SET expires_at_utc=$past;";
+            expire.Parameters.AddWithValue("$past", DateTimeOffset.UtcNow.AddDays(-1).ToString("O"));
+            await expire.ExecuteNonQueryAsync();
+        }
+
+        var afterExpiry = SecurityEventProvider.CreateObservation("System", "Service Control Manager", 7045, 82, now.AddMinutes(1))!;
+        await repository.IngestAsync(new SecurityEventSnapshot(1, now.AddMinutes(1), [afterExpiry], 7, []));
+        var snapshot = await repository.ReadSnapshotAsync();
+        Assert.Equal("Open", snapshot.Alerts.Single(row => row.RecordId == 82).State);
+        Assert.Contains(snapshot.Warnings, warning => warning.Contains("expired"));
+    }
+
+    [Fact]
     public async Task ExistingVersionOneAlertDatabaseMigratesToVersionThree()
     {
         using var database = new TemporaryAlertDatabase();
@@ -259,6 +419,31 @@ public sealed class SecurityAlertRepositoryTests
         Assert.Null(SecurityAlertControlPipeWorker.ParseStrictRequest(System.Text.Encoding.UTF8.GetBytes(valid.Replace("\"state\":\"Acknowledged\"", "\"state\":\"Acknowledged\",\"state\":\"Suppressed\""))));
         Assert.Null(SecurityAlertControlPipeWorker.ParseStrictRequest(System.Text.Encoding.UTF8.GetBytes(valid[..^1] + ",\"extra\":true}")));
         Assert.Null(SecurityAlertControlPipeWorker.ParseStrictRequest(new byte[1025]));
+    }
+
+    [Fact]
+    public async Task RetentionSaysOutLoudWhatItsEvictionCountShows()
+    {
+        using var database = new TemporaryAlertDatabase();
+        var repository = new SecurityAlertRepository(database.Path);
+        await repository.InitializeAsync();
+        var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime).ToString("yyyy-MM-dd");
+        await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={database.Path};Pooling=False"))
+        {
+            await connection.OpenAsync();
+            await using var insert = connection.CreateCommand();
+            insert.CommandText = "INSERT INTO alert_evictions(day,evicted) VALUES($day,5) ON CONFLICT(day) DO UPDATE SET evicted=evicted+5;";
+            insert.Parameters.AddWithValue("$day", today);
+            await insert.ExecuteNonQueryAsync();
+        }
+
+        var retention = (await repository.ReadSnapshotAsync()).Retention!;
+
+        Assert.Equal(5, retention.EvictedLast7Days);
+        Assert.Equal(0, retention.Retained);
+        Assert.Empty((await repository.ReadSnapshotAsync()).Warnings);
+        Assert.Contains(retention.Warnings, warning => warning.Contains("evicted in the last seven days", StringComparison.Ordinal));
+        Assert.Contains("5", retention.Warnings.Single(warning => warning.Contains("evicted", StringComparison.Ordinal)));
     }
 
     internal sealed class TemporaryAlertDatabase : IDisposable

@@ -24,6 +24,8 @@ public sealed partial class AlertsPage : Page
 
     public LiveCollection<SecurityAlertRow> Alerts { get; } = [];
     public LiveCollection<CorrelationFindingRow> CorrelationFindings { get; } = [];
+    public LiveCollection<RepeatGroupRow> RepeatGroups { get; } = [];
+    public LiveCollection<SuppressionRow> Suppressions { get; } = [];
 
     public AlertsPage()
     {
@@ -110,6 +112,10 @@ public sealed partial class AlertsPage : Page
                 _allAlerts = [];
                 _currentSnapshot = null;
                 CorrelationFindings.Clear();
+                RepeatGroups.Clear();
+                Suppressions.Clear();
+                CoveragePanel.Visibility = Visibility.Collapsed;
+                RepeatCount.Text = "No repeated findings while the alert store is offline.";
                 ExportButton.IsEnabled = false;
                 AlertCount.Text = "ALERT STORE OFFLINE";
                 ApplyFilters();
@@ -128,13 +134,37 @@ public sealed partial class AlertsPage : Page
                 CorrelationFindings.Add(new CorrelationFindingRow(finding));
             }
 
+            // Presentation-only collapse of repeated source/subject pairs. The underlying alerts keep their identity so
+            // every triage action above still applies to individual evidence.
+            var groups = AlertGrouping.Group(snapshot.Alerts.Select(alert => new AlertGroupingInput(
+                string.IsNullOrWhiteSpace(alert.LogName) ? "local alerts" : alert.LogName,
+                alert.Title,
+                SeverityRank(alert.Severity),
+                alert.LastSeenUtc)));
+            var repeated = groups.Where(group => group.Count > 1).Take(8).ToArray();
+            RepeatGroups.Clear();
+            foreach (var group in repeated) RepeatGroups.Add(new RepeatGroupRow(group));
+            Suppressions.Clear();
+            foreach (var suppression in snapshot.Suppressions ?? []) Suppressions.Add(new SuppressionRow(suppression));
+            SuppressionCount.Text = Suppressions.Count == 0
+                ? "No false-positive suppression is hiding anything."
+                : $"{Suppressions.Count:N0} active suppression{(Suppressions.Count == 1 ? "" : "s")} · {Suppressions.Sum(row => row.Hidden):N0} hidden matches";
+            RenderCoverage(snapshot.Coverage);
+            var repeatedPairs = groups.Count(group => group.Count > 1);
+            RepeatCount.Text = repeatedPairs == 0
+                ? "No repeated source and subject pairs in this snapshot."
+                : $"{repeatedPairs:N0} repeated pairs · {groups.Count - repeatedPairs:N0} single findings · showing the {repeated.Length} most severe";
+
             var openCount = snapshot.Alerts.Count(alert => alert.State == "Open");
-            StatusHeadline.Text = snapshot.Warnings.Count == 0
+            var notices = snapshot.Warnings.Distinct().ToArray();
+            // Warnings are advisory (suppression state, freshness). Treating any warning as a storage failure mislabelled
+            // routine notices as an outage.
+            StatusHeadline.Text = notices.Length == 0
                 ? "Local security alert monitor connected"
-                : "Event collection or alert storage is partially unavailable";
-            StatusDetail.Text = snapshot.Warnings.Count == 0
+                : $"Local security alert monitor connected · {notices.Length} notice{(notices.Length == 1 ? "" : "s")}";
+            StatusDetail.Text = notices.Length == 0
                 ? $"Captured {snapshot.CapturedAtUtc.ToLocalTime():MMM d · HH:mm:ss}. {openCount:N0} open in the latest {snapshot.Alerts.Count:N0} of {snapshot.TotalCount:N0} retained alerts; retention is 30 days / 10,000 alerts."
-                : string.Join("  •  ", snapshot.Warnings.Distinct());
+                : string.Join("  •  ", notices);
             ApplyFilters(snapshot.TotalCount);
         }
         finally { _requestInFlight = false; }
@@ -191,8 +221,77 @@ public sealed partial class AlertsPage : Page
         finally { _stateChangeInFlight = false; }
     }
 
+    private static int SeverityRank(string severity) => severity switch
+    {
+        "CRITICAL" => 4,
+        "HIGH" => 3,
+        "MEDIUM" => 2,
+        _ => 1,
+    };
+
+    /// <summary>
+    /// A rule whose channel cannot be read looks exactly like a quiet rule, so the blocked ones are named here rather
+    /// than left out of the count. Coverage starts as advisory: silence is only claimed after a full window.
+    /// </summary>
+    private void RenderCoverage(AlertRuleCoverageSummary? coverage)
+    {
+        if (coverage is null)
+        {
+            CoveragePanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        CoveragePanel.Visibility = Visibility.Visible;
+        CoverageSummary.Text = coverage.CannotFire == 0
+            ? $"{coverage.CanFire:N0} of {coverage.Rules:N0} built-in rules can fire here; none is blocked by a channel this account cannot read."
+            : $"{coverage.CannotFire:N0} of {coverage.Rules:N0} built-in rules cannot fire on this PC, so silence from them is not evidence that nothing happened.";
+        var blocked = coverage.Entries.Where(entry => entry.State is "CannotFire" or "Unknown").Take(4)
+            .Select(entry => $"{entry.RuleId} · {entry.Reason}").ToArray();
+        CoverageDetail.Text = blocked.Length == 0
+            ? "Every channel the built-in catalog uses is readable."
+            : string.Join("   ·   ", blocked);
+        CoverageObserved.Text = coverage.ObservedSinceUtc is { } since
+            ? $"observed since {since.ToLocalTime():yyyy-MM-dd}"
+            : "coverage just started";
+    }
+
+    private async void RearmSuppression_Click(object sender, RoutedEventArgs e)
+    {
+        if (_stateChangeInFlight || sender is not Button { Tag: string alertId } || string.IsNullOrEmpty(alertId)) return;
+        _stateChangeInFlight = true;
+        try
+        {
+            var response = await _client.ChangeStateAsync(
+                new AlertStateChangeRequest(1, Guid.NewGuid(), alertId, "Suppressed", "RearmFalsePositive"));
+            StatusHeadline.Text = response is null ? "Local triage pipe unavailable"
+                : response.Accepted ? "Suppression re-armed" : "Suppression could not be re-armed";
+            StatusDetail.Text = response is null
+                ? "No change was confirmed. Refresh the alert list before retrying."
+                : $"Result: {response.ResultCode}. Re-arming clears the rule, reopens its suppressed alerts and stops hiding new matches.";
+            await RefreshAsync();
+        }
+        finally { _stateChangeInFlight = false; }
+    }
+
+    private void RepeatGroup_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string subject }) return;
+        SearchBox.Text = subject;
+        ApplyFilters();
+    }
+
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e) => ApplyFilters();
     private void StateFilter_SelectionChanged(object sender, SelectionChangedEventArgs e) => ApplyFilters();
+
+    private void AlertList_ItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is not SecurityAlertRow { Source: { } alert }) return;
+        ExplanationTitle.Text = alert.Title;
+        ExplanationText.Text = AlertExplanation.ForAlert(alert);
+        ExplanationPanel.Visibility = Visibility.Visible;
+    }
+
+    private void CloseExplanation_Click(object sender, RoutedEventArgs e) => ExplanationPanel.Visibility = Visibility.Collapsed;
 
     private void ApplyFilters(int? total = null)
     {
@@ -241,6 +340,56 @@ public sealed partial class AlertsPage : Page
         if (sender is not Button { Tag: string correlationId }) return;
         Frame.Navigate(typeof(InvestigationTimelinePage), correlationId);
     }
+}
+
+public sealed class SuppressionRow(AlertSuppression suppression)
+{
+    public string Title { get; } = suppression.Title;
+    public string AlertId { get; } = suppression.AlertId ?? "";
+    public int Hidden { get; } = suppression.MatchesSinceGrant;
+    public bool CanRearm { get; } = !string.IsNullOrEmpty(suppression.AlertId);
+    public bool IsExpired { get; } = suppression.ExpiresUtc is { } expires && expires <= DateTimeOffset.UtcNow;
+    public string Meta { get; } = BuildMeta(suppression);
+    public SolidColorBrush Brush { get; } = new((suppression.ExpiresUtc is { } expires && expires <= DateTimeOffset.UtcNow)
+        ? Color.FromArgb(255, 255, 167, 82)
+        : Color.FromArgb(255, 86, 210, 235));
+
+    private static string BuildMeta(AlertSuppression suppression)
+    {
+        var hidden = suppression.MatchesSinceGrant == 1 ? "1 match hidden" : $"{suppression.MatchesSinceGrant:N0} matches hidden";
+        var expiry = suppression.ExpiresUtc is not { } expires ? "no expiry recorded"
+            : expires <= DateTimeOffset.UtcNow ? $"expired {expires.ToLocalTime():yyyy-MM-dd}"
+            : $"expires {expires.ToLocalTime():yyyy-MM-dd}";
+        return $"{suppression.LogName} · {suppression.Confirmations} confirmations · {hidden} · {expiry}";
+    }
+}
+
+public sealed class RepeatGroupRow(AlertGroup group)
+{
+    private static readonly SolidColorBrush Critical = new(Color.FromArgb(255, 255, 86, 121));
+    private static readonly SolidColorBrush High = new(Color.FromArgb(255, 255, 167, 82));
+    private static readonly SolidColorBrush Medium = new(Color.FromArgb(255, 255, 218, 119));
+    private static readonly SolidColorBrush Other = new(Color.FromArgb(255, 86, 210, 235));
+
+    public string Subject { get; } = group.Subject;
+    public string Source { get; } = group.Source;
+    public string Count { get; } = group.Count == 1 ? "1 alert" : $"{group.Count:N0} alerts";
+    public string Span { get; } = $"{group.FirstSeenUtc.ToLocalTime():MMM d HH:mm} → {group.LastSeenUtc.ToLocalTime():HH:mm}";
+    public string Meta { get; } = $"{group.Source}  ·  {(group.Count == 1 ? "1 alert" : $"{group.Count:N0} alerts")}  ·  {group.FirstSeenUtc.ToLocalTime():MMM d HH:mm} → {group.LastSeenUtc.ToLocalTime():HH:mm}";
+    public string Severity { get; } = group.HighestSeverityRank switch
+    {
+        >= 4 => "CRITICAL",
+        3 => "HIGH",
+        2 => "MEDIUM",
+        _ => "LOW",
+    };
+    public SolidColorBrush SeverityBrush { get; } = group.HighestSeverityRank switch
+    {
+        >= 4 => Critical,
+        3 => High,
+        2 => Medium,
+        _ => Other,
+    };
 }
 
 public sealed class CorrelationFindingRow : ObservableRow

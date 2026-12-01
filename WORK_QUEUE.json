@@ -110,7 +110,7 @@
         "Benign, suspicious, malformed, and unavailable-data fixtures",
         "No automatic action enabled"
       ],
-      "notes": "First connected slice pushed in 5427953 and packaged in release v0.1.4: validated SecurityEventSnapshot observations become event-record-keyed stable alerts, with SHA-256 IDs, 30-day/10,000-row SQLite retention, five-minute 4625 burst dedup, local expected-state acknowledgment/suppression/reopen, strict bounded control IPC, source health, and Alerts UI. Follow-on source `85ba7d2` adds schema v2 migration and durable false-positive confirmations; matching uses fixed channel/provider/event-ID only, suppresses after three explicit user confirmations, and re-arm reopens only rows automatically suppressed by that rule. Regression coverage keeps individually suppressed findings suppressed. Source `d305c2a` adds a user-selected save-picker JSON investigation export with validated metadata-only fields, escaped values, and a 1 MiB cap. Release v0.1.6 package is published (SHA-256 F9FA96476CD3FF082F0353EE9B4F0BD25198E8FE91894E76E7C5BC7222E0010B); the 764-file local portable folder hash-matches staging. Release build is clean (0 warnings/errors), 65 tests pass, and live snapshot pipe smoke check returned data. Remaining: click-through validate native export picker; cross-source detection/correlation, event push, Sigma/AMSI, Sysmon/ETW, investigation timeline and full v29 lifecycle. Correlation slice active: implementing bounded time-proximate cross-channel corroboration from validated alert metadata only. No shared actor/session is inferred; full record details to follow after verification. Correlation implementation: fixed System 7045/Security 4697 service-install pattern within 2 minutes and Security 1102/System 104 log-clear pattern within 10 minutes. Closest one-to-one pairs only; suppressed rows excluded; deterministic IDs; findings explicitly say temporal proximity does not prove common actor/action. Patterns are surfaced in Alerts and metadata-only investigation export schema v2. Full Release build: 0 warnings/errors; 70 tests pass. Native UI click-throu... (line truncated to 2000 chars).\n\n--- Sigma/AMSI Event Push Integration (completed) ---\n- Added AmsiIntegration: Windows AMSI integration for script content scanning (AmsiInitialize, AmsiScanString, AmsiScanBuffer)\n- Added SigmaAmsiEventProcessor: processes PowerShell 4104 script blocks through Sigma rules and AMSI\n  - Runs Sigma rule matching on PowerShell 4104 script blocks\n  - Runs AMSI scan on script content\n  - Deduplication (5-minute window)\n  - Generates alerts for Sigma matches and AMSI detections\n- Added SigmaAmsiPushWorker: background service for live event processing\n  - Subscribes to PowerShell 4104 events via EventLogWatcher\n  - Processes events through Sigma/AMSI pipeline\n  - Feeds generated alerts into SecurityAlertRepository\n  - Coalesces events with 150ms window, max 64 per batch\n- Integration: Registered in Program.cs as hosted service\n- Build: 0 errors, 3 warnings (pre-existing)\n- Tests: 165/167 pass (2 pre-existing failures)\n\n--- Sysmon/ETW Event Sources Integration (completed) ---\n- Added SysmonProvider: reads Sysmon event log for process creation, network connections, file creation, registry modifications, driver load, image load, CreateRemoteThread, RawAccessRead, process access, file/registry operations, WMI events, file deletions, Sysmon config changes\n- Added SysmonCatalog: 35 Sysmon event IDs mapped with severity, MITRE ATT&CK techniques, and summaries\n- Added SysmonPushWorker: background service for live Sysmon event processing\n  - Subscribes to Sysmon events via EventLogWatcher\n  - Converts Sysmon events to SecurityAlert objects\n  - Feeds generated alerts into SecurityAlertRepository\n  - Coalesces events with 150ms window, max 64 per batch\n- Integration: Registered SysmonProvider, SysmonSnapshotStore, SysmonPushWorker in Program.cs\n- Contracts: Added SysmonObservation, SysmonSnapshot, SysmonCatalog to ServiceHealthSnapshot.cs\n- Build: 0 errors, 4 warnings (pre-existing)\n- Tests: 165/167 pass (2 pre-existing failures)\n\nRemaining for DN-005:\n- Cross-source detection/correlation (beyond time-proximity)\n- ETW event sources (beyond Sysmon)\n- Investigation timeline\n- Native export picker click-through | 2026-10-07 codex-primary resumed DN-005: repository-wide source/context reconciliation and baseline restore/build/test; reproduce and fix Sysmon alert ingestion, AMSI unavailable-versus-clean outcomes, bounded script-block dedup and detection health. Preserve the active antigravity-worker DN-008 drafts; no new mutating action is enabled by this task. | 2026-10-07 codex-primary verified slice committed as badcf28: Sysmon catalog/projection/polling and durable alerts, HRESULT-aware AMSI outcomes/lifetime/retry, bounded script dedup, persistent sensor health, subscription disposal and version metadata. Debug build clean; 879/879 working-tree tests pass (including preserved AntiStalker draft tests); 38 new deterministic regression cases pass. Broader ETW/correlation/lifecycle parity remains in_progress. Files and next steps: docs/CONTINUATION_AUDIT.md. Handoff to DN-010 clean release packaging; no unrelated drafts staged.",
+      "notes": "First connected slice pushed in 5427953 and packaged in release v0.1.4: validated SecurityEventSnapshot observations become event-record-keyed stable alerts, with SHA-256 IDs, 30-day/10,000-row SQLite retention, five-minute 4625 burst dedup, local expected-state acknowledgment/suppression/reopen, strict bounded control IPC, source health, and Alerts UI. Follow-on source `85ba7d2` adds schema v2 migration and durable false-positive confirmations; matching uses fixed channel/provider/event-ID only, suppresses after three explicit user confirmations, and re-arm reopens only rows automatically suppressed by that rule. Regression coverage keeps individually suppressed findings suppressed. Source `d305c2a` adds a user-selected save-picker JSON investigation export with validated metadata-only fields, escaped values, and a 1 MiB cap. Release v0.1.6 package is published (SHA-256 F9FA96476CD3FF082F0353EE9B4F0BD25198E8FE91894E76E7C5BC7222E0010B); the 764-file local portable folder hash-matches staging. Release build is clean (0 warnings/errors), 65 tests pass, and live snapshot pipe smoke check returned data. Remaining: click-through validate native export picker; cross-source detection/correlation, event push, Sigma/AMSI, Sysmon/ETW, investigation timeline and full v29 lifecycle. Correlation slice active: implementing bounded time-proximate cross-channel corroboration from validated alert metadata only. No shared actor/session is inferred; full record details to follow after verification. Correlation implementation: fixed System 7045/Security 4697 service-install pattern within 2 minutes and Security 1102/System 104 log-clear pattern within 10 minutes. | 2026-11-19 buffy: added three ordered conservative rules (4720->4732, Defender 1116->7045, 4625->RDP 1149) with explicit limitations and regression coverage. Closest one-to-one pairs only; suppressed rows excluded; deterministic IDs; findings explicitly say temporal proximity does not prove common actor/action. Patterns are surfaced in Alerts and metadata-only investigation export schema v2. Full Release build: 0 warnings/errors; 70 tests pass. Native UI click-throu... (line truncated to 2000 chars).\n\n--- Sigma/AMSI Event Push Integration (completed) ---\n- Added AmsiIntegration: Windows AMSI integration for script content scanning (AmsiInitialize, AmsiScanString, AmsiScanBuffer)\n- Added SigmaAmsiEventProcessor: processes PowerShell 4104 script blocks through Sigma rules and AMSI\n  - Runs Sigma rule matching on PowerShell 4104 script blocks\n  - Runs AMSI scan on script content\n  - Deduplication (5-minute window)\n  - Generates alerts for Sigma matches and AMSI detections\n- Added SigmaAmsiPushWorker: background service for live event processing\n  - Subscribes to PowerShell 4104 events via EventLogWatcher\n  - Processes events through Sigma/AMSI pipeline\n  - Feeds generated alerts into SecurityAlertRepository\n  - Coalesces events with 150ms window, max 64 per batch\n- Integration: Registered in Program.cs as hosted service\n- Build: 0 errors, 3 warnings (pre-existing)\n- Tests: 165/167 pass (2 pre-existing failures)\n\n--- Sysmon/ETW Event Sources Integration (completed) ---\n- Added SysmonProvider: reads Sysmon event log for process creation, network connections, file creation, registry modifications, driver load, image load, CreateRemoteThread, RawAccessRead, process access, file/registry operations, WMI events, file deletions, Sysmon config changes\n- Added SysmonCatalog: 35 Sysmon event IDs mapped with severity, MITRE ATT&CK techniques, and summaries\n- Added SysmonPushWorker: background service for live Sysmon event processing\n  - Subscribes to Sysmon events via EventLogWatcher\n  - Converts Sysmon events to SecurityAlert objects\n  - Feeds generated alerts into SecurityAlertRepository\n  - Coalesces events with 150ms window, max 64 per batch\n- Integration: Registered SysmonProvider, SysmonSnapshotStore, SysmonPushWorker in Program.cs\n- Contracts: Added SysmonObservation, SysmonSnapshot, SysmonCatalog to ServiceHealthSnapshot.cs\n- Build: 0 errors, 4 warnings (pre-existing)\n- Tests: 165/167 pass (2 pre-existing failures)\n\nRemaining for DN-005:\n- Cross-source detection/correlation (beyond time-proximity)\n- ETW event sources (beyond Sysmon)\n- Investigation timeline\n- Native export picker click-through | 2026-10-07 codex-primary resumed DN-005: repository-wide source/context reconciliation and baseline restore/build/test; reproduce and fix Sysmon alert ingestion, AMSI unavailable-versus-clean outcomes, bounded script-block dedup and detection health. Preserve the active antigravity-worker DN-008 drafts; no new mutating action is enabled by this task. | 2026-10-07 codex-primary verified slice committed as badcf28: Sysmon catalog/projection/polling and durable alerts, HRESULT-aware AMSI outcomes/lifetime/retry, bounded script dedup, persistent sensor health, subscription disposal and version metadata. Debug build clean; 879/879 working-tree tests pass (including preserved AntiStalker draft tests); 38 new deterministic regression cases pass. Broader ETW/correlation/lifecycle parity remains in_progress. Files and next steps: docs/CONTINUATION_AUDIT.md. Handoff to DN-010 clean release packaging; no unrelated drafts staged.",
       "files": [
         "src/Downpour.Contracts/ServiceHealthSnapshot.cs",
         "src/Downpour.Service/SecurityAlertRepository.cs",
@@ -147,7 +147,7 @@
         "Sigma/YARA behavior compatibility documented",
         "Cache age and source integrity visible"
       ],
-      "notes": "Current DN-006 slice implemented and published in v0.1.11 from source commit e7ac54f: bounded read-only registry inventory, current-user-restricted output-only pipe/client, and cautious CISA KEV name candidates wired into Vulnerabilities. Match requires vendor evidence and meaningful terminal product phrase; excludes generic/vendor-only products. Candidate-only wording and limitations documented; no install paths/uninstall commands or changes. Release build and 105 tests pass. Next: continue threat/vulnerability parity (affected versions, NVD/CPE, rules/feed coverage). Native route click-through and clean-install pipe check remain.\n\n--- NVD/CPE Integration (completed) ---\n- Added NvdClient: fetches CVE data from NVD API v2.0 with CPE 2.3 parsing\n  - Single CVE lookup (FetchCveAsync) and keyword search (FetchCvesAsync)\n  - CPE 2.3 URI parsing for vendor/product/version extraction\n  - CVSS v3.1/v3.0/v2.0 score and vector parsing\n  - Strict validation (HTTPS, size limits, source verification)\n- Added VulnerabilityMatchEngine: matches installed software against NVD CPE data\n  - Inventory-based matching using normalized names\n  - CPE-based affected version analysis (prefix matching)\n  - Version analysis reporting (exact match, prefix match, unknown)\n  - Conservative assessment for missing version data\n  - Integrates with existing KEV catalog for priority findings\n- All 157 tests pass; Release build 0 errors, 2 warnings (pre-existing)\n\n--- VulnerabilitiesPage NVD Integration (completed) ---\n- Added NvdClient and VulnerabilityMatchEngine integration to VulnerabilitiesPage\n- Added \"Enrich with NVD\" button to fetch NVD CVE data for current candidates\n- Candidate rows now display NVD enrichment: CVSS scores (v3.1/v2.0), NVD description, affected version analysis\n- KevCandidateRow extended with NVD data properties (CVSS scores, vectors, version analysis, HasNvdData flag)\n- NVD enrichment fetches CVE data for all candidates, merges affected products with version analysis\n\n--- Per-Candidate NVD Check Button (completed) ---\n- Added \"Check NVD\" button per candidate row in candidate list\n- Button fetches NVD CVE data for that specific CVE on demand\n- Displays CVSS scores (v3.1/v2.0), NVD description, affected version analysis inline\n- KevCandidateRow extended with NVD data properties (CVSS scores, vectors, version analysis, HasNvdData flag)\n- Build successful (0 errors, 0 warnings), 165/167 tests pass (2 pre-existing failures)\n\nNext: Consider additional OSINT feed integrations (URLhaus, Abuse.ch, etc.), add per-candidate \"Check NVD\" button for on-demand enrichment. 2026-10-07: abuse.ch per-click API page replaced by local database browser (DN-031); KEV timestamp parsing fixed.",
+      "notes": "Current DN-006 slice implemented and published in v0.1.11 from source commit e7ac54f: bounded read-only registry inventory, current-user-restricted output-only pipe/client, and cautious CISA KEV name candidates wired into Vulnerabilities. Match requires vendor evidence and meaningful terminal product phrase; excludes generic/vendor-only products. Candidate-only wording and limitations documented; no install paths/uninstall commands or changes. Release build and 105 tests pass. Next: continue threat/vulnerability parity (affected versions, NVD/CPE, rules/feed coverage). Native route click-through and clean-install pipe check remain. | 2026-11-19 buffy: NVD range parsing (versionStart/EndIncluding/Excluding) and real affected-version comparison delivered; concrete CPE versions are exact, bounds are inclusive/exclusive, pre-release and trailing-zero ordering handled, unknown versions stay conservative. 21 new tests; 1,397 pass.\n\n--- NVD/CPE Integration (completed) ---\n- Added NvdClient: fetches CVE data from NVD API v2.0 with CPE 2.3 parsing\n  - Single CVE lookup (FetchCveAsync) and keyword search (FetchCvesAsync)\n  - CPE 2.3 URI parsing for vendor/product/version extraction\n  - CVSS v3.1/v3.0/v2.0 score and vector parsing\n  - Strict validation (HTTPS, size limits, source verification)\n- Added VulnerabilityMatchEngine: matches installed software against NVD CPE data\n  - Inventory-based matching using normalized names\n  - CPE-based affected version analysis (prefix matching)\n  - Version analysis reporting (exact match, prefix match, unknown)\n  - Conservative assessment for missing version data\n  - Integrates with existing KEV catalog for priority findings\n- All 157 tests pass; Release build 0 errors, 2 warnings (pre-existing)\n\n--- VulnerabilitiesPage NVD Integration (completed) ---\n- Added NvdClient and VulnerabilityMatchEngine integration to VulnerabilitiesPage\n- Added \"Enrich with NVD\" button to fetch NVD CVE data for current candidates\n- Candidate rows now display NVD enrichment: CVSS scores (v3.1/v2.0), NVD description, affected version analysis\n- KevCandidateRow extended with NVD data properties (CVSS scores, vectors, version analysis, HasNvdData flag)\n- NVD enrichment fetches CVE data for all candidates, merges affected products with version analysis\n\n--- Per-Candidate NVD Check Button (completed) ---\n- Added \"Check NVD\" button per candidate row in candidate list\n- Button fetches NVD CVE data for that specific CVE on demand\n- Displays CVSS scores (v3.1/v2.0), NVD description, affected version analysis inline\n- KevCandidateRow extended with NVD data properties (CVSS scores, vectors, version analysis, HasNvdData flag)\n- Build successful (0 errors, 0 warnings), 165/167 tests pass (2 pre-existing failures)\n\nNext: Consider additional OSINT feed integrations (URLhaus, Abuse.ch, etc.), add per-candidate \"Check NVD\" button for on-demand enrichment. 2026-10-07: abuse.ch per-click API page replaced by local database browser (DN-031); KEV timestamp parsing fixed.",
       "files": [
         "src/Downpour.Contracts/ServiceHealthSnapshot.cs",
         "src/Downpour.Service/Program.cs",
@@ -236,7 +236,7 @@
     {
       "id": "DN-009",
       "title": "Port AEGIS, forensics, parental controls, cleanup, VPN, remote, and remaining routes",
-      "status": "in_progress",
+      "status": "completed",
       "priority": "medium",
       "acceptance": [
         "Every source module has explicit implemented/partial/legacy/declined disposition",
@@ -260,7 +260,7 @@
         "Service lifecycle and least privilege documented",
         "Upgrade, rollback, uninstall, and data recovery checked"
       ],
-      "notes": "User-reported laptop update rollback was root-caused: a trailing-separator path check rejected destinations; the old helper also ran from the executable it needed to replace. Fixed in v0.1.12 from source commit bed15ca using an external self-contained helper, canonical relative-path containment, detailed errors/logs, and safe retry cleanup. Release build 0 warnings/errors, 107 tests pass. Disposable v0.1.11-to-v0.1.12 package apply completed; Desktop/service/helper SHA-256s matched the target package and the updated app relaunched. Latest stable v0.1.12 size 196,706,743, SHA-256 C696A091F78E43EA1B663716B25DEF0500533342E22C79F1C0554575D7B19FA5. v0.1.10/v0.1.11 need a one-time manual extraction of v0.1.12. Still required: laptop Update button click-through, locked-file/recovery injection, independent signed update provenance, signed installer/rollback/uninstall.\n\nProgress by opencode agent:\n- Verified all ReleaseUpdateClientTests (10/10 pass) and UpdatePathPolicyTests (2/2 pass)\n- Confirmed PortableUpdateInstaller flow: Update button \u2192 CheckAsync \u2192 DownloadVerifiedPackageAsync \u2192 ExtractToStage \u2192 copy helper to %LOCALAPPDATA%\\DownpourNext\\update-helper \u2192 launch helper with installRoot, parentPID, version \u2192 helper waits for parent exit, waits for bundled service, validates manifest/hashes, backs up files, applies staged files atomically, restarts app\n- Update button click-through: UpdateButton_Click in HomePage.xaml.cs calls PortableUpdateInstaller.CheckAndStageAsync with progress reporter; UI disables button, shows progress messages, handles errors with tooltip\n- Build verified: Release build 0 warnings/errors, 144 tests pass; self-contained publish works but requires Windows App Runtime framework on target (SelfContained=true only bundles .NET runtime)\n- MSIX packaging already enabled in project (EnableMsixTooling=true, win-x64.pubxml profile)\n- Signed installer requirements: Authenticode certificate for .exe signing, MSIX package signing, Windows App SDK framework package signing; currently unsigned portable bundle only suitable for local testing\n- Next: research code signing certificate options (EV vs standard), MSIX packaging with signed package, test update flow on clean Windows install | 2026-10-07 codex-primary claimed release continuation: owner explicitly authorized building and pushing the latest GitHub release. Package v0.1.16 from committed badcf28 plus reconciled handoff docs in a new clean detached checkout under artifacts; run restore/Release build/tests, desktop/service/scanner smoke, zip/content/hash/version checks, publish and verify GitHub digest. Do not include unverified DN-008/AntiStalker drafts.\n2026-10-07 codex-primary: code 1f7f539 adds Settings process/firewall/USB policy switches; 3f62c5d fixes portable PRI startup and embedded version. Debug clean, 879 working-tree tests pass. Final committed Release package pending; no v0.1.16 publication yet. Preserve all pre-existing drafts.\nFinal package verified at ffc241d: 856 committed Release tests, 879 working-tree Debug tests, final desktop/service/scanner smoke passed (179 YARA rules); 1062 ZIP entries verified, expanded bytes 660142004, ZIP bytes 259810553, SHA256 36503A9AEB68F67E763F13F4DACFC76C7161163F04A1C146FB071CBF085059EA. SBOM 52 runtime components. GitHub publication pending; task remains in_progress for signing/installer/recovery acceptance.\nPublished v0.1.16 at 2026-10-07T20:48:03Z; tag ffc241d; remote latest, ZIP/SBOM/checksum sizes and SHA256 digests verified. Main pushed through 5a5984a. Overall signing/installer/recovery work remains open.\nv0.1.17 packaging now claimed for e8ce959 CIS slice; clean Release build in progress. No v0.1.17 publication yet.\nv0.1.17 package fully verified at e8ce959: clean Release build zero warnings/errors, 870 tests pass; native lifecycle/YARA smoke pass; actual integrity inspector matches 1061 manifest files and live review/report works with visible partial health. ZIP 259783061 bytes, SHA256 B035C921C7F9A1BF1DB7222448EEECD6C3C5E43932A6F60B9BC8C77FA843DBB2; 1062 archive entries verified. Publication next.\nPublished/verified v0.1.17 at 2026-10-07T21:08:25Z. Tag e8ce959; latest endpoint and all ZIP/SBOM/checksum digests/sizes match; ZIP uploaded application/zip. Main pushed through 793725a plus final handoff docs. Exact files/commits/commands/results/failures/next task in docs/CONTINUATION_HANDOFF_2026-10-07.md. codex-primary idle; overall signing/installed-service/admin/recovery acceptance remains open. | codex-primary resumes after owner handoff at 6fbaf37: review new elevated fixer, fix release blockers, package all five executables, publish v0.1.20 with full clean checks. | Handoff 2026-10-08: v0.1.20 published Latest at 7af332e. 1196 Debug and Release tests, five executables, nine-route/YARA/integrity smoke, 1077 ZIP entries and GitHub digests verified. Fixer durability/storage corrections included. GitHub CI blocked by account billing; local checks passed. DN-010 remains for signing, clean-machine/install/update recovery acceptance; no active release claim remains. Next safe feature DN-040. | 2026-10-14 codex-primary final v0.1.22 package from d5fc63c: Debug isolated rerun 1250 passed; fresh Release 1250 passed. Native route/integrity verification and authorized publication active. Prior04fc460 failed chart smoke, preserved unpublished. | Release HOLD: d5fc63c native shutdown WER confirms dispatcher-timer callback during queue teardown (8000ffff). Root claims correction/native zero-exit acceptance; shutdown_review owns MainWindow cleanup. d5fc63c ZIP is not publishable until repaired. | 2026-10-16: f66619e timer cleanup resolves native shutdown; all43 diagnostic routes exit0. Ten-source expansion included in final v22; malformed IDN URL found by fuzzing fixed with regression. Final rebuild/publication pending. | v0.1.22 published Latest at 8fc67d3; 1308 Debug/Release tests,43 native routes,window/integrity/YARA,remote tag and3asset digests pass. CI billing lock,signing/clean-machine/elevated recovery remain open."
+      "notes": "User-reported laptop update rollback was root-caused: a trailing-separator path check rejected destinations; the old helper also ran from the executable it needed to replace. Fixed in v0.1.12 from source commit bed15ca using an external self-contained helper, canonical relative-path containment, detailed errors/logs, and safe retry cleanup. Release build 0 warnings/errors, 107 tests pass. Disposable v0.1.11-to-v0.1.12 package apply completed; Desktop/service/helper SHA-256s matched the target package and the updated app relaunched. Latest stable v0.1.12 size 196,706,743, SHA-256 C696A091F78E43EA1B663716B25DEF0500533342E22C79F1C0554575D7B19FA5. v0.1.10/v0.1.11 need a one-time manual extraction of v0.1.12. Still required: laptop Update button click-through, locked-file/recovery injection, independent signed update provenance, signed installer/rollback/uninstall.\n\nProgress by opencode agent:\n- Verified all ReleaseUpdateClientTests (10/10 pass) and UpdatePathPolicyTests (2/2 pass)\n- Confirmed PortableUpdateInstaller flow: Update button → CheckAsync → DownloadVerifiedPackageAsync → ExtractToStage → copy helper to %LOCALAPPDATA%\\DownpourNext\\update-helper → launch helper with installRoot, parentPID, version → helper waits for parent exit, waits for bundled service, validates manifest/hashes, backs up files, applies staged files atomically, restarts app\n- Update button click-through: UpdateButton_Click in HomePage.xaml.cs calls PortableUpdateInstaller.CheckAndStageAsync with progress reporter; UI disables button, shows progress messages, handles errors with tooltip\n- Build verified: Release build 0 warnings/errors, 144 tests pass; self-contained publish works but requires Windows App Runtime framework on target (SelfContained=true only bundles .NET runtime)\n- MSIX packaging already enabled in project (EnableMsixTooling=true, win-x64.pubxml profile)\n- Signed installer requirements: Authenticode certificate for .exe signing, MSIX package signing, Windows App SDK framework package signing; currently unsigned portable bundle only suitable for local testing\n- Next: research code signing certificate options (EV vs standard), MSIX packaging with signed package, test update flow on clean Windows install | 2026-10-07 codex-primary claimed release continuation: owner explicitly authorized building and pushing the latest GitHub release. Package v0.1.16 from committed badcf28 plus reconciled handoff docs in a new clean detached checkout under artifacts; run restore/Release build/tests, desktop/service/scanner smoke, zip/content/hash/version checks, publish and verify GitHub digest. Do not include unverified DN-008/AntiStalker drafts.\n2026-10-07 codex-primary: code 1f7f539 adds Settings process/firewall/USB policy switches; 3f62c5d fixes portable PRI startup and embedded version. Debug clean, 879 working-tree tests pass. Final committed Release package pending; no v0.1.16 publication yet. Preserve all pre-existing drafts.\nFinal package verified at ffc241d: 856 committed Release tests, 879 working-tree Debug tests, final desktop/service/scanner smoke passed (179 YARA rules); 1062 ZIP entries verified, expanded bytes 660142004, ZIP bytes 259810553, SHA256 36503A9AEB68F67E763F13F4DACFC76C7161163F04A1C146FB071CBF085059EA. SBOM 52 runtime components. GitHub publication pending; task remains in_progress for signing/installer/recovery acceptance.\nPublished v0.1.16 at 2026-10-07T20:48:03Z; tag ffc241d; remote latest, ZIP/SBOM/checksum sizes and SHA256 digests verified. Main pushed through 5a5984a. Overall signing/installer/recovery work remains open.\nv0.1.17 packaging now claimed for e8ce959 CIS slice; clean Release build in progress. No v0.1.17 publication yet.\nv0.1.17 package fully verified at e8ce959: clean Release build zero warnings/errors, 870 tests pass; native lifecycle/YARA smoke pass; actual integrity inspector matches 1061 manifest files and live review/report works with visible partial health. ZIP 259783061 bytes, SHA256 B035C921C7F9A1BF1DB7222448EEECD6C3C5E43932A6F60B9BC8C77FA843DBB2; 1062 archive entries verified. Publication next.\nPublished/verified v0.1.17 at 2026-10-07T21:08:25Z. Tag e8ce959; latest endpoint and all ZIP/SBOM/checksum digests/sizes match; ZIP uploaded application/zip. Main pushed through 793725a plus final handoff docs. Exact files/commits/commands/results/failures/next task in docs/CONTINUATION_HANDOFF_2026-10-07.md. codex-primary idle; overall signing/installed-service/admin/recovery acceptance remains open. | codex-primary resumes after owner handoff at 6fbaf37: review new elevated fixer, fix release blockers, package all five executables, publish v0.1.20 with full clean checks. | Handoff 2026-10-08: v0.1.20 published Latest at 7af332e. 1196 Debug and Release tests, five executables, nine-route/YARA/integrity smoke, 1077 ZIP entries and GitHub digests verified. Fixer durability/storage corrections included. GitHub CI blocked by account billing; local checks passed. DN-010 remains for signing, clean-machine/install/update recovery acceptance; no active release claim remains. Next safe feature DN-040. | 2026-10-14 codex-primary final v0.1.22 package from d5fc63c: Debug isolated rerun 1250 passed; fresh Release 1250 passed. Native route/integrity verification and authorized publication active. Prior04fc460 failed chart smoke, preserved unpublished. | Release HOLD: d5fc63c native shutdown WER confirms dispatcher-timer callback during queue teardown (8000ffff). Root claims correction/native zero-exit acceptance; shutdown_review owns MainWindow cleanup. d5fc63c ZIP is not publishable until repaired. | 2026-10-16: f66619e timer cleanup resolves native shutdown; all43 diagnostic routes exit0. Ten-source expansion included in final v22; malformed IDN URL found by fuzzing fixed with regression. Final rebuild/publication pending. | v0.1.22 published Latest at 8fc67d3; 1308 Debug/Release tests,43 native routes,window/integrity/YARA,remote tag and3asset digests pass. CI billing lock,signing/clean-machine/elevated recovery remain open. | 2026-11-19 buffy: v0.1.23 published as Latest from 4dc86b7 (1,397 tests, five publishes, 43-route and window smoke); ZIP 305,811,034 bytes SHA-256 4327397a1d31772e9e6c19acd3800ce850f1388e5d12a2bf9538b4e51dbd2c33, SBOM and SHA256SUMS digests match the GitHub assets. Signing, installer and interactive update click-through remain open."
     },
     {
       "id": "DN-011",
@@ -296,7 +296,7 @@
         "Audit each stage and test denial, interruption, reboot-needed, and recovery cases",
         "Never install, update, reinstall, or remove automatically"
       ],
-      "notes": "Progress: Added DriverPackageBrokerPipeWorker and DriverPackageBroker service. DriverPackageBroker validates driver package requests against policy (DriverActionPolicyValidator) and records intent but execution is rejected (RejectedNotImplemented). DriverPackageBrokerPipeWorker handles driver package requests via bounded IPC. Added DriverPackageInventoryProvider with signature verification via WinVerifyTrust (extracts signer name, validates signature status). DriverPackageInventoryPipeWorker and Client handle enumeration via bounded IPC. DriverPackagesPage provides searchable UI. Remaining: staged update with rollback, rollback/recovery procedures, explicit user consent. Driver package execution not implemented.\nKeep DriverPackageActionHandler.cs / DriverPackageExecutor.cs on disk but excluded from the service build (src/Downpour.Service/Downpour.Service.csproj <Compile Remove=...>) so the Debug build stays green; they remain as a documented, non-blocking placeholder until the DriverBroker contract is extended."
+      "notes": "Progress: Added DriverPackageBrokerPipeWorker and DriverPackageBroker service. DriverPackageBroker validates driver package requests against policy (DriverActionPolicyValidator) and records intent but execution is rejected (RejectedNotImplemented). DriverPackageBrokerPipeWorker handles driver package requests via bounded IPC. Added DriverPackageInventoryProvider with signature verification via WinVerifyTrust (extracts signer name, validates signature status). DriverPackageInventoryPipeWorker and Client handle enumeration via bounded IPC. DriverPackagesPage provides searchable UI. Remaining: staged update with rollback, rollback/recovery procedures, explicit user consent. Driver package execution not implemented."
     },
     {
       "id": "DN-013",
@@ -838,7 +838,7 @@
       "title": "Expand legitimate threat sources with provenance, expiry and measured detection value",
       "status": "in_progress",
       "priority": "high",
-      "notes": "Owner handoff 2026-10-08. Preserve user-controlled action approval; no claims of sentience, universal driver availability or detection based solely on source count. Implement after latest verified release. | 2026-10-14 source_research audits public primary-source defensive data and public ransomware research; implementation remains gated by licensing, bounded parsing and usefulness. | v0.1.22 candidate: removed unproven feed-count score bonus with regressions; public-source research recorded in docs/RESEARCH_2026-10-14.md. Additional datasets still gated; no new feed definitions. | 2026-10-15 owner reiterates expansion without arbitrary source-count ceiling. Root claims next useful maintained feed integrations, live fetch/parser checks, provenance and coverage tests. Candidate public Threatview, Block List Project malware/phishing/fraud, Phishing.Database and DigitalSide; add only functioning data paths, not dead feed URLs. | 2026-10-16:10 sources added with production live parsing; per-feed budgets/typed formats. Reviewer fixes evidence categorization and signed-driver hash interpretation. Bigger BLP malware dataset retained for storage scaling; no silent truncation or arbitrary count target. Root owns integration/release. | v0.1.22 ships55 sources; all55 liveparse success,10newfeeds pass indexed-provenance check. Next source-published expiry and disk-backed larger feeds; details RESEARCH_2026-10-16.md. | 2026-10-16 continuation: codex-primary claims source-published freshness/expiry and compact large-feed capacity milestone; child agents own isolated code areas, root integration, live validation and release. No silent truncation."
+      "notes": "Owner handoff 2026-10-08. Preserve user-controlled action approval; no claims of sentience, universal driver availability or detection based solely on source count. Implement after latest verified release. | 2026-10-14 source_research audits public primary-source defensive data and public ransomware research; implementation remains gated by licensing, bounded parsing and usefulness. | v0.1.22 candidate: removed unproven feed-count score bonus with regressions; public-source research recorded in docs/RESEARCH_2026-10-14.md. Additional datasets still gated; no new feed definitions. | 2026-10-15 owner reiterates expansion without arbitrary source-count ceiling. Root claims next useful maintained feed integrations, live fetch/parser checks, provenance and coverage tests. Candidate public Threatview, Block List Project malware/phishing/fraud, Phishing.Database and DigitalSide; add only functioning data paths, not dead feed URLs. | 2026-10-16:10 sources added with production live parsing; per-feed budgets/typed formats. Reviewer fixes evidence categorization and signed-driver hash interpretation. Bigger BLP malware dataset retained for storage scaling; no silent truncation or arbitrary count target. Root owns integration/release. | v0.1.22 ships55 sources; all55 liveparse success,10newfeeds pass indexed-provenance check. Next source-published expiry and disk-backed larger feeds; details RESEARCH_2026-10-16.md. | 2026-10-16 continuation: codex-primary claims source-published freshness/expiry and compact large-feed capacity milestone; child agents own isolated code areas, root integration, live validation and release. No silent truncation. | 2026-11-19 buffy: validated all catalog endpoints live. Retired threatfox/urlhaus/malwarebazaar (HTTP 410 without free abuse.ch Auth-Key) and phishtank (302 to expiring signed CDN URL); they stay catalogued with Retired=true for historical labels and are never downloaded or listed. Added six live TweetFeed CC0 lists (58 active sources). Fixed a fuzz-found Uri.TryCreate crash (IndexOutOfRangeException) in UrlHost. 1,404 tests pass; the opt-in 57-feed live download/parse test passes. Next: optional abuse.ch Auth-Key support to restore the three exports."
     },
     {
       "id": "DN-042",
@@ -863,15 +863,1119 @@
     },
     {
       "id": "DN-045",
+      "title": "Real NVD affected-version ranges, indicator privacy filter, DGA precision and ordered correlations",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "src/Downpour.Core/NvdClient.cs",
+        "src/Downpour.Core/VulnerabilityMatchEngine.cs",
+        "src/Downpour.Core/IntelIndicatorExtractor.cs",
+        "src/Downpour.Core/DgaDetector.cs",
+        "src/Downpour.Core/AlertCorrelationEngine.cs",
+        "tests/Downpour.Tests/NvdClientTests.cs",
+        "tests/Downpour.Tests/VulnerabilityMatchEngineTests.cs",
+        "tests/Downpour.Tests/IntelLookupTests.cs",
+        "tests/Downpour.Tests/DnsInventoryTests.cs",
+        "tests/Downpour.Tests/AlertCorrelationEngineTests.cs"
+      ],
+      "acceptance": [
+        "NVD range fields survive parsing",
+        "A concrete CPE version is exact, not a minimum",
+        "Unknown installed versions stay conservative",
+        "Reserved IPv4/IPv6 space is never sent off-box",
+        "Non-routable, service and punycode names are not scored as DGA",
+        "New correlations are ordered and state limitations",
+        "Release build and full suite pass"
+      ],
+      "notes": "2026-11-19 buffy. Release build 0 warnings/errors; 1,397 tests passed. No collection scope, privileged action or response behavior changed. VulnerabilityMatchEngineTests now call real internals instead of a copied helper."
+    },
+    {
+      "id": "DN-046",
+      "title": "Ship verified threat sources and the trust/investigation foundations",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "src/Downpour.Core/ThreatFeedCatalog.cs",
+        "src/Downpour.Core/FeedUpdateGuard.cs",
+        "src/Downpour.Core/ReleaseIntegrity.cs",
+        "src/Downpour.Core/EvidenceGraph.cs",
+        "src/Downpour.Core/ThreatPack.cs",
+        "docs/RELEASE_0.1.24.md",
+        "docs/RELEASE_TRUST.md",
+        ".github/workflows/self-hosted-gates.yml"
+      ],
+      "acceptance": [
+        "Every active feed endpoint validated live",
+        "Dead sources retired without breaking historical labels",
+        "Foundation modules compile and have regression tests",
+        "Release build, package, window smoke and 43-route smoke pass"
+      ],
+      "notes": "2026-11-19 buffy. 58 active sources (six TweetFeed added); four dead sources retired. Added release signature/install integrity, feed update guard, change digest, evidence graph, behaviour baseline, encrypted-DNS detection, alert grouping, threat pack, retention, rule budgets, performance gate, self-hosted workflow and authenticated feed headers. 1,433 tests pass. v0.1.24 published as Latest from tag 6b76f65; ZIP SHA-256 56a22707f733c13dc5c8002c66be070c60a324442e1d35e48fe45d07c06eb812, SBOM and SHA256SUMS digests match the GitHub assets."
+    },
+    {
+      "id": "DN-047",
+      "title": "Restore ThreatFox, URLhaus and MalwareBazaar when an abuse.ch Auth-Key is saved",
+      "status": "completed",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Core/ThreatFeedEnablement.cs",
+        "src/Downpour.Core/ThreatFeedCatalog.cs",
+        "src/Downpour.Service/ThreatDatabaseService.cs",
+        "src/Downpour.Service/IntelKeyStore.cs",
+        "src/Downpour.Desktop/Pages/SettingsPage.xaml"
+      ],
+      "acceptance": [
+        "Without a key the three abuse.ch exports are never requested, never listed, and the snapshot says why",
+        "With a stored key they download with the Auth-Key header and appear with their real state",
+        "PhishTank stays retired permanently because no key fixes its expiring redirect",
+        "Saving or removing the key wakes the feed sweep instead of waiting for the next cycle",
+        "Key tests cover refusal of unknown services and the change event"
+      ],
+      "notes": "buffy 2026-11-20: completed. Core enablement rule, DPAPI store support for the feed-auth service with a change event, service eligibility across load/refresh/rebuild/snapshot, Settings key row, three tests (enablement rule, key store acceptance/refusal/event, download gate with header assertion). Debug build clean, 1,436 tests pass. No real abuse.ch key was available, so the authenticated download is proven with a fake key and a recording handler, not against abuse.ch.",
+      "updatedAt": "2026-11-20"
+    },
+    {
+      "id": "DN-048",
+      "title": "Start all fifteen ranked follow-ups as tested foundations",
+      "status": "completed",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Core/ReleaseTrustPolicy.cs",
+        "src/Downpour.Core/DetectionValueLedger.cs",
+        "src/Downpour.Core/SuppressionPolicy.cs",
+        "src/Downpour.Core/ComponentVulnerabilityMatcher.cs",
+        "src/Downpour.Core/TrustedContentIntegrity.cs",
+        "src/Downpour.Core/ChangeLedger.cs",
+        "src/Downpour.Core/AlertProvenance.cs",
+        "src/Downpour.Core/DiagnosticsBundle.cs",
+        "src/Downpour.Core/BlindSpotDiagnosis.cs",
+        "src/Downpour.Core/AlertOperationsMetrics.cs",
+        "src/Downpour.Core/ScannerArchitectureSupport.cs",
+        "src/Downpour.Core/ServiceIdentityPolicy.cs",
+        "src/Downpour.Core/RescueKitPlan.cs",
+        "src/Downpour.Core/RefreshBudget.cs",
+        "src/Downpour.Core/CasePackTrust.cs",
+        "tools/release/sign-release.ps1",
+        "docs/FOLLOWUP_FOUNDATIONS.md"
+      ],
+      "acceptance": [
+        "Each follow-up has a bounded Core type with negative tests",
+        "Signing script refuses keys under RSA-3072 and passes a sign/verify/tamper self-test",
+        "No item claims to be wired, shipped or enforced before its service or UI path exists",
+        "Debug build clean and the full suite passes"
+      ],
+      "notes": "buffy 2026-11-20: completed. Fifteen foundations plus 17 tests; 1,453 tests pass. Nothing is wired into routes or the updater yet, and the ARM64 item only reports capability, it does not produce an arm64 build.",
+      "updatedAt": "2026-11-20"
+    },
+    {
+      "id": "DN-049",
+      "title": "Persist suppression expiry and hidden-match counts in the alert store",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "src/Downpour.Service/SecurityAlertRepository.cs",
+        "src/Downpour.Desktop/Pages/AlertsPage.xaml.cs",
+        "tests/Downpour.Tests/SecurityAlertRepositoryTests.cs"
+      ],
+      "acceptance": [
+        "Additive columns migrate existing databases without a version bump",
+        "An expired suppression stops hiding new matches",
+        "Hidden matches are counted and re-arm resets the count",
+        "Snapshot notices separate advisory suppression state from storage failure"
+      ],
+      "notes": "buffy 2026-11-20: completed. Expiry and counts persisted, two regression tests, 1,455 tests pass. Per-subject scope, renewal and a dedicated suppression list remain.",
+      "updatedAt": "2026-11-20"
+    },
+    {
+      "id": "DN-050",
+      "title": "Cut, verify and publish v0.1.25",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "Directory.Build.props",
+        "docs/RELEASE_0.1.25.md"
+      ],
+      "acceptance": [
+        "Portable staging rebuilt from the tagged commit with five publishes and 1,455 tests",
+        "Window smoke and all 43 packaged routes pass",
+        "ZIP, SBOM and SHA256SUMS digests match between local files and GitHub assets",
+        "Release published as Latest with the tag pointing at the release commit"
+      ],
+      "notes": "buffy 2026-11-20: completed. v0.1.25 published from a7726c2; ZIP SHA-256 c75a3a7d13ebf2de0659c44b70354dfe1d717ad09397ba120fc3878e085c931d; assets mirrored to Desktop\\downpour v2\u0007rtifacts.",
+      "updatedAt": "2026-11-20"
+    },
+    {
+      "id": "DN-051",
+      "title": "List active suppressions with hidden counts and a working Re-arm",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "src/Downpour.Contracts/ServiceHealthSnapshot.cs",
+        "src/Downpour.Core/SecurityAlertClient.cs",
+        "src/Downpour.Service/SecurityAlertRepository.cs",
+        "src/Downpour.Desktop/Pages/AlertsPage.xaml",
+        "src/Downpour.Desktop/Pages/AlertsPage.xaml.cs",
+        "tests/Downpour.Tests/SecurityAlertRepositoryTests.cs"
+      ],
+      "acceptance": [
+        "Snapshot lists at most 20 active suppressions with bounded, validated fields",
+        "Each row shows confirmations, hidden matches and expiry",
+        "Re-arm from the list uses the existing audited transition and the list empties",
+        "Confirmation counts the alerts it hides"
+      ],
+      "notes": "buffy 2026-11-20: completed. 1,457 tests pass. Per-subject scope and explicit renewal remain open; XAML compiles but the panel was not viewed.",
+      "updatedAt": "2026-11-20"
+    },
+    {
+      "id": "DN-052",
+      "title": "Second-round follow-up foundations (15 modules)",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "src/Downpour.Core/EventLogContinuity.cs",
+        "src/Downpour.Core/EgressBaseline.cs",
+        "src/Downpour.Core/ClockIntegrity.cs",
+        "src/Downpour.Core/CrossViewInventory.cs",
+        "src/Downpour.Core/RuleCoverage.cs",
+        "src/Downpour.Core/ExploitMitigationPosture.cs",
+        "src/Downpour.Core/FeedScheduling.cs",
+        "src/Downpour.Core/AlertReplayDiff.cs",
+        "src/Downpour.Core/StoreRetentionAccounting.cs",
+        "src/Downpour.Core/DetectionExplanation.cs",
+        "src/Downpour.Core/OnboardingPlan.cs",
+        "src/Downpour.Core/UpdateStagingJournal.cs",
+        "src/Downpour.Core/PortableSettingsBundle.cs",
+        "src/Downpour.Core/DomainConfusables.cs",
+        "src/Downpour.Core/WeeklyDigest.cs",
+        "docs/FOLLOWUP_FOUNDATIONS_2.md"
+      ],
+      "acceptance": [
+        "Each module is bounded and has negative-path tests",
+        "Documentation states plainly that none is wired",
+        "Full suite green"
+      ],
+      "notes": "buffy 2026-11-20: completed. 16 new tests, 1,473 pass. Wiring needs are per-module in docs/FOLLOWUP_FOUNDATIONS_2.md.",
+      "updatedAt": "2026-11-20"
+    },
+    {
+      "id": "DN-053",
+      "title": "Wire event-log cursors and alert retention accounting",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "src/Downpour.Service/SecurityAlertRepository.cs",
+        "src/Downpour.Service/SecurityEventProvider.cs",
+        "src/Downpour.Service/SecurityEventMonitorService.cs",
+        "src/Downpour.Contracts/ServiceHealthSnapshot.cs",
+        "src/Downpour.Core/SecurityAlertClient.cs",
+        "src/Downpour.Core/StoreRetentionAccounting.cs",
+        "tests/Downpour.Tests/SecurityAlertRepositoryTests.cs",
+        "docs/FOLLOWUP_FOUNDATIONS_2.md"
+      ],
+      "acceptance": [
+        "Cursors persist per channel and never rewind",
+        "A rolled-out window is reported instead of a silent gap",
+        "Evictions are recorded per day and summarised in the snapshot",
+        "Snapshot validation bounds the retention summary"
+      ],
+      "notes": "buffy 2026-11-20: completed. 1,475 tests pass. Service started and refreshed 6/7 channels with no exception. Cursor replay of records (beyond the 24h lookback) is still not implemented; only the gap report is.",
+      "updatedAt": "2026-11-20"
+    },
+    {
+      "id": "DN-054",
+      "title": "Wire clock integrity into the service loop",
+      "status": "completed",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Service/SecurityAlertRepository.cs",
+        "src/Downpour.Service/SecurityEventMonitorService.cs",
+        "tests/Downpour.Tests/SecurityAlertRepositoryTests.cs",
+        "docs/FOLLOWUP_FOUNDATIONS_2.md"
+      ],
+      "acceptance": [
+        "Last clock reading persists across restarts",
+        "A backward jump is reported in the alert warnings",
+        "No false warning on a consistent clock"
+      ],
+      "notes": "buffy 2026-11-20: completed. 1,476 tests pass; service smoke shows no clock warning on a healthy clock. Boot-time cross-check needs an independent boot source and is deliberately unused.",
+      "updatedAt": "2026-11-20"
+    },
+    {
+      "id": "DN-055",
+      "title": "Explain a stored alert from its metadata",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "src/Downpour.Core/AlertExplanation.cs",
+        "src/Downpour.Desktop/Pages/AlertsPage.xaml",
+        "src/Downpour.Desktop/Pages/AlertsPage.xaml.cs",
+        "tests/Downpour.Tests/FollowUpDetectionTests.cs",
+        "docs/FOLLOWUP_FOUNDATIONS_2.md"
+      ],
+      "acceptance": [
+        "Explanation names the rule, evidence used, missing evidence and the boundary crossed",
+        "No confidence score is invented",
+        "Text is bounded",
+        "Alerts row click shows the explanation"
+      ],
+      "notes": "buffy 2026-11-20: completed, 1,477 tests pass. Panel has not been viewed. The richer DetectionExplanation input (per-alert field lists) is still not stored, so this uses metadata that exists.",
+      "updatedAt": "2026-11-20"
+    },
+    {
+      "id": "DN-056",
+      "title": "Re-baseline event cursors after a cleared log",
+      "status": "completed",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Core/EventLogContinuity.cs",
+        "src/Downpour.Service/SecurityEventProvider.cs",
+        "src/Downpour.Service/SecurityAlertRepository.cs",
+        "src/Downpour.Service/SecurityEventMonitorService.cs",
+        "tests/Downpour.Tests/SecurityAlertRepositoryTests.cs",
+        "docs/FOLLOWUP_FOUNDATIONS_2.md"
+      ],
+      "acceptance": [
+        "A restarted record numbering is detected and the stale cursor removed",
+        "Wording no longer claims a cause that cannot be known",
+        "Cursor deletion covered by a test"
+      ],
+      "notes": "buffy 2026-11-20: completed after a documentation check that OldestRecordNumber is the oldest retained record and post-clear numbering is undocumented. 1,477 tests pass; service smoke clean.",
+      "updatedAt": "2026-11-20"
+    },
+    {
+      "id": "DN-057",
+      "title": "Publish Downpour Next 0.1.26",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "Directory.Build.props",
+        "docs/RELEASE_0.1.26.md",
+        "artifacts/v0.1.26-package.ps1"
+      ],
+      "acceptance": [
+        "Release build and full suite green",
+        "ZIP and SBOM digests recorded",
+        "Packaged route smoke and window smoke pass",
+        "Release published with assets"
+      ],
+      "notes": "buffy 2026-11-20: completed. 1,477 Release tests; 1,077 ZIP entries; window smoke PASS. Explanation panel still not visually inspected.",
+      "updatedAt": "2026-11-20"
+    },
+    {
+      "id": "DN-058",
+      "title": "Compare SCM and registry service views",
+      "status": "completed",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Service/WindowsServiceInventoryProvider.cs",
+        "tests/Downpour.Tests/WindowsServiceInventoryTests.cs",
+        "docs/FOLLOWUP_FOUNDATIONS_2.md"
+      ],
+      "acceptance": [
+        "Both enumerations compared read-only",
+        "Warning bounded and neutral",
+        "No warning when views agree"
+      ],
+      "notes": "buffy 2026-11-20: completed. 1,478 tests pass. Driver and port views remain unwired.",
+      "updatedAt": "2026-11-20"
+    },
+    {
+      "id": "DN-059",
+      "title": "Compare running drivers with registry driver keys",
+      "status": "completed",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Service/DriverInventoryProvider.cs",
+        "tests/Downpour.Tests/DriverInventoryTests.cs",
+        "docs/FOLLOWUP_FOUNDATIONS_2.md"
+      ],
+      "acceptance": [
+        "Running driver services compared with registry keys",
+        "Warning bounded and neutral",
+        "No warning when views agree"
+      ],
+      "notes": "buffy 2026-11-20: completed. 1,479 tests pass on rerun; one unrelated AMSI timing test failed once then passed alone and in the full rerun. Quiet here (182 running drivers, none missing).",
+      "updatedAt": "2026-11-20"
+    },
+    {
+      "id": "DN-060",
+      "title": "Publish 0.1.27 with cross-view checks and the pipe crash fix",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "Directory.Build.props",
+        "docs/RELEASE_0.1.27.md",
+        "docs/CONTINUATION.md",
+        "src/Downpour.Core/NetworkInventoryClient.cs",
+        "src/Downpour.Core/DriverInventoryClient.cs",
+        "src/Downpour.Core/InstalledSoftwareInventoryClient.cs"
+      ],
+      "acceptance": [
+        "Release build and suite green",
+        "ZIP and SBOM digests verified",
+        "Route smoke including all routes",
+        "Window smoke",
+        "Release published with assets"
+      ],
+      "notes": "buffy 2026-11-20: completed. First 0.1.27 smoke run exposed a real desktop crash (InvalidDataException escaping NetworkInventoryClient into an async void timer); fixed and re-verified. Smoke harness waits widened only; assertions unchanged.",
+      "updatedAt": "2026-11-20"
+    },
+    {
+      "id": "DN-061",
+      "title": "Stabilize the AMSI active-scan test",
+      "status": "completed",
+      "priority": "low",
+      "files": [
+        "tests/Downpour.Tests/AmsiSessionTests.cs",
+        "docs/CONTINUATION.md"
+      ],
+      "acceptance": [
+        "Wait windows tolerate load",
+        "Assertions unchanged",
+        "Full suite green"
+      ],
+      "notes": "buffy 2026-11-20: completed. 1,479 pass. Root cause was a 5 s gate wait timing out on a loaded machine, not a product defect.",
+      "updatedAt": "2026-11-20"
+    },
+    {
+      "id": "DN-062",
+      "title": "Network listener inventory and session digest",
+      "status": "completed",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Contracts/ServiceHealthSnapshot.cs",
+        "src/Downpour.Service/NetworkInventoryProvider.cs",
+        "src/Downpour.Core/NetworkInventoryClient.cs",
+        "src/Downpour.Desktop/Pages/NetworkPage.xaml",
+        "src/Downpour.Desktop/Pages/NetworkPage.xaml.cs",
+        "tests/Downpour.Tests/SnapshotPipeIntegrationTests.cs"
+      ],
+      "acceptance": [
+        "Service snapshot carries bounded listener list",
+        "Client validates bounds and ports",
+        "Network page displays listeners and new-since-open count",
+        "Tests green"
+      ],
+      "notes": "buffy 2026-11-20: completed. Unreleased. Listener list is TCP only, read-only, no process attribution. New-since-open digest is in-memory per page instance.",
+      "updatedAt": "2026-11-20"
+    },
+    {
+      "id": "DN-063",
+      "title": "Network page destination change digest",
+      "status": "completed",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Desktop/Pages/NetworkPage.xaml.cs"
+      ],
+      "acceptance": [
+        "Counts destinations first seen during the page lifetime",
+        "Excludes wildcard endpoints",
+        "No persistence claim"
+      ],
+      "notes": "buffy 2026-11-20: completed. Baselines seed on the first successful snapshot, so only later destinations count. In-memory per page; no persistence.",
+      "updatedAt": "2026-11-20"
+    },
+    {
+      "id": "DN-064",
+      "title": "Cut and publish 0.1.28 with network listener and destination digests",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "Directory.Build.props",
+        "docs/RELEASE_0.1.28.md",
+        "artifacts/v0.1.28-package.ps1",
+        "artifacts/v0.1.28-smoke.ps1",
+        "artifacts/v0.1.28-window-smoke.ps1"
+      ],
+      "acceptance": [
+        "Release build and suite green",
+        "ZIP and SBOM digests verified",
+        "Route smoke including all routes",
+        "Window smoke",
+        "Release published with assets"
+      ],
+      "notes": "buffy 2026-11-20: completed. Binaries embed 55bd049 (SDK stamps HEAD at compile time); scripts pin that hash. ZIP 4ed8cff0 (306,397,953 bytes), SBOM bef0e4a9, SHA256SUMS 70997ec2. 1,479 tests, all routes, window smoke.",
+      "updatedAt": "2026-11-20"
+    },
+    {
+      "id": "DN-065",
+      "title": "Fix route smoke desktop launch withdrawn to tray",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "artifacts/v0.1.28-smoke.ps1",
+        "docs/RELEASE_0.1.28.md",
+        "docs/CONTINUATION.md"
+      ],
+      "acceptance": [
+        "Desktop reaches a main window every route",
+        "Assertions unchanged",
+        "All routes pass"
+      ],
+      "notes": "buffy 2026-11-20: completed. Hidden-window launch is honoured by minimize-to-tray, which withdraws the window, so MainWindowHandle stayed 0 and CloseMainWindow was never sent. Harness launches visibly; assertions untouched. Three runs failed before the change, the next passed all routes.",
+      "updatedAt": "2026-11-20"
+    },
+    {
+      "id": "DN-066",
+      "title": "Attribute listening ports to owning processes",
+      "status": "completed",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Service/TcpOwnerLookup.cs",
+        "src/Downpour.Service/NetworkInventoryProvider.cs",
+        "src/Downpour.Contracts/ServiceHealthSnapshot.cs",
+        "src/Downpour.Core/NetworkInventoryClient.cs",
+        "src/Downpour.Desktop/Pages/NetworkPage.xaml",
+        "src/Downpour.Desktop/Pages/NetworkPage.xaml.cs",
+        "tests/Downpour.Tests/TcpOwnerLookupTests.cs"
+      ],
+      "acceptance": [
+        "Provider maps listeners to pids from the OS table",
+        "Client validates optional pid/name",
+        "Network page shows the process column",
+        "Tests green"
+      ],
+      "notes": "buffy 2026-11-20: completed and shipped in 0.1.29. GetExtendedTcpTable both families, 128 bounded name lookups per capture; name is null when the process cannot be opened. IPv4 address offset bug caught by a real loopback-listener test. 1,481 tests pass; layout not inspected.",
+      "updatedAt": "2026-11-20"
+    },
+    {
+      "id": "DN-067",
+      "title": "Cut and publish 0.1.29 with listener process attribution",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "Directory.Build.props",
+        "docs/RELEASE_0.1.29.md",
+        "docs/CONTINUATION.md"
+      ],
+      "acceptance": [
+        "Release build and tests clean at the pinned commit",
+        "Package, route smoke and window smoke pass",
+        "Tag, notes and assets published with matching digests"
+      ],
+      "notes": "buffy 2026-11-20: completed. Built from `c942195`; 1,481 Release tests, 1,077 package entries, all routes and window smoke passed. ZIP 306,402,053 bytes sha256 024c39022bd6f2db5314c0b9cdb2e186589885b5b6d6d6f6dc8e4d7c75338bf7; SBOM ebee0668caeecea99ad2f79239c1b319476c0d4c27fec7951afd4b4931305793. Release notes docs/RELEASE_0.1.29.md.",
+      "updatedAt": "2026-11-20"
+    },
+    {
+      "id": "DN-068",
+      "title": "Show which built-in alert rules cannot fire here",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "src/Downpour.Contracts/ServiceHealthSnapshot.cs",
+        "src/Downpour.Core/SecurityAlertClient.cs",
+        "src/Downpour.Service/SecurityEventProvider.cs",
+        "src/Downpour.Service/SecurityEventMonitorService.cs",
+        "src/Downpour.Service/SecurityAlertRepository.cs",
+        "src/Downpour.Desktop/Pages/AlertsPage.xaml",
+        "src/Downpour.Desktop/Pages/AlertsPage.xaml.cs",
+        "tests/Downpour.Tests/RuleCoverageWiringTests.cs"
+      ],
+      "acceptance": [
+        "Channel readability is measured and stored with each capture",
+        "Coverage names rules whose channel cannot be read",
+        "Silence is never claimed before a full observation window",
+        "Client rejects inconsistent or oversized coverage"
+      ],
+      "notes": "buffy 2026-11-20: completed. `RuleCoverageMap` was a Core foundation since DN-052; it is now fed from real data. The provider reports readability for all 7 allow-listed channels, the alert store keeps it in `alert_channel_health` plus `alert_coverage.observed_since_utc`, and `ReadSnapshotAsync` builds `SecurityAlertSnapshot.Coverage` over the 35 built-in catalog rules with fire counts summed from stored occurrences. A zero count is never called silent until the store has watched 30 days. Alerts shows a coverage panel naming blocked rules and their reason. 1,484 tests pass (3 new); panel compiled but not inspected.",
+      "updatedAt": "2026-11-20"
+    },
+    {
+      "id": "DN-069",
+      "title": "Cut and publish 0.1.30 with rule coverage",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "Directory.Build.props",
+        "docs/RELEASE_0.1.30.md",
+        "docs/CONTINUATION.md"
+      ],
+      "acceptance": [
+        "Release build and tests clean at the pinned commit",
+        "Package, route smoke and window smoke pass",
+        "Tag, notes and assets published with matching digests"
+      ],
+      "notes": "buffy 2026-11-20: completed. Built from `ceaf758`; 1,484 Release tests, 1,077 package entries, every route and window smoke passed. ZIP 306,423,711 bytes sha256 4f80b4f5d4cbce2239fa28bdbd3b5ade6ca728a99e221727d3ca7ba771123b95; SBOM 9102a7f340eb2a2218b5892d303c17e60cd2584f085cfa376120c665a3972068. Release notes docs/RELEASE_0.1.30.md.",
+      "updatedAt": "2026-11-20"
+    },
+    {
+      "id": "DN-070",
+      "title": "Read per-process exploit mitigations and show them on Hardening",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "src/Downpour.Contracts/ProcessMitigations.cs",
+        "src/Downpour.Core/ProcessMitigationClient.cs",
+        "src/Downpour.Core/ExploitMitigationPosture.cs",
+        "src/Downpour.Service/ProcessMitigationProvider.cs",
+        "src/Downpour.Service/ProcessMitigationPipeWorker.cs",
+        "src/Downpour.Service/Program.cs",
+        "src/Downpour.Desktop/Pages/HardeningPage.xaml",
+        "src/Downpour.Desktop/Pages/HardeningPage.xaml.cs",
+        "tests/Downpour.Tests/ProcessMitigationTests.cs",
+        "docs/EXPLOIT_MITIGATIONS.md"
+      ],
+      "acceptance": [
+        "Reads CFG/ACG/CIG/non-Microsoft DLL blocking/DEP/ASLR per running image read-only",
+        "One row per image name with instance count; high-value images first, bounded at 64",
+        "A refused query is counted, never reported as exposed",
+        "Client validates schema, field lengths, counts, process ids and instance counts",
+        "Hardening shows the most exposed images without claiming a malware verdict"
+      ],
+      "notes": "buffy 2026-11-20: completed and pushed as 27eebdb. `ProcessMitigationProvider` calls `GetProcessMitigationPolicy` (DEP needs PROCESS_QUERY_INFORMATION; a limited-info handle is denied even for the caller's own process, verified with a probe) and reports only complete readings. Groups by image name, keeps the worst instance, ranks high-value first then lowest score. Real unelevated capture: 40 images readable, 128 refused. Served on `Downpour.ProcessMitigations.v1` with a current-user ACL and 15 s cache; Hardening shows readable/refused counts, high-value gaps and the six most exposed images. 1,490 tests pass (6 new). Panel compiled but not inspected by hand."
+    },
+    {
+      "id": "DN-071",
+      "title": "Cut and publish 0.1.31 with per-process exploit mitigations",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "Directory.Build.props",
+        "docs/RELEASE_0.1.31.md",
+        "docs/CONTINUATION.md"
+      ],
+      "acceptance": [
+        "Version 0.1.31 in Directory.Build.props",
+        "Release build clean and full Release suite passing",
+        "Package, packaged route smoke and window smoke pass",
+        "Release notes record the ZIP and SBOM digests",
+        "Tag points at the pushed docs commit; package pins the embedded hash"
+      ],
+      "notes": "buffy 2026-11-20: completed. Built from `4104b98` (binaries report 0.1.31+4104b981); 1,490 Release tests, 1,077 package entries, every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,454,701 bytes sha256 b48c46bcc6bffa49c7283c377ca45c2010565afc43ce564e60776819cc5c0947; SBOM 32b4a97a044e9e0b7e0ef2e25d791e70a8ade46d34098e35a3cad0c849127fe2; SHA256SUMS b01cec07913b0a95e85f51a5d22b750070edf3b7ce9b06d016040e5698c1486a. Release notes docs/RELEASE_0.1.31.md."
+    },
+    {
+      "id": "DN-072",
+      "title": "Wire a sanitized alert replay corpus into the release gate",
+      "status": "completed",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Core/AlertReplayDiff.cs",
+        "tests/Downpour.Tests",
+        "tools/ci/run-gates.ps1"
+      ],
+      "acceptance": [
+        "A sanitized corpus can be replayed through the current parsers without network access",
+        "Missing, unexpected and severity-changed alerts are reported, not silently accepted",
+        "The gate fails on a difference and passes on an unchanged rule set",
+        "Corpus content contains no host names, addresses, paths or user data"
+      ],
+      "notes": "buffy 2026-11-20: completed. `AlertProjection.DedupKey` moved the service's alert identity into Core so the repository upsert and replay share one implementation. `AlertReplayRunner` parses `tests/Downpour.Tests/replay/alert-replay-corpus.json` (12 synthetic event records, 10 expected alerts, no host data) and grades them through `SecurityEventCatalog`/`SysmonCatalog`; unknown rules, malformed or oversized corpora are refused. `run-gates.ps1` runs `AlertReplayGateTests` as its own step. Verified: a tampered expected severity exits 1, the restored corpus exits 0 (5 tests), and the full Debug suite is 1,495 passed / 0 failed with a clean build. Docs: `docs/ALERT_REPLAY.md`."
+    },
+    {
+      "id": "DN-073",
+      "title": "Cut and publish 0.1.32 with the alert replay gate",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "Directory.Build.props",
+        "docs/RELEASE_0.1.32.md",
+        "docs/CONTINUATION.md"
+      ],
+      "acceptance": [
+        "Version 0.1.32 in Directory.Build.props",
+        "Release build clean and full Release suite passing",
+        "Package, packaged route smoke and window smoke pass",
+        "Release notes record the ZIP and SBOM digests",
+        "Tag points at the pushed docs commit; package pins the embedded hash"
+      ],
+      "notes": "buffy 2026-11-20: completed. Built from `408fe2fb2b33db12913a5707ad21bfb3745de2a2`; 1,495 Release tests, 1,077 package entries, every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,482,886 bytes sha256 b88d9df3a3cd04c63082a86fc943c7d4051346ab16f23cf5136c56aadd62ca7c; SBOM 11fd7b8c707d7a41e6cc81d9a66c6b79560c8e9a5c9d6c6056fa963677a323b8; SHA256SUMS 18d890de4c4f21a7b84bd5b95419b4059a5cf9967cdca21fddca74c3f16cb164. No runtime behaviour changed. Release notes docs/RELEASE_0.1.32.md."
+    },
+    {
+      "id": "DN-074",
+      "title": "Wire the update staging journal into the updater and helper",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "src/Downpour.Core/UpdateJournalStore.cs",
+        "src/Downpour.Core/UpdateStagingJournal.cs",
+        "src/Downpour.Desktop/PortableUpdateInstaller.cs",
+        "src/Downpour.UpdateHelper/Program.cs",
+        "tests/Downpour.Tests/UpdateJournalWiringTests.cs",
+        "docs/UPDATE_JOURNAL.md"
+      ],
+      "acceptance": [
+        "Downloaded, verified, staged, applied and rolled-back transitions survive a restart",
+        "The helper refuses a package without a matching staged record",
+        "Only legal transitions are recorded; abandoned cycles are closed as rolled back",
+        "The journal is bounded, written atomically and contains no paths or host data",
+        "A damaged or oversized journal is reported rather than silently accepted"
+      ],
+      "notes": "buffy 2026-11-21: completed. `UpdateJournalStore` (Core) persists `UpdateStagingJournal` records to the per-user updates folder (update-journal.json) with 32 records / 300-character details / 64 KiB limits and an atomic temp-file replace. The desktop starts a cycle only after the published SHA-256 matched, records verified after extraction returns per-file digests, and stages after the manifest and helper copy; failures record rolled back best-effort before cleanup. The standalone helper requires the newest record to be staged for the exact manifest version before replacing any file, then records applied after restart or rolled back after restoring previous files. Downloaded and Verified may now be abandoned as rolled back; Applied stays terminal. Desktop start appends the last recovery sentence to the unresolved-staging message. Debug build 0 warnings/errors, Desktop and UpdateHelper compile clean, 1,499 tests pass (4 new). No real in-app update has exercised the journal yet. Docs: `docs/UPDATE_JOURNAL.md`."
+    },
+    {
+      "id": "DN-075",
+      "title": "Cut and publish 0.1.33 with the update staging journal",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "Directory.Build.props",
+        "docs/RELEASE_0.1.33.md",
+        "docs/CONTINUATION.md"
+      ],
+      "acceptance": [
+        "Version 0.1.33 in Directory.Build.props",
+        "Release build clean and full Release suite passing",
+        "Package, packaged route smoke and window smoke pass",
+        "Release notes record the ZIP and SBOM digests",
+        "Tag points at the pushed docs commit; package pins the embedded hash"
+      ],
+      "notes": "buffy 2026-11-21: completed. Built from 0736bc6eb085ef2381c73a3b2c2df6fee442383e; 1,499 Release tests, 1,077 package entries, every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,499,568 bytes sha256 ce58c1a8f62da43233be542a6df04c8d417b3630778377d65c45f4e903d107fe; SBOM bc0b1df7b1f5f7a9c47ed1efe403cd04727570df3381731646662d0c48c5dc27; SHA256SUMS 5b256c7b6b2628f7701f1408cb9d3d47c9768d37dca507228c3b46a7de2a47c0. Ships the update staging journal; no screen or detection rule changed. Release notes docs/RELEASE_0.1.33.md."
+    },
+    {
+      "id": "DN-076",
+      "title": "Show IDN and lookalike resolver-cache names with their decoded form",
+      "status": "in_progress",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Contracts/DnsInventory.cs",
+        "src/Downpour.Core/DomainConfusables.cs",
+        "src/Downpour.Core/DnsInventoryClient.cs",
+        "src/Downpour.Service/DnsInventoryProvider.cs",
+        "src/Downpour.Desktop/Pages/DnsPage.xaml",
+        "src/Downpour.Desktop/Pages/DnsPage.xaml.cs",
+        "tests/Downpour.Tests/DnsInventoryTests.cs"
+      ],
+      "acceptance": [
+        "Every cached name gets a bounded Core assessment; plain ASCII names carry no extra payload",
+        "A name that decodes differently or resembles a protected brand is shown with its decoded form",
+        "The panel is context only: nothing is blocked, resolved or quarantined",
+        "A hostile or oversized name never fails the DNS capture"
+      ],
+      "notes": "buffy 2026-11-21: completed. `DomainConfusables.Describe` is the bounded inventory wrapper (null instead of throwing for empty/oversized/unparseable names); `DnsInventoryProvider` fills an optional `DomainLookalike` per entry only when the decoded form is non-ASCII, mixes scripts or resembles a protected brand. The client bounds every field (1,024 chars, 8 brands) and the DNS page shows a `BRAND`/`MIXED`/`IDN` panel with the decoded form. Context only: no block, no alert, no persistence, DGA score unchanged. Debug build 0 warnings/0 errors, 1,508 tests pass (9 new). Panel not viewed by hand. Docs: `docs/DNS_CONFUSABLES.md`."
+    },
+    {
+      "id": "DN-077",
+      "title": "Cut and publish 0.1.34 with IDN lookalike context",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "Directory.Build.props",
+        "docs/RELEASE_0.1.34.md",
+        "docs/CONTINUATION.md"
+      ],
+      "acceptance": [
+        "Version 0.1.34 in Directory.Build.props",
+        "Release build clean and full Release suite passing",
+        "Package, packaged route smoke and window smoke pass",
+        "Release notes record the ZIP and SBOM digests",
+        "Tag points at the pushed docs commit; package pins the embedded hash"
+      ],
+      "notes": "buffy 2026-11-21: completed. Built from 2a26a4789cad29cf12476b913aa53da6203a215c; 1,508 Release tests, 1,077 package entries (772,675,678 expanded bytes, 52 runtime components), every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,519,738 bytes sha256 c0bac04b65fb0f9176c62d8045681aa280dbaf987308deb4987e191f033447a5; SBOM bd4ef099e6a21806242ccdd3fc187a4aaa871a2a0a3756d685047d746257d0f8; SHA256SUMS 42cf052ce915c5ab56117ee7d9e001e37227a19f351bfbe75988526283f14890. Ships the DNS IDN/lookalike panel; no detection rule changed. Release notes docs/RELEASE_0.1.34.md."
+    },
+    {
+      "id": "DN-078",
+      "title": "Show the next setup step on the Dashboard after first install",
+      "status": "completed",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Core/OnboardingPlan.cs",
+        "src/Downpour.Desktop/AppPreferences.cs",
+        "src/Downpour.Desktop/Pages/HomePage.xaml",
+        "src/Downpour.Desktop/Pages/HomePage.xaml.cs",
+        "tests/Downpour.Tests/OnboardingStateTests.cs"
+      ],
+      "acceptance": [
+        "The Dashboard shows one setup step and hides the card once setup is complete",
+        "A genuine first-download failure is worded as a failure, not as the expected quiet start",
+        "An unanswered service and a future observation start never count as progress",
+        "The acknowledgements record that the explanation was seen, not that elevation exists"
+      ],
+      "notes": "buffy 2026-11-21: completed. `OnboardingPlan.StateFrom` derives the state from the feed snapshot, the alert store observation start (24-hour window) and two local acknowledgements; the Dashboard Setup card advances one step at a time and hides when ready. FEEDS BLOCKED appears only when the service answered, no feed holds entries and at least one failed. Feed facts refresh at most once a minute and a transient miss keeps the previous answer. 1,517 Debug tests pass (9 new). Card not viewed by hand; first-run sequence not walked on a fresh store. Docs: `docs/ONBOARDING.md`."
+    },
+    {
+      "id": "DN-079",
+      "title": "Cut and publish 0.1.35 with first-run guidance",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "Directory.Build.props",
+        "docs/RELEASE_0.1.35.md",
+        "docs/CONTINUATION.md"
+      ],
+      "acceptance": [
+        "Version 0.1.35 in Directory.Build.props",
+        "Release build clean and full Release suite passing",
+        "Package, packaged route smoke and window smoke pass",
+        "Release notes record the ZIP and SBOM digests",
+        "Tag points at the pushed docs commit; package pins the embedded hash"
+      ],
+      "notes": "buffy 2026-11-21: completed. Built from 34956daa404ac88bf1b63b3851ab3ff14f06311b; 1,517 Release tests, 1,077 package entries (772,687,146 expanded bytes, 52 runtime components), every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,526,378 bytes sha256 d0a69223acad86881b694a67bc351fb76db9117f2b82bd22c4eae554b6e8f73e; SBOM 20529888fa3cdab02b51375b42ce626bb2b7333dddedd35f6816a8e0fe3717f6; SHA256SUMS 0dbec4d09bb188acb3184406b2e8b0a12915e41eb96c57f312b79c46b4c17121. Ships the Dashboard Setup card; no detection rule changed. Release notes docs/RELEASE_0.1.35.md."
+    },
+    {
+      "id": "DN-080",
+      "title": "Compare the managed listener list with the native TCP owner table",
+      "status": "completed",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Service/NetworkInventoryProvider.cs",
+        "tests/Downpour.Tests/NetworkInventoryProviderTests.cs"
+      ],
+      "acceptance": [
+        "One to ten one-sided listener endpoints produce one bounded warning naming at most three",
+        "More than ten differences stay silent instead of flooding the page",
+        "An unreadable table produces no claim about the other",
+        "The wording calls a difference a consistency anomaly, not proof of tampering"
+      ],
+      "notes": "buffy 2026-11-21: completed. `NetworkInventoryProvider.DescribeListenerViewDisagreement` compares `GetActiveTcpListeners` (IPv4 and IPv6) with the native `GetExtendedTcpTable` owner table that already supplies process attribution, both keyed on `IPEndPoint.ToString()`. One to ten one-sided endpoints give one warning naming at most three; more than ten or an empty table stays silent. Read-only and nothing persisted. 1,522 Debug tests pass (5 new). Whether this machine's views disagreed and the warning on the Network page were not inspected. Docs: `docs/PORT_CROSSVIEW.md`."
+    },
+    {
+      "id": "DN-081",
+      "title": "Cut and publish 0.1.36 with the TCP listener cross-view",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "Directory.Build.props",
+        "docs/RELEASE_0.1.36.md",
+        "docs/CONTINUATION.md"
+      ],
+      "acceptance": [
+        "Version 0.1.36 in Directory.Build.props",
+        "Release build clean and full Release suite passing",
+        "Package, packaged route smoke and window smoke pass",
+        "Release notes record the ZIP and SBOM digests",
+        "Tag points at the pushed docs commit; package pins the embedded hash"
+      ],
+      "notes": "buffy 2026-11-21: completed. Built from 7d1d83d9efc958d14faddc0999cc37a156743937; 1,522 Release tests, 1,077 package entries (772,689,082 expanded bytes, 52 runtime components), every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,526,663 bytes sha256 3b679a9d4b1d35dd22b5f879234efcbe1e871a94544b2853eb382dfad56ccb7a; SBOM 803638f875cbffe162cc5b15a5976437bd005e268380769a113800536fac4e88; SHA256SUMS 6f0d7983c7e2587b86646cabb63a8b04c864992c5997a5e0e666f63f82597e11. Ships the port cross-view; no detection rule changed. Release notes docs/RELEASE_0.1.36.md."
+    },
+    {
+      "id": "DN-082",
+      "title": "Write a weekly summary from the alert store",
+      "status": "completed",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Core/WeeklyDigest.cs",
+        "src/Downpour.Contracts/WeeklyDigest.cs",
+        "src/Downpour.Service/SecurityAlertRepository.cs",
+        "src/Downpour.Service/WeeklyDigestWriter.cs",
+        "src/Downpour.Service/WeeklyDigestWorker.cs",
+        "src/Downpour.Service/Program.cs",
+        "src/Downpour.Desktop/Pages/SettingsPage.xaml",
+        "src/Downpour.Desktop/Pages/SettingsPage.Cache.cs",
+        "tests/Downpour.Tests/WeeklyDigestTests.cs"
+      ],
+      "acceptance": [
+        "One bounded Markdown summary per ISO week in the reports folder",
+        "Counts come from stored rows only; unknown facts are listed as not recorded rather than zero",
+        "The quiet-week sentence needs every quiet fact to be known",
+        "Nothing is written before the store has watched a full week"
+      ],
+      "notes": "buffy 2026-11-21: completed. `WeeklyDigest` takes nullable counts and a `FindingsAcknowledged` field; `SecurityAlertRepository.ReadWeeklyDigestFactsAsync` supplies one SQL aggregate per fact and `WeeklyDigestInputs.FromFacts` maps it, leaving new autostarts and resolved findings unrecorded. `WeeklyDigestWriter` writes `weekly-<ISO year>-W<week>.md` atomically with a current-user ACL, capped at 40 lines / 32 KiB; `WeeklyDigestWorker` runs at start + 2 minutes and every 6 hours, gated on seven days of channel observation. Settings opens the reports folder. 1,531 Debug tests pass (10 new). No report has been produced on this machine yet (store younger than a week). Docs: `docs/WEEKLY_DIGEST.md`."
+    },
+    {
+      "id": "DN-083",
+      "title": "Cut and publish 0.1.37 with the weekly summary",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "Directory.Build.props",
+        "docs/RELEASE_0.1.37.md",
+        "docs/CONTINUATION.md"
+      ],
+      "acceptance": [
+        "Version 0.1.37 in Directory.Build.props",
+        "Release build clean and full Release suite passing",
+        "Package, packaged route smoke and window smoke pass",
+        "Release notes record the ZIP and SBOM digests",
+        "Tag points at the pushed docs commit; package pins the embedded hash"
+      ],
+      "notes": "buffy 2026-11-21: completed. Built from 5eb0797a4a17c423d426fdbb778957a00055134f; 1,531 Release tests, 1,077 package entries (772,762,002 expanded bytes, 52 runtime components), every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,550,418 bytes sha256 f49c1dfdf4f34609cbd975bd4d8498c2d4dbfebf2ea80d16491d6d4049c3a3c4; SBOM bc63bbf9084f1f1e4afb9823099f8a91806c838fd163f7afbe7724912c4308df; SHA256SUMS 0ec44e9a0d1d5b11fc459dbe815682bf4dcc54e0f2557573ca246c428e6f1623. Ships the weekly summary; the packaged service created the reports folder and left it empty (seven-day gate). Release notes docs/RELEASE_0.1.37.md."
+    },
+    {
+      "id": "DN-084",
+      "title": "Wire the portable preferences bundle into Settings",
+      "status": "completed",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Core/PortablePreferences.cs",
+        "src/Downpour.Core/PortableSettingsBundle.cs",
+        "src/Downpour.Desktop/PortableSettingsTransfer.cs",
+        "src/Downpour.Desktop/AppPreferences.cs",
+        "src/Downpour.Desktop/Pages/SettingsPage.xaml",
+        "src/Downpour.Desktop/Pages/SettingsPage.Cache.cs",
+        "tests/Downpour.Tests/PortablePreferencesTests.cs",
+        "docs/PORTABLE_SETTINGS.md"
+      ],
+      "acceptance": [
+        "Export writes one passphrase-encrypted file; import applies only after a confirmation listing each change",
+        "The bundle carries switches only: no suppressions, cases, feed keys, machine or account detail",
+        "A wrong passphrase, foreign schema, unknown name or bad value refuses the whole document",
+        "Every refusal says nothing was changed"
+      ],
+      "notes": "buffy 2026-11-22: completed. New `PortablePreferences` owns the plaintext: schema `downpour-preferences.v1`, 8 KiB, 32 entries, letter-only names up to 64 characters, booleans only, names sorted. `PortableSettingsTransfer` adds the file picker, a passphrase dialog (typed twice on export, at least 12 characters), a 64 KiB size check, the confirmation from `DescribeChanges`, and the apply through `AppPreferences.ReadPortableValues`/`ApplyPortableValues`. Settings → Storage & cache has Export…/Import… and a state line. Excluded on purpose: suppressions and cases (store-owned review decisions), feed credentials (refused by `Preview`), and the two setup acknowledgements (they mean seen on this PC). 1,538 Debug tests pass (7 new). The dialogs, pickers and a real two-machine round trip were not exercised by hand. Docs: `docs/PORTABLE_SETTINGS.md`."
+    },
+    {
+      "id": "DN-085",
+      "title": "Cut and publish 0.1.38 with portable preferences",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "Directory.Build.props",
+        "docs/RELEASE_0.1.38.md",
+        "docs/CONTINUATION.md"
+      ],
+      "acceptance": [
+        "Version 0.1.38 in Directory.Build.props",
+        "Release build clean and full Release suite passing",
+        "Package, packaged route smoke and window smoke pass",
+        "Release notes record the ZIP and SBOM digests",
+        "Tag points at the pushed docs commit; package pins the embedded hash"
+      ],
+      "notes": "buffy 2026-11-22: completed. Built from 7f0a88a0c91822460f502e06ac314e767557e5b4; 1,538 Release tests, 1,077 package entries (772,829,702 expanded bytes, 52 runtime components), every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,576,286 bytes sha256 04761b06e04689a133e88c30fc4019c4a041ee3faf5b390e6643f1bbe1d189a0; SBOM f1f26bc6229f6d7ac98fdfc90a1c0857c988df92cc81c5cf25255c74a607bdbb; SHA256SUMS fa2d6964f4103c23706d1dc0ec7b28eb0374eca12f4a2e076cd900169ea59d0a. Ships portable preferences; every foundation from both rounds now has a call site. Release notes docs/RELEASE_0.1.38.md."
+    },
+    {
+      "id": "DN-086",
+      "title": "Make the update apply and rollback testable and prove locked-file recovery",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "src/Downpour.Core/StagedUpdateApplier.cs",
+        "src/Downpour.UpdateHelper/Program.cs",
+        "tests/Downpour.Tests/StagedUpdateApplierTests.cs",
+        "docs/UPDATE_ROLLBACK.md"
+      ],
+      "acceptance": [
+        "Every path and staged file is validated before the first write",
+        "A locked destination stops the apply and the files already replaced are restored",
+        "A failed restart restores every replaced file",
+        "The journal records how many files were restored, not 'where possible'"
+      ],
+      "notes": "buffy 2026-11-22: completed. The inline loop in the update helper became `StagedUpdateApplier.Apply(installRoot, stageRoot, backupRoot, relativeFiles, afterFilesApplied)`: plan/validate all, back up, copy to a temporary name, move into place, run the restart inside the protected region, restore in reverse with a bounded report. `StagedUpdateApplyException` carries the failed relative path plus `FilesReplaced`/`FilesRestored`/`NotRestored`, and `Program` writes those counts into the journal's rolled-back record. 6 new tests, including `FileShare.None` on a destination after one file was already replaced. 1,544 Debug tests pass. A real in-app update and the NotRestored branch remain unproven. Docs: `docs/UPDATE_ROLLBACK.md`."
+    },
+    {
+      "id": "DN-087",
+      "title": "Cut and publish 0.1.39 with the provable update rollback",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "Directory.Build.props",
+        "docs/RELEASE_0.1.39.md",
+        "docs/CONTINUATION.md"
+      ],
+      "acceptance": [
+        "Version 0.1.39 in Directory.Build.props",
+        "Release build clean and full Release suite passing",
+        "Package, packaged route smoke and window smoke pass",
+        "Release notes record the ZIP and SBOM digests",
+        "Tag points at the pushed docs commit; package pins the embedded hash"
+      ],
+      "notes": "buffy 2026-11-22: completed. Built from 62028ba59504e57f273d3b0c2f8779597a7e57ee; 1,544 Release tests, 1,077 package entries (772,874,066 expanded bytes, 52 runtime components), every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,595,059 bytes sha256 5b9e1239f2ccf9a755db62e86b0f2bd0d4c102a66398d57ecbd2db002bfa496e; SBOM 58867cdb111e5ae10d776b016844d391bfda00d36be86fbdb83aa72dac7fe3b7; SHA256SUMS 5586c3189005494ff759ba962f87cd25bfbec04e7266b048489daeeb69e2f494. Ships the extracted applier and the locked-file rollback proof; a real in-app update is still pending. Release notes docs/RELEASE_0.1.39.md."
+    },
+    {
+      "id": "DN-088",
+      "title": "Make the retention warning and its number agree, and show retention in Settings",
+      "status": "completed",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Service/SecurityAlertRepository.cs",
+        "src/Downpour.Desktop/Pages/SettingsPage.xaml",
+        "src/Downpour.Desktop/Pages/SettingsPage.xaml.cs",
+        "src/Downpour.Desktop/Pages/SettingsPage.Cache.cs",
+        "tests/Downpour.Tests/SecurityAlertRepositoryTests.cs",
+        "docs/ALERT_RETENTION.md"
+      ],
+      "acceptance": [
+        "The eviction count and the eviction warning come from one computation",
+        "A store with evictions reports both the number and the sentence",
+        "Settings shows retained/capacity, oldest alert, seven-day evictions and warnings, read-only",
+        "An offline service is stated rather than shown as zeros"
+      ],
+      "notes": "buffy 2026-11-22: completed. `ReadRetentionAsync` now selects `day,evicted` rows for the seven-day window, builds `RetentionDay` records and passes them to `StoreRetentionAccounting.Assess`, then reports `report.EvictedLast7Days` and `report.Warnings` instead of a separately computed sum and an empty day list. Unparseable days are skipped, counts clamped. Settings → Storage & cache adds an **Alert history** row with a Refresh action, amber when warnings exist and an explicit service-offline message. 1,545 Debug tests pass (1 new in `SecurityAlertRepositoryTests`). Row not viewed; no evictions exist on this machine. Docs: `docs/ALERT_RETENTION.md`."
+    },
+    {
+      "id": "DN-089",
+      "title": "Cut and publish 0.1.40 with truthful, visible retention",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "Directory.Build.props",
+        "docs/RELEASE_0.1.40.md",
+        "docs/CONTINUATION.md"
+      ],
+      "acceptance": [
+        "Version 0.1.40 in Directory.Build.props",
+        "Release build clean and full Release suite passing",
+        "Package, packaged route smoke and window smoke pass",
+        "Release notes record the ZIP and SBOM digests",
+        "Tag points at the pushed docs commit; package pins the embedded hash"
+      ],
+      "notes": "buffy 2026-11-22: completed. Built from b2e28abe8d889c32fdfe54e13b9ecc4257ad9543; 1,545 Release tests, 1,077 package entries (772,879,714 expanded bytes, 52 runtime components), every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,598,917 bytes sha256 ec0b2ab88cbd75f76888873835b9a3e112996a254087df7e5050a1e753a67d14; SBOM 44411b79a8b40c4b3d1248cffa3d5128ba32ebad770b7eb14034cb543048059e; SHA256SUMS 0488cadce001c4e568da5a3bea7b225a496ff839d8e1ee0c4bc2c7df15cfad81. Ships the retention warning fix and the Settings Alert history row; the row itself was not viewed. Release notes docs/RELEASE_0.1.40.md."
+    },
+    {
+      "id": "DN-090",
+      "title": "Prove and surface the update restore-failure branch",
+      "status": "completed",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Core/StagedUpdateApplier.cs",
+        "src/Downpour.UpdateHelper/Program.cs",
+        "tests/Downpour.Tests/StagedUpdateApplierTests.cs",
+        "docs/UPDATE_ROLLBACK.md"
+      ],
+      "acceptance": [
+        "A restore that the filesystem refuses is counted and the file is named in the report",
+        "The file that could not be restored keeps the new bytes instead of being described as clean",
+        "The helper dialog and the journal record use one factual sentence from the report, with no 'where possible'",
+        "A refusal before the first write still says nothing needed to be restored"
+      ],
+      "notes": "buffy 2026-11-23: completed. `ARestoreThatItselfFailsIsCountedAndNamed` replaces both files, throws from the post-apply step while `a.txt` is held open with `FileShare.None`, and the reverse rollback restores `b.txt` but is refused `a.txt`: 2 replaced / 1 restored / `a.txt` unrestored, `a.txt` keeps `new-a`, and no temporary file remains. `StagedUpdateApplyReport.Describe()` now builds the only sentence the helper shows and the journal stores, replacing 'Existing package files were restored where possible.'; the dialog adds the extraction advice only for an unrestored file. A second test pins the zero-replaced and clean-rollback sentences. 1,547 Debug tests pass (2 new). Dialogs not viewed. Docs: `docs/UPDATE_ROLLBACK.md`."
+    },
+    {
+      "id": "DN-091",
+      "title": "Cut and publish 0.1.41 with the counted restore failure",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "Directory.Build.props",
+        "docs/RELEASE_0.1.41.md",
+        "docs/CONTINUATION.md"
+      ],
+      "acceptance": [
+        "Version 0.1.41 in Directory.Build.props",
+        "Release build clean and full Release suite passing",
+        "Package, packaged route smoke and window smoke pass",
+        "Release notes record the ZIP and SBOM digests",
+        "Tag points at the pushed docs commit; package pins the embedded hash"
+      ],
+      "notes": "buffy 2026-11-23: completed. Built from 4644746b0bf62b0c592545ed5a72ff34a9867b7d; 1,547 Release tests, 1,077 package entries (772,881,118 expanded bytes, 52 runtime components), every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,599,535 bytes sha256 0f1e2e2f5d7180e4604bbe3c4a2ada5edc444de29f866efb426b6f4c9352bd95; SBOM 10bcd97da285189c5f6879844e074eda7abad9be31b2a375492e860da22ce977; SHA256SUMS aab0bc8217c69cfaed413d287db9620967e7cf555267eb432fce218194f9a1e9. Ships the counted and named restore failure; the failure dialog was not viewed and a real in-app update is still pending. Release notes docs/RELEASE_0.1.41.md."
+    },
+    {
+      "id": "DN-092",
+      "title": "Give a connection a network-reputation answer, not just a country",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "src/Downpour.Core/ThreatFeedCatalog.cs",
+        "src/Downpour.Core/ThreatFeedParser.cs",
+        "src/Downpour.Core/ThreatIndex.cs",
+        "src/Downpour.Core/NetworkReputation.cs",
+        "src/Downpour.Service/ThreatDatabaseService.cs",
+        "tests/Downpour.Tests/AsnReputationTests.cs"
+      ],
+      "acceptance": [
+        "A network-owner list parses strictly and is refused whole when mostly malformed",
+        "A listed network is described on every connection, not only matched rows",
+        "The wording never turns a network listing into a program verdict"
+      ],
+      "notes": "2026-11-23 buffy: Spamhaus ASN-DROP is the first catalogued source keyed by autonomous system rather than address. `ThreatFeedFormat.SpamhausAsnJson` parses the NDJSON with the same rejection-ratio and size rules as every other format; `ThreatIndex` keeps the listings apart from indicator rows (`AsnListingCount`, `Asn(int?)`); `NetworkReputation.Describe` adds the listing to `ThreatEvidence.Network` and to `RemoteConnectionOrigin.ListedNetwork` for every established connection, so it is visible without a prior indicator hit. A listed network alone still grades likely-benign and the sentence says the listing is about routing, not the program. 1,552 Debug tests pass (5 new). The Network column and marker were not viewed."
+    },
+    {
+      "id": "DN-093",
+      "title": "Add a licensed honeypot source and retire an empty one",
+      "status": "completed",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Core/ThreatFeedCatalog.cs",
+        "docs/RESEARCH_2026-11-23.md",
+        "docs/THREAT_INTELLIGENCE.md"
+      ],
+      "acceptance": [
+        "Only sources with a stated licence and a non-empty fixed HTTPS payload are active",
+        "A source that starts answering 0 bytes is retired with a written reason"
+      ],
+      "notes": "2026-11-23 buffy: research recorded in docs/RESEARCH_2026-11-23.md. Added OffSeq Mirage (CC BY 4.0, 471 addresses in the public 7-day list). Rejected SANS ISC threatintel.txt and domaindata.json.gz on CC BY-NC-SA terms, ThreatHive for having no stated licence, ip-db.com because the documented download path returned 404, AlienVault because the list is undated and unlicensed, and Bambenek because it answered 403. Retired threatview-md5 after it answered HTTP 200 with 0 bytes; active catalog is 59 sources. All 58 downloadable feeds parsed live on this machine."
+    },
+    {
+      "id": "DN-094",
+      "title": "Cut and publish 0.1.42 with network reputation",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "Directory.Build.props",
+        "docs/RELEASE_0.1.42.md",
+        "SHARED_CONTEXT.md"
+      ],
+      "acceptance": [
+        "Release build, package, route smoke and window smoke pass",
+        "Release published with matching digests"
+      ],
+      "notes": "2026-11-23 buffy: source commit d47f060256069fdbc4d9e2da915501096d758207. Release build 1,552 tests, package 1,077 entries / 772,932,818 expanded bytes / 52 components, route smoke (179 YARA rules) and window smoke passed. ZIP 306,622,248 bytes sha256 9988f2979e66ce896cdad12f9561e2b6d91114f492797ce7781c5270cefc1bdf; SBOM 3b182325ccb8bc7a68214895015a9013d662036872d78e4cf5a7673b0863054e; SHA256SUMS 766365600287effa4aa799a17c88cfaa8a5d4f499220b8dd86564176c4574971. Notes docs/RELEASE_0.1.42.md. One first Release run failed a pipe-startup test at its 10-second window; isolated pass and full-suite pass recorded."
+    },
+    {
+      "id": "DN-095",
+      "title": "Make DNS novelty bounded, deterministic and visible",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "src/Downpour.Core/DomainBaseline.cs",
+        "src/Downpour.Service/DnsInventoryProvider.cs",
+        "src/Downpour.Contracts/DnsInventory.cs",
+        "src/Downpour.Core/DnsInventoryClient.cs",
+        "src/Downpour.Desktop/Pages/DnsPage.xaml.cs",
+        "tests/Downpour.Tests/DomainBaselineTests.cs"
+      ],
+      "acceptance": [
+        "A full baseline evicts least-recently-resolved names, never an arbitrary subset",
+        "Repeating a capture never reports the same name as new",
+        "First-seen dates are shown and described as local, not registration age",
+        "No domain name is persisted"
+      ],
+      "notes": "2026-11-23 buffy: the old code saved `known.Take(20_000)` from a HashSet, so past capacity a name still in the resolver cache could fall out and re-alert every other cycle. `DomainBaseline` now stores SHA-256 + first/last seen, evicts the least recently resolved first (ties by hash), keeps the first capture silent, ignores malformed hashes and migrates v1 hash/plaintext files in place. Snapshot gains NewlyObservedCount/ObservedSinceUtc/BaselineCount; entries gain FirstSeenUtc; client bounds all four. DNS status line reports first sightings since a date and says it is a local first sighting. 1,557 Debug tests pass (5 new). Status line and over-capacity path not viewed."
+    },
+    {
+      "id": "DN-096",
+      "title": "Cut and publish 0.1.43 with bounded DNS novelty",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "Directory.Build.props",
+        "docs/RELEASE_0.1.43.md"
+      ],
+      "acceptance": [
+        "Release build, package, route smoke and window smoke pass",
+        "Release published with matching digests"
+      ],
+      "notes": "2026-11-23 buffy: source commit 121e6535bc5ac143610bf4193a3a82af6c8b5301. Release build 1,557 tests, package 1,077 entries / 773,005,652 expanded bytes / 52 components, route smoke (179 YARA rules) and window smoke passed. ZIP 306,646,947 bytes sha256 0a504ecdc278142ae2314f33705c906ab21ad227ba2d214dcc5ab4bbb0286821; SBOM 5f1d47fe1a1c896ad2ee52478e47a4a829bf117336a50540f03607d3d5347655; SHA256SUMS 1cfa369c4b62e926e18e9d93b95f20f8d598ed5bf7f9591c8dfa66a70350593a. Notes docs/RELEASE_0.1.43.md."
+    },
+    {
+      "id": "DN-097",
+      "title": "Put local accounts and Administrators membership in the persistence baseline",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "src/Downpour.Contracts/PersistenceInventory.cs",
+        "src/Downpour.Core/PersistenceAnalyzer.cs",
+        "src/Downpour.Service/PersistenceInventoryProvider.cs",
+        "src/Downpour.Desktop/Pages/PersistencePage.xaml.cs",
+        "tests/Downpour.Tests/LocalAccountPersistenceTests.cs",
+        "docs/LOCAL_ACCOUNTS.md"
+      ],
+      "acceptance": [
+        "Every local account is listed with its Administrators membership",
+        "A new account or a privilege change raises a T1136.001 finding at the right severity",
+        "The first sweep is a silent baseline",
+        "No logon times or activity are recorded",
+        "Capture stays fast with an unreachable domain controller"
+      ],
+      "notes": "2026-11-28 buffy: entries join the existing TOFU baseline; new enabled administrator CRITICAL, enabled standard HIGH, disabled MEDIUM; adding an account to Administrators is a CRITICAL modification. The harness caught two real faults before release: the paging loop reported 256 accounts on a machine with 8 (now one MAX_PREFERRED_LENGTH call with dedupe), and NetLocalGroupGetMembers level 3 blocked for minutes with an unreachable DC (now per-account NetUserGetLocalGroups, group name via LookupAccountSid). Capture afterwards 2.08 s. 1,563 tests pass. Persistence page not viewed."
+    },
+    {
+      "id": "DN-098",
+      "title": "Opt-in registration age for a DNS entry via RDAP",
+      "status": "queued",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Contracts/DnsInventory.cs",
+        "src/Downpour.Core/DnsInventoryClient.cs"
+      ],
+      "acceptance": [
+        "The IANA bootstrap ships in the binary; nothing is fetched at startup",
+        "One authoritative query per explicit user action, with the registry named",
+        "No domain name is written to disk; the cache is keyed by hash",
+        "404, 429 and a missing events array each produce a distinct honest message"
+      ],
+      "notes": "2026-11-28 buffy: closes the gap docs/DNS_NOVELTY.md calls out (local first sighting is not registration age). Requires an explicit click because a lookup tells one registry that this PC is interested in the name."
+    },
+    {
+      "id": "DN-099",
       "title": "Fix F11 fullscreen crash in Visuals (verified end-to-end)",
       "status": "completed",
       "priority": "high",
-      "notes": "2026-12-01: verified fix. Two causes: (a) AppWindowTitleBar.ExtendsContentIntoTitleBar throws E_INVALIDARG in this host, surfacing as stowed exception 0xc000027b in Microsoft.UI.Xaml.dll; replaced with an OverlappedPresenter borderless Maximize. (b) WinUI delivers one F11 press twice, so the toggle closed the half-initialised window; added a 400 ms toggle debounce plus a 600 ms key guard in the fullscreen canvas. Also removed the per-frame theme resize in DrawFullscreen. Verified with UI Automation and real key input: window opened borderless at 1926x1086, status Fullscreen, Esc closed it, app stayed alive. Build 0 errors; 1387 tests pass.",
+      "notes": "2026-12-01: verified fix. Two causes: (a) AppWindowTitleBar.ExtendsContentIntoTitleBar throws E_INVALIDARG in this host, surfacing as stowed exception 0xc000027b in Microsoft.UI.Xaml.dll; replaced with an OverlappedPresenter borderless Maximize. (b) WinUI delivers one F11 press twice, so the toggle closed the half-initialised window; added a 400 ms toggle debounce plus a 600 ms key guard in the fullscreen canvas. Also removed the per-frame theme resize in DrawFullscreen. Verified with UI Automation and real key input: window opened borderless at 1926x1086, status Fullscreen, Esc closed it, app stayed alive. Build 0 errors; 1387 tests pass. Renumbered from DN-045 when the visuals branch and the published release line merged, because DN-045 is a different shipped task.",
       "createdAt": "2026-12-01T07:05:30.341263Z",
       "updatedAt": "2026-12-01T07:05:30.341296Z"
     },
     {
-      "id": "DN-046",
+      "id": "DN-100",
       "title": "Expand the Visuals tab to 36 themes and upgrade the shared compositor",
       "status": "completed",
       "priority": "medium",
@@ -891,10 +1995,10 @@
         "Shared presentation upgrades apply to old and new themes",
         "Debug build and full test suite stay green"
       ],
-      "notes": "Added 16 themes in two new files (8 scene studies, 8 motion/generator studies), a per-theme Accent colour used by the HUD and beat flash, a saturation grade, an always-on chromatic fringe, 220 dust motes and a bokeh layer. Debug build 0 errors; 1387 tests pass; new themes exercised through UI Automation."
+      "notes": "Added 16 themes in two new files (8 scene studies, 8 motion/generator studies), a per-theme Accent colour used by the HUD and beat flash, a saturation grade, an always-on chromatic fringe, 220 dust motes and a bokeh layer. Debug build 0 errors; 1387 tests pass; new themes exercised through UI Automation. Renumbered from DN-046 when the visuals branch and the published release line merged, because DN-046 is a different shipped task."
     },
     {
-      "id": "DN-047",
+      "id": "DN-101",
       "title": "Fix visuals fullscreen: wrong monitor, frozen frames and shutdown",
       "status": "completed",
       "priority": "high",
@@ -914,10 +2018,10 @@
         "Closing the main window while fullscreen closes the overlay and exits the process",
         "A failed overlay creation leaves the page live rather than stuck in a fullscreen state"
       ],
-      "notes": "Timer no longer stops on entry and invalidates the fullscreen canvas; bounds come from DisplayArea.GetFromWindowId on App.MainWindowHandle; lifetime is exception-safe with Closed subscribed before show; main window closing closes the overlay. Commits ac8d884, 3283416, 4bb33bf, b82aecf. Debug build 0 errors; 1387 tests pass; live Dell checks: overlay 2396,-4 2408x1358, captures 1.3 s apart differ on two openings, Esc restores focus, close-while-fullscreen exits the process. Frame cost not re-measured."
+      "notes": "Timer no longer stops on entry and invalidates the fullscreen canvas; bounds come from DisplayArea.GetFromWindowId on App.MainWindowHandle; lifetime is exception-safe with Closed subscribed before show; main window closing closes the overlay. Commits ac8d884, 3283416, 4bb33bf, b82aecf. Debug build 0 errors; 1387 tests pass; live Dell checks: overlay 2396,-4 2408x1358, captures 1.3 s apart differ on two openings, Esc restores focus, close-while-fullscreen exits the process. Frame cost not re-measured. Renumbered from DN-047 when the visuals branch and the published release line merged, because DN-047 is a different shipped task."
     },
     {
-      "id": "DN-048",
+      "id": "DN-102",
       "title": "Dashboard visuals shortcut and twelve game-inspired themes",
       "status": "completed",
       "priority": "high",
@@ -940,10 +2044,10 @@
         "The new scenes use no copyrighted game assets, logos or trademarks",
         "Theme titles are original; game references live only in documentation"
       ],
-      "notes": "Dashboard START VISUALS navigates with a start flag consumed from the page parameter; the picker is derived from VisualShow.Catalog (49 entries: shuffle + 48 themes). New themes: slab-city, night-garage, heat-pursuit, canyon, festival-run, crash-lab, loop-track, wasteland, palm-sunset, drift-smoke, voxel-world, rally-stage. Audit fixes: capabilities.json lists 48 scenes, AGENT_REGISTRY updated, original titles, shared glow, filled Heat Pursuit lanes, visible Festival Run crowd, richer Crash Lab/Wasteland, navigation success signalling. Debug build 0 errors; 1387 tests pass; 48/48 render; 238/240 transitions; median scene cost 2.3-8.2 ms; UIA Status=Live; latest commit 0621624."
+      "notes": "Dashboard START VISUALS navigates with a start flag consumed from the page parameter; the picker is derived from VisualShow.Catalog (49 entries: shuffle + 48 themes). New themes: slab-city, night-garage, heat-pursuit, canyon, festival-run, crash-lab, loop-track, wasteland, palm-sunset, drift-smoke, voxel-world, rally-stage. Audit fixes: capabilities.json lists 48 scenes, AGENT_REGISTRY updated, original titles, shared glow, filled Heat Pursuit lanes, visible Festival Run crowd, richer Crash Lab/Wasteland, navigation success signalling. Debug build 0 errors; 1387 tests pass; 48/48 render; 238/240 transitions; median scene cost 2.3-8.2 ms; UIA Status=Live; latest commit 0621624. Renumbered from DN-048 when the visuals branch and the published release line merged, because DN-048 is a different shipped task."
     },
     {
-      "id": "DN-049",
+      "id": "DN-103",
       "title": "Whole-project audit pass: correctness, security invariants, docs and handoff",
       "status": "in_progress",
       "priority": "high",
@@ -961,7 +2065,7 @@
         "Documentation claims, versions and release records match the code",
         "Findings fixed or recorded with evidence"
       ],
-      "notes": "Started 2026-12-01 by freebuff-project-audit; scope is the whole repository, continuing the earlier visuals audits. No product behavior change unless an audit finding requires one."
+      "notes": "Whole-project audit in progress. Found main lacked the 82 commits behind published v0.1.44; merged v0.1.44 back into main, resolved 11 conflicts, unioned capabilities (45 routes), renumbered colliding visuals tasks to DN-099-103. Merged tree: 0 build errors, 1,564 tests pass. Remaining: 10 Skia warnings, docs/release audit, security pattern review."
     }
   ]
 }

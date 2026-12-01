@@ -1329,6 +1329,217 @@ Check: Dashboard should show an `ONLINE` observe-only connection and live system
 
 See `AGENTS.md`, `SECURITY.md`, `docs/SECURITY_MODEL.md`, `docs/FEATURE_PARITY.md`, and `docs/ARCHITECTURE_AND_MIGRATION.md`. The only enabled service behavior is observation. The pipe server endpoint is outbound-only; access is limited to the current user SID and LocalSystem. Do not enable system-changing actions without a reviewed allow-list, authorization policy, audit record, timeout, recovery path, and denial tests.
 
+## 2026-11-28 Local accounts join the persistence baseline (buffy, DN-097)
+
+- The persistence sweep now lists every local Windows account and whether it is in Administrators, as entries in the existing TOFU baseline. New enabled administrator → `CRITICAL`; new enabled standard user → `HIGH`; disabled → `MEDIUM`; an existing account added to Administrators → `CRITICAL` modification (`T1136.001`). The Persistence page filter includes the category.
+- Read-only and unelevated (`NetUserEnum`, `NetUserGetLocalGroups`). Only `enabled|disabled` and `administrator|standard user` are baselined — no logon times, because that is user activity and would make every sign-in look like a modification. Account names are stored locally; nothing leaves the machine.
+- Two defects found by a temporary harness before release: (1) the first version paged `NetUserEnum` with a resume handle and reported **256 accounts on a machine with 8** — now a single `MAX_PREFERRED_LENGTH` call with de-duplication; (2) `NetLocalGroupGetMembers` level 3 resolves member names and **blocked for minutes** with an unreachable domain controller — membership is now per account via `NetUserGetLocalGroups`, with the group name from its well-known SID via `LookupAccountSid`. Capture after the fix: 2.08 s.
+- Verification: Debug 0 warnings/0 errors, 1,563 tests (6 new in `LocalAccountPersistenceTests`). The Persistence page with the new category was not viewed.
+- v0.1.44 published (DN-098 pending): built from `2d24aede02d725ea11be39127c22ae3b7768234b`; 1,563 Release tests, 1,077 package entries (773,011,784 expanded bytes, 52 components), every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,650,231 bytes sha256 `74b217d6…`, SBOM `8cdcbaff…`, SHA256SUMS `b9f3eb0d…`.
+- Still not built, by design: anything that identifies a person from an account compromise. Attribution needs a provider's logs and legal process, not local inference.
+
+
+## 2026-11-23 DNS novelty remembers when, and stops repeating itself (buffy, DN-095)
+
+- The resolver-cache baseline saved `known.Take(20_000)` from a `HashSet`. Past 20,000 remembered names each capture wrote an **arbitrary** subset, so a name still in the cache could fall out, be called new next cycle, and raise the same DGA finding again. Nothing stored a first-seen date either.
+- `DomainBaseline` (Core) now keeps SHA-256 plus **first seen** and **last seen** per name. Eviction is least-recently-resolved first (ties by hash), so a name resolved today survives while space is contested and a repeated capture reports nothing new. Invalid hashes are ignored, duplicates count once, and the first capture is still a silent baseline.
+- The provider reads both file shapes: `{SchemaVersion:2, Domains:[{Hash, FirstSeenUtc, LastSeenUtc}]}` and the earlier hash list or plaintext names (hashed in place, stamped with the file's own time — “known at least since then”). No name is written; `DnsBaselinePrivacyTests` asserts that against the v2 file too.
+- `DnsCacheSnapshot` gains `NewlyObservedCount`, `ObservedSinceUtc`, `BaselineCount`; `DnsCacheEntry` gains an optional `FirstSeenUtc`. The desktop client bounds all four and rejects a first-seen date later than its own capture. The DNS status line reports first sightings since a date and says plainly that this is **first sighting on this PC, not registration age**.
+- This is the honest local half of the blocked new-domain signal; the external half (SANS ISC `domaindata.json.gz`, CC BY-NC-SA) remains a licensing decision.
+- Verification: Debug build 0 warnings/0 errors; 1,557 tests pass (5 new in `DomainBaselineTests`, including the eviction regression). The DNS status line and a real over-capacity baseline were not viewed.
+- v0.1.43 published (DN-096): built from `121e6535bc5ac143610bf4193a3a82af6c8b5301`; 1,557 Release tests, 1,077 package entries (773,005,652 expanded bytes, 52 runtime components), every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,646,947 bytes sha256 `0a504ecd…`, SBOM `5f1d47fe…`, SHA256SUMS `1cfa369c…`; notes `docs/RELEASE_0.1.43.md`.
+
+
+## 2026-11-23 a connection now says whose network it reaches (buffy, DN-092)
+
+- Every match had a country and an ISP name; an address on no indicator list had nothing else, which is exactly the bulletproof-hosting case address lists miss. Spamhaus ASN-DROP is the first catalogued source keyed by **network owner** instead of address, name or file hash. `ThreatFeedFormat.SpamhausAsnJson` reads its NDJSON (`asn`, `rir`, `cc`, `asname`) with the same rejection-ratio, duplicate and size rules as every other format, so a changed feed is refused whole rather than quietly emptying the set.
+- `ThreatIndex` keeps network listings apart from indicator rows (`AsnListingCount`, `Asn(int?)`); they are not address indicators and do not inflate the indicator headline. `NetworkReputation.Describe` appends the listing to the evidence text used for a connection's reasons, and `RemoteConnectionOrigin.ListedNetwork` carries it on **every** established connection, so it shows without a prior indicator hit. The Network page marks such a row, the detail pane names the listing and the case file records it.
+- The sentence is deliberately narrow: “That is a property of the network's routing, not evidence about the program using it.” A listed network with no database match still grades **likely benign**; only the reason text changes. 5 new tests pin the parser, the dedupe, the separation from indicators and that no-verdict rule.
+- Second source added: OffSeq Mirage's 7-day honeypot address list (CC BY 4.0, TLP:CLEAR; 471 addresses that day). Rejected after reading their terms: SANS ISC `threatintel.txt` and `domaindata.json.gz` (CC BY-NC-SA), ThreatHive (no stated licence), `ip-db.com` (documented path returned 404), AlienVault (undated, unlicensed), Bambenek (HTTP 403). No Tor, paste site or criminal market was accessed; the reasons are recorded in `docs/RESEARCH_2026-11-23.md`, together with the gaps that matter more than another list (newly observed domains, event sequencing, egress volume).
+- Live verification found a broken source rather than a broken change: `threatview-md5` answers HTTP 200 with **0 bytes**, which cannot be told apart from a truncation. It is retired with that reason instead of staying active; the active catalog is **59** sources.
+- Verification: Debug build 0 warnings/0 errors; 1,552 tests pass (5 new in `AsnReputationTests`); all 58 downloadable feeds parsed from their real endpoints on this machine. The Network column, marker and detail row were not viewed.
+- v0.1.42 published (DN-094): built from `d47f060256069fdbc4d9e2da915501096d758207`; 1,552 Release tests, 1,077 package entries (772,932,818 expanded bytes, 52 runtime components), every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,622,248 bytes sha256 `9988f297…`, SBOM `3b182325…`, SHA256SUMS `76636560…`; notes `docs/RELEASE_0.1.42.md`. One first Release run failed `AlertSnapshotAndTriagePipesExchangeBoundedLocalData` at its 10-second pipe-startup window; isolated it passed in 252 ms and the full suite then passed, and both results are recorded.
+
+
+## 2026-11-23 a rollback that cannot restore says so (buffy, DN-090)
+
+- The `NotRestored` branch — a rollback that cannot put a replaced file back — shipped in 0.1.39 with no test. `ARestoreThatItselfFailsIsCountedAndNamed` now reaches it the way a real failed update would: both files are replaced, the restart step throws while the first replaced file is held open with `FileShare.None`, and the reverse restore succeeds for the second file and is refused for the first. The report is 2 replaced / 1 restored / `a.txt` named, and `a.txt` keeps the new bytes — the mixed installation the report exists to describe.
+- The helper's failure dialog said "Existing package files were restored where possible" even though the applier knew the exact counts. `StagedUpdateApplyReport.Describe()` is now the only sentence either surface uses — `Replaced 2 file(s) and restored 1; 1 could not be restored: a.txt.` The dialog and the journal's rolled-back record both call it, so they cannot disagree, and the dialog adds "Extract the portable package again before relying on this installation" only when a file was not restored.
+- An exception thrown before the applier runs — a refused manifest path or digest — reports "No package file was replaced; the installed build is untouched", which is what the helper's own pre-apply checks guarantee.
+- Verification: Debug build 0 warnings/0 errors; 1,547 tests pass (2 new in `StagedUpdateApplierTests`). Neither the dialog nor the message box was viewed; the sentences are asserted by tests. Details in `docs/UPDATE_ROLLBACK.md`.
+- v0.1.41 published (DN-091): built from `4644746b0bf62b0c592545ed5a72ff34a9867b7d`; 1,547 Release tests, 1,077 package entries (772,881,118 expanded bytes, 52 runtime components), every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,599,535 bytes sha256 `0f1e2e2f…`, SBOM `10bcd97d…`, SHA256SUMS `aab0bc82…`; notes `docs/RELEASE_0.1.41.md`.
+
+
+## 2026-11-22 alert retention says what it counts (buffy, DN-088)
+
+- `SecurityAlertRepository.ReadRetentionAsync` read the seven-day eviction total with one SQL `SUM` and then passed an empty day list to `StoreRetentionAccounting.Assess`. `EvictedLast7Days` was right while the summary's warnings never contained the `N alert(s) were evicted in the last seven days.` sentence — two computations of one fact, one of them empty.
+- The read now selects the per-day rows (`day,evicted` for the window) and passes `RetentionDay` records to `Assess`, so the number and the sentence come from one computation. Unparseable days are skipped instead of throwing and negative counts are clamped.
+- Settings → Storage & cache gains an **Alert history** row: retained of capacity over the window, the oldest retained alert, the seven-day eviction total and the store's warnings, amber when there is a warning, with a **Refresh** button and an explicit "service offline" state instead of zeros. Read-only; nothing is pruned, extended or reconfigured.
+- Verification: Debug build 0 warnings/0 errors; 1,545 tests pass (1 new: `RetentionSaysOutLoudWhatItsEvictionCountShows`, which inserts five evictions for today and asserts both the number and the sentence). The row was not viewed at any width, and this machine's store has no evictions, so the amber path is unit-tested only. Details in `docs/ALERT_RETENTION.md`.
+- v0.1.40 published (DN-089): built from `b2e28abe8d889c32fdfe54e13b9ecc4257ad9543`; 1,545 Release tests, 1,077 package entries (772,879,714 expanded bytes, 52 runtime components), every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,598,917 bytes sha256 `ec0b2ab8…`, SBOM `44411b79…`, SHA256SUMS `0488cadc…`; notes `docs/RELEASE_0.1.40.md`.
+
+
+
+## 2026-11-22 update apply and rollback proven against a locked file (buffy, DN-086)
+
+- The helper's file replacement and rollback lived inline in `Program.Apply`, so the documented gap — failure injection for a locked package file — could not be closed. `StagedUpdateApplier` (Core) now owns it: every path and staged file is validated before any write, each existing destination is backed up, the new bytes go to a temporary name and are moved into place, the caller's restart runs inside the same protected region, and any failure restores every touched file in reverse.
+- The journal's rollback detail now carries counts — `Apply failed after replacing 1 file(s); restored 1.` — instead of "where possible", and names up to three files it could not restore. A refusal before the first write says nothing needed restoring. The helper keeps the requester check, service-exit wait, manifest limits, per-file SHA-256 verification, journal gate and restart.
+- `StagedUpdateApplierTests` (6) include a destination held open with `FileShare.None`: the apply stops at that file, the file replaced before it returns to its old bytes, the locked file is untouched, and the report is 1 replaced / 1 restored / 0 unrestored. Other cases cover nested paths and backups, a failed restart restoring everything, an added file being removed, and `../escape.txt` or a missing staged file refusing before anything changes.
+- Verification: Debug build 0 warnings/0 errors; 1,544 tests pass (6 new). A real in-app update over an installed build is still not exercised, and the `NotRestored` branch is implemented but not forced by any test. Details in `docs/UPDATE_ROLLBACK.md`.
+- v0.1.39 published (DN-087): built from `62028ba59504e57f273d3b0c2f8779597a7e57ee`; 1,544 Release tests, 1,077 package entries (772,874,066 expanded bytes, 52 runtime components), every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,595,059 bytes sha256 `5b9e1239…`, SBOM `58867cdb…`, SHA256SUMS `5586c318…`; notes `docs/RELEASE_0.1.39.md`.
+
+
+
+## 2026-11-22 portable preferences bundle (buffy, DN-084)
+
+- `PortableSettingsBundle` (Core since DN-052) now has its call site, and with it every second-round foundation. Settings → Storage & cache → **Portable preferences** exports the eight appearance and alert switches as a `.dpnb` file encrypted with a passphrase the person chooses (PBKDF2-SHA-256, 210,000 iterations, AES-256-GCM, 12 characters minimum) and imports them on another PC behind a confirmation that lists each switch that would change.
+- The scope decision is the conservative one: a bundle carries switches and nothing else. Suppressions and cases are absent because the alert store owns them and nobody made those review decisions on the new PC; feed credentials are refused by `Preview`; the two setup acknowledgements stay behind because they mean "seen on this PC". The new `PortablePreferences` document accepts only 8 KiB, 32 entries, letter-only names and booleans, so no path, host name, account name or free text has a field to travel in.
+- Import refuses the document whole — wrong passphrase, foreign schema, unknown or repeated name, non-boolean value, oversized payload — and says "Nothing was changed". A confirmed import applies through `AppPreferences`, re-arms storm cycling, re-reads the Settings toggles with their handlers muted, and the window's visuals follow the existing `Changed` event. The reader is given `AppPreferences.PortableNames`, so Core still does not know the desktop's switches.
+- Verification: Debug build 0 warnings/0 errors; 1,538 tests pass (7 new in `PortablePreferencesTests`). The buttons, the passphrase dialog and a real two-machine round trip were not exercised by hand. Details in `docs/PORTABLE_SETTINGS.md`.
+- v0.1.38 published (DN-085): built from `7f0a88a0c91822460f502e06ac314e767557e5b4`; 1,538 Release tests, 1,077 package entries (772,829,702 expanded bytes, 52 runtime components), every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,576,286 bytes sha256 `04761b06…`, SBOM `f1f26bc6…`, SHA256SUMS `fa2d6964…`; notes `docs/RELEASE_0.1.38.md`. With this build every foundation from both rounds has a call site.
+
+
+
+## 2026-11-21 weekly summary from the alert store (buffy, DN-082)
+
+- `WeeklyDigest` now takes nullable counts and a `FindingsAcknowledged` field, so an unknown fact prints under **Not recorded** instead of a zero that reads as "nothing happened". The quiet-week sentence appears only when the autostart, hidden-match and sensor counts are all known and zero.
+- `SecurityAlertRepository.ReadWeeklyDigestFactsAsync` reads one SQL aggregate per fact (first/last seen in the window, open now and oldest open age, acknowledgements and suppressions from `alert_state_events`, active suppressions and their hidden matches, expiries in the window, evictions, blind sensors, most active rule). `WeeklyDigestInputs.FromFacts` maps it and deliberately leaves new autostarts and resolved findings unrecorded: the store holds no weekly autostart history and has no `Resolved` state.
+- `WeeklyDigestWriter` writes `%LOCALAPPDATA%\DownpourNext\reports\weekly-<ISO year>-W<week>.md` atomically, restricted to the current user, capped at 40 lines / 32 KiB and never overwriting another week's file. `WeeklyDigestWorker` runs at start + 2 minutes and every 6 hours, and only after channel readability has been recorded for seven days, so a fresh install is not called quiet.
+- Settings → Storage & cache has a **Weekly summary** row that opens the reports folder and says so when no report exists yet. The folder is not user-selectable.
+- Verification: Debug build 0 warnings/0 errors; 1,531 tests pass (10 new in `WeeklyDigestTests`). No report has been produced on this machine: its store has watched for less than seven days, so the worker defers. The rendered row and the file content were not viewed. Details in `docs/WEEKLY_DIGEST.md`.
+- v0.1.37 published (DN-083): built from `5eb0797a4a17c423d426fdbb778957a00055134f`; 1,531 Release tests, 1,077 package entries (772,762,002 expanded bytes, 52 runtime components), every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,550,418 bytes sha256 `f49c1dfd…`, SBOM `bc63bbf9…`, SHA256SUMS `0ec44e9a…`; notes `docs/RELEASE_0.1.37.md`. The packaged service run created the reports folder and left it empty, which is the seven-day gate observed.
+- All fifteen second-round foundations now have a call site except `PortableSettingsBundle`.
+
+
+## 2026-11-21 TCP listener cross-view (buffy, DN-080)
+
+- The Network capture now compares the two independent enumerations of the same listening sockets: `GetActiveTcpListeners` (IPv4 and IPv6) and the native `GetExtendedTcpTable(TCP_TABLE_OWNER_PID_LISTENER)` table that already supplies process attribution. Both sides key on `IPEndPoint.ToString()`, so a difference is an enumeration difference, not a formatting one.
+- `NetworkInventoryProvider.DescribeListenerViewDisagreement` reports one to ten one-sided endpoints in one bounded warning naming at most three, stays silent above ten (churn is normal on a busy machine) and silent when either table is empty. The wording always says the tables are read a moment apart and that this is a consistency anomaly, not proof of tampering.
+- Read-only: no table, socket, process or file is modified, and nothing is persisted. The warning appears in the existing Network warnings list.
+- Verification: Debug build 0 warnings/0 errors; 1,522 tests pass (5 new in `NetworkInventoryProviderTests`). Whether this machine's two views disagreed, and the warning itself on the Network page, were not inspected. Details in `docs/PORT_CROSSVIEW.md`.
+- v0.1.36 published (DN-081): built from `7d1d83d9efc958d14faddc0999cc37a156743937`; 1,522 Release tests, 1,077 package entries (772,689,082 expanded bytes, 52 runtime components), every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,526,663 bytes sha256 `3b679a9d…`, SBOM `803638f8…`, SHA256SUMS `6f0d7983…`; notes `docs/RELEASE_0.1.36.md`.
+- All fifteen second-round foundations now have a call site except `PortableSettingsBundle` and `WeeklyDigest`.
+
+
+## 2026-11-21 first-run guidance on the Dashboard (buffy, DN-078)
+
+- `OnboardingPlan` (Core since DN-052) now has a call site. `OnboardingPlan.StateFrom` is a pure derivation from facts the Dashboard already holds: whether the feed service answered, how many feeds hold entries, how many failed, the alert store's observation start, and two local acknowledgements. A 24-hour `ObservationWindow` decides when the quiet start stops being called a baseline.
+- The Dashboard adds a **Setup** card under the sensor status card: one step at a time (`FEEDS`, `BASELINE`, `PERMISSIONS`, `FIRST DAYS`), hidden when ready. `FEEDS BLOCKED` appears only when the service answered, no feed holds entries and at least one failed, so a broken download is never dressed as the expected quiet start.
+- `PermissionsConfirmed` and `QuietPeriodExplained` come from the new `setupPermissionsSeen` / `setupQuietPeriodSeen` preferences and mean the person saw the explanation — not that administrator access exists. Feed facts are re-read at most once a minute and a transient miss keeps the previous answer so the card never walks backwards.
+- Verification: Debug build 0 warnings/0 errors; 1,517 tests pass (9 new in `OnboardingStateTests`). The card has not been viewed at any width and the first-run sequence has not been walked on a fresh store; the failed-download branch is unit-tested only. Details in `docs/ONBOARDING.md`.
+- v0.1.35 published (DN-079): built from `34956daa404ac88bf1b63b3851ab3ff14f06311b`; 1,517 Release tests, 1,077 package entries (772,687,146 expanded bytes, 52 runtime components), every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,526,378 bytes sha256 `d0a69223…`, SBOM `20529888…`, SHA256SUMS `0dbec4d0…`; notes `docs/RELEASE_0.1.35.md`.
+- Remaining Core-only foundations: portable encrypted bundle, weekly digest, cross-view for ports.
+
+
+## 2026-11-21 IDN lookalikes on the DNS route (buffy, DN-076)
+
+- `DomainConfusables` (Core since DN-052) is now fed from the resolver-cache capture. `DomainConfusables.Describe` is the bounded inventory wrapper around the tested `Assess`: empty, whitespace, over-253-character and unparseable names return `null` rather than throwing, so a hostile cache entry cannot fail a capture. A name is returned only when it has a non-ASCII decoded form, mixes scripts, or resembles a protected brand; plain ASCII names carry no extra payload.
+- `DnsCacheEntry` gains an optional `DomainLookalike` (decoded name, scripts, mixed-script flag, up to 8 brands, verdict). `DnsInventoryClient` accepts an absent block, bounds every string to 1,024 characters and rejects more than 8 brands, an oversized verdict or a null brand list.
+- The DNS page adds an **IDN and Lookalike Names** panel: brand-resembling count, total decoded count, the original name, the decoded form and the Core verdict, with a `BRAND`/`MIXED`/`IDN` badge. Context only — nothing is blocked, resolved, flushed or alerted, and the DGA score is unchanged. No decoded name is persisted; the assessment lives in the pipe snapshot only.
+- Verification: Debug build 0 warnings/0 errors; 1,508 tests pass (9 new in `DnsInventoryTests`, including a live capture checked against `Describe`). The panel has not been viewed at any width and no real cached lookalike was confirmed on screen. Details in `docs/DNS_CONFUSABLES.md`.
+- v0.1.34 published (DN-077): built from `2a26a4789cad29cf12476b913aa53da6203a215c`; 1,508 Release tests, 1,077 package entries (772,675,678 expanded bytes, 52 runtime components), every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,519,738 bytes sha256 `c0bac04b…`, SBOM `bd4ef099…`, SHA256SUMS `42cf052c…`; notes `docs/RELEASE_0.1.34.md`.
+- Remaining Core-only foundations: onboarding, portable encrypted bundle, weekly digest, cross-view for ports.
+
+
+## 2026-11-21 update staging journal wired (buffy, DN-074)
+
+- `UpdateJournalStore` (Core) persists `UpdateStagingJournal` transitions to `%LOCALAPPDATA%\DownpourNext\updates\update-journal.json`: at most 32 records, 300-character details and a 64 KiB file, replaced with an atomic temp write. It holds no install path, user name, host address or package content.
+- The desktop records `Downloaded` after the published SHA-256 matches, `Verified` after extraction returns the per-file digests (detail mandatory), and `Staged` after `manifest.json` and the standalone helper are in place. A failure on that path records `RolledBack` best-effort before the staging folder is cleared.
+- The standalone helper now refuses to touch any file unless the newest record is `Staged` for the exact version in the manifest, then records `Applied` after the restart or `RolledBack` after restoring previous files where permitted. A missing or unreadable journal fails closed with "check for updates again".
+- `UpdateStagingJournal` now also allows `Downloaded → RolledBack` and `Verified → RolledBack`, so an abandoned cycle is closed honestly; `Applied` stays terminal. Desktop start appends the last recovery sentence to the existing unresolved-staging message.
+- Verification: Debug build 0 warnings/0 errors, Desktop and UpdateHelper compile clean, 1,499 tests pass (4 new in `UpdateJournalWiringTests`). No real in-app update has exercised the journal yet; details and limits in `docs/UPDATE_JOURNAL.md`.
+- v0.1.33 published (DN-075): built from `0736bc6eb085ef2381c73a3b2c2df6fee442383e`; 1,499 Release tests, 1,077 package entries, every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,499,568 bytes sha256 `ce58c1a8…`, SBOM `bc0b1df7…`, SHA256SUMS `5b256c7b…`; notes `docs/RELEASE_0.1.33.md`. The 0.1.32 → 0.1.33 apply was done by the older helper, so the first helper that enforces the staged gate ships in this build.
+
+
+## 2026-11-20 alert replay gate wired (buffy, DN-072)
+
+- `AlertProjection.DedupKey` now owns the event-to-alert identity in Core; `SecurityAlertRepository` calls it instead of keeping a private copy, so the service upsert and the offline gate cannot drift.
+- `AlertReplayRunner` loads `tests/Downpour.Tests/replay/alert-replay-corpus.json`: 12 synthetic Windows event records and the 10 alerts the built-in rules grade them into. Every case is looked up in `SecurityEventCatalog`/`SysmonCatalog`; a case no rule grades refuses the corpus instead of being skipped. No event log, network, signature check or pipe is used.
+- The corpus exercises all four identity paths (record, five-minute 4625 burst, hourly rollup, Sysmon record plus ticks) and the no-record fallback, and spans System, Security, PowerShell, Sysmon and Defender rules. Expected severities are frozen beside the cases.
+- `AlertReplayDiff` reports missing, unexpected and severity-changed alerts. `tools/ci/run-gates.ps1` runs `AlertReplayGateTests` as an explicit step and stops on any difference. `AlertReplayGateTests` also refuses malformed/oversized corpora and scans the text for drive, UNC and profile paths, e-mail addresses and IPv4 literals.
+- Verified: tampering one expected severity makes the gate exit 1; the restored corpus exits 0 with 5 gate tests. Full Debug suite 1,495 passed / 0 failed, 0 warnings. Details in `docs/ALERT_REPLAY.md`. The corpus covers catalog grading and identity only; Sigma/AMSI, feed parsers and service-install signature re-grading keep their own tests.
+- v0.1.32 published (DN-073): built from `408fe2f`, no runtime behaviour change; 1,495 Release tests, 1,077 package entries, every packaged route (179 YARA rules) and the window smoke passed. ZIP 306,482,886 bytes sha256 `b88d9df3…`, SBOM `11fd7b8c…`, SHA256SUMS `18d890de…`; notes `docs/RELEASE_0.1.32.md`.
+
+
+## 2026-11-20 per-process exploit mitigations wired (buffy, DN-070)
+
+- `ExploitMitigationPosture` (Core since DN-052) is now fed from Windows. `ProcessMitigationProvider` calls `GetProcessMitigationPolicy` for up to 2,048 processes and reads six controls per image: CFG, ACG, CIG, block non-Microsoft DLLs, DEP and ASLR. It groups by image name, keeps the worst instance (`chrome ×7`), orders high-value images first then lowest score, and bounds the result at 64.
+- A process that refuses the query is counted in `RefusedCount`, never reported as missing a mitigation. DEP requires `PROCESS_QUERY_INFORMATION`: a `PROCESS_QUERY_LIMITED_INFORMATION` handle is denied even for the caller's own process (verified with a probe), so only complete readings are reported. A real unelevated capture here read 40 images and refused 128.
+- Sensor: `Downpour.ProcessMitigations.v1`, current-user outbound-only, 4 KiB buffer, 15-second recapture cache. `ProcessMitigationClient` validates schema, field lengths, counts, process ids and instance counts.
+- Hardening shows an `EXPLOIT MITIGATIONS BY PROCESS` panel: readable/refused counts, how many high-value images miss at least one control, and the six most exposed images with score and missing control names. Read-only; nothing is changed or applied. Details in `docs/EXPLOIT_MITIGATIONS.md`.
+- Verification: Debug build 0 warnings/errors; 1,490 tests pass (6 new: bit mapping, worst-instance grouping, high-value ordering, validation bounds, live unelevated capture, pipe round trip). The panel compiles but has not been viewed by hand.
+- v0.1.31 published (DN-071): built from `4104b98`, 1,490 Release tests, 1,077 package entries, every route and the window smoke passed. ZIP 306,454,701 bytes sha256 `b48c46bc…`, SBOM `32b4a97a…`, SHA256SUMS `b01cec07…`. Notes `docs/RELEASE_0.1.31.md`.
+
+
+## 2026-11-20 rule coverage wired (buffy, DN-068)
+
+- `RuleCoverageMap` (a Core foundation since DN-052) is now fed from real data. `SecurityEventProvider.CaptureWithCursors` reports whether each of the 7 allow-listed channels could be read; `SecurityEventMonitorService` stores that with the alerts; `alert_channel_health` keeps the latest state per channel and `alert_coverage` keeps when observation started. `SecurityAlertRepository.ReadSnapshotAsync` builds `SecurityAlertSnapshot.Coverage` over the 35 built-in catalog rules, with fire counts summed from stored occurrences.
+- The point is to separate a quiet rule from a blind one: a rule whose channel this account cannot open is named with the reason, and a zero match count is never called silence until the store has watched a full 30-day window. Fresh stores therefore report readable rules as able to fire, not as silent.
+- Alerts shows a coverage panel: how many built-in rules can fire here, which cannot and why, and when observation started. `SecurityAlertClient` requires the four counts to add up, bounds the entry list at 64 and bounds every field.
+- Verification: Debug build 0 warnings/errors; 1,484 tests pass (3 new in `RuleCoverageWiringTests`). The panel compiles but has not been viewed by hand, and the development machine's channel mix was not inspected, so the blind-spot wording has only been exercised by tests.
+- v0.1.30 published (DN-069): tag `v0.1.30`, built from `ceaf758`; ships rule coverage. ZIP 306,423,711 bytes sha256 `4f80b4f5…`, SBOM `9102a7f3…`. Release suite 1,484 passed, package 1,077 entries, every route in the packaged smoke (179 YARA rules) and window smoke passed; notes `docs/RELEASE_0.1.30.md`.
+
+
+## 2026-11-19 0.1.24 release and foundation modules (buffy)
+
+- Source of truth for this release is the tagged commit; `Directory.Build.props` is 0.1.24.
+- Catalog: 58 active sources. Six TweetFeed lists added; ThreatFox/URLhaus/MalwareBazaar (HTTP 410 without a free abuse.ch `Auth-Key`) and PhishTank (signed redirect) are retired and never downloaded. `docs/RELEASE_0.1.24.md` is the release body.
+- New tested foundations, not yet wired into routes: `ReleaseSignatureVerifier`/`InstallationIntegrity`, `FeedUpdateGuard` (active in the service refresh path), `LocalChangeDigest`, `EvidenceGraph`, `BehaviorBaseline`, `EncryptedDnsDetector`, `AlertGrouping`, `ThreatPack`, `EvidenceRetention`, `DetectionQualityBudget`, plus authenticated feed headers.
+- Published v0.1.24 from tag `6b76f6570a45d5ae80a593689e6f9d449db27be0` as Latest: ZIP 305,917,332 bytes SHA-256 `56a22707f733c13dc5c8002c66be070c60a324442e1d35e48fe45d07c06eb812`, SBOM `f2c727134e35113f3454d314497f083e74b8bc31a5791669f93ea26e3e8547a6`, SHA256SUMS `3ddcddd38ea17e9d82472dc6e4a75deebab4c791ba43b09c579453dbafb19e5a`; all three GitHub asset digests match the local files.
+- Verification: Debug and Release builds clean, 1,433 tests, 57-feed live download/parse, window and 43-route packaged smoke against the packaged folder.
+- Published v0.1.25 from tag `a7726c20ec9f5658c4716f37562027c332c64231` as Latest (release notes `docs/RELEASE_0.1.25.md`): ZIP 306,118,731 bytes SHA-256 `c75a3a7d13ebf2de0659c44b70354dfe1d717ad09397ba120fc3878e085c931d`, SBOM `b74a11f58ff46c2aae8267e80a981483f0e74afc7d35f72d05b082d6ac841523`; all three GitHub asset digests match the local files. Local portable staging `artifacts/DownpourNext-win-x64-0.1.25` is at the same commit; window smoke and all 43 packaged routes passed.
+- Network destination digest (unreleased, DN-063): first successful snapshot seeds the known remote-endpoint set; later appearances update "N NEW DESTINATIONS" on the Network page. No persistence.
+- Network listener inventory (unreleased, DN-062): `NetworkInventorySnapshot` gains bounded `Listeners` (64) and `TotalListenerCount`; the Network page shows local TCP listeners and a session "new since page open" digest. 1,479 tests pass; UI not visually inspected.
+- AMSI test stabilized after 0.1.27 (DN-061): the active-scan test now allows 30 s for the scan to reach its gate instead of 5 s; assertions unchanged. 1,479 tests pass.
+- Listener process attribution (DN-066, released in 0.1.29): the service reads the OS TCP owner tables (IPv4 and IPv6) and attaches a pid plus a bounded image name to each listener; the Network page shows a PROCESS column. Names are null when the account cannot open the process. Client validation rejects a name without a pid and non-positive pids. 1,481 tests pass; layout not inspected.
+- v0.1.29 published (DN-067): tag `v0.1.29`, built from `c942195`; ships listener process attribution. ZIP 306,402,053 bytes sha256 `024c3902…`, SBOM `ebee0668…`. Release suite 1,481 passed, package 1,077 entries, every route in the packaged route smoke (179 YARA rules) and window smoke passed; notes `docs/RELEASE_0.1.29.md`.
+- v0.1.28 published (DN-064): tag `v0.1.28`; binaries built from `55bd049`, so the tag sits on a docs commit after it. Ships the bounded TCP listener list and the "new since page open" listener/destination digests (DN-062, DN-063). ZIP 306,397,953 bytes sha256 `4ed8cff0…`, SBOM `bef0e4a9…`. 1,479 tests, all routes in the packaged route smoke (179 YARA rules) and window smoke passed; release script `docs/RELEASE_0.1.28.md`.
+- Route smoke hidden-start fixed (DN-065): launching the desktop with a hidden window style lets minimize-to-tray withdraw the window, so `MainWindowHandle` stays 0 and the harness cannot close it; the harness now launches visibly with every assertion unchanged. Two runs failed this way before the fix, one after.
+- v0.1.27 published (DN-060): tag `v0.1.27`, built from `e6074d0`; ZIP sha256 `8e72a8a8…` (306,378,613 bytes), SBOM `c6a0cc1d…`. Includes service+driver cross-view checks and the network-pipe crash fix. 1,479 tests, route smoke and window smoke pass. Smoke harness waits widened for loaded machines.
+- Driver cross-view (unreleased, DN-059): the WMI running-driver fallback now checks each running service against the `Services` registry keys and warns when 1–10 have no key (quiet here: 182 running, none missing). 1,479 tests pass.
+- Service cross-view wired after 0.1.26 (unreleased, DN-058): `WindowsServiceInventoryProvider` compares the SCM enumeration with `HKLM\SYSTEM\CurrentControlSet\Services` and adds an advisory warning for 1–10 one-sided entries (names up to three). Both views agreed on the development machine. 1,478 tests pass.
+- v0.1.26 published (DN-057): tag `v0.1.26` (built from `19cbc77`, tagged at docs commit `619680b`); ZIP sha256 `56d35d7b…` (306,373,590 bytes), SBOM `aaea9757…`. Release suite 1,477 passed; package 1,077 entries; full route smoke and window smoke passed. Suppression list, both foundation rounds, event cursors + cleared-log reset, retention accounting, clock integrity and the alert explanation panel are in this build.
+- Cleared-log reset (unreleased, DN-056): `EventLogCapture.Resets` reports channels whose numbering restarted (newest < stored cursor); the service deletes those cursors so the next capture re-baselines. Microsoft does not document post-clear numbering, so this is handled as a discontinuity, not as evidence of loss. 1,477 tests pass.
+- Alert explanation wired (unreleased, DN-055): `AlertExplanation.ForAlert` builds bounded metadata-only "why this fired" text (no confidence score claimed); `AlertsPage` opens it below the filters when a row is clicked. 1,477 tests pass; UI not visually checked.
+- Clock integrity partly wired (unreleased, DN-054): `service_clock` keeps one reading saved every five minutes, loaded on start; a backward jump (>5 min) is published as an Alerts warning. Boot cross-check not used (uptime shares the clock). 1,476 tests pass.
+- Continuity + retention wired (unreleased, DN-053): `event_cursors`/`alert_evictions` tables, monotonic `SaveEventCursorsAsync`, `CaptureWithCursors` with `OldestRecordNumber` comparison, lost-window alert warning, `SecurityAlertSnapshot.Retention` summarising retained/capacity/oldest/7-day evictions. Core retention warning only fires when the store is ≥90% full. 1,475 tests pass.
+- Second-round foundations (unreleased, DN-052): 15 Core modules in `docs/FOLLOWUP_FOUNDATIONS_2.md` — event-log continuity/catch-up, egress baseline, clock integrity, cross-view inventory, rule coverage, mitigation posture, metered feed scheduling, replay diff, retention accounting, detection explanations, onboarding, update journal, portable encrypted bundle, IDN confusables, weekly digest. None wired; 16 tests; 1,473 pass.
+- Suppressions list (unreleased, DN-051): `SecurityAlertSnapshot.Suppressions` (bounded, validated) lists active rules with hidden-match counts, expiry and a representative suppressed alert; the Alerts page adds a suppressions panel with a working Re-arm, and confirmation counts the alerts it applies to. 1,457 tests pass. Not in a published build.
+- Suppression expiry wired (unreleased, DN-049): `alert_fp_rules` gained `expires_at_utc` and `matches_since_grant` additively; expiry uses `SuppressionPolicy.DefaultLifetime`, expired rules stop hiding new matches, counts increment on every hidden match, re-arm resets both, and `ReadSnapshotAsync` reports active/expired suppressions as notices. Alerts page no longer treats notices as a storage outage. 1,455 tests pass.
+- Fifteen follow-ups started (unreleased, DN-048): `ReleaseTrustPolicy` + `tools/release/sign-release.ps1`, `DetectionValueLedger`, `SuppressionPolicy`, `ComponentVulnerabilityMatcher`, `TrustedContentIntegrity` + `AuditAnchorPolicy`, `ChangeLedger`, `AlertProvenancePolicy`, `DiagnosticsBundle`, `BlindSpotDiagnosis`, `AlertOperationsMetrics`, `ScannerArchitectureSupport`, `ServiceIdentityPolicy`, `RescueKitPlan`, `RefreshBudget`, `CasePackRedaction` + `CasePackSignature`. All are Core foundations with tests; none is wired into a route or service path. 1,453 tests pass. See `docs/FOLLOWUP_FOUNDATIONS.md`.
+- Key-gated feeds (unreleased, DN-047): `ThreatFeedEnablement` activates a retired entry only when it declares an auth service and that key is stored. `IntelKeyStore` now accepts `abuse.ch` alongside the lookup providers (deliberately separate sets), raises a change event, and `ThreatDatabaseService` re-evaluates eligibility for load, refresh, matching and the snapshot. Settings has an `abuse.ch feeds` key row. 1,436 tests pass.
+- Route wiring (unreleased, after the 0.1.24 tag): `AlertGrouping` powers a repeated-findings panel on Alerts with a filter action; `EvidenceGraph` builds a case-scoped graph on the investigation timeline; `LocalChangeDigest` adds a per-scan added/removed digest on Persistence review. Debug build clean, 1,433 tests pass. Not yet in a published build.
+- Next: wire digest/graph/grouping into routes, sign releases (`docs/RELEASE_TRUST.md`), add the abuse.ch key setting, register the self-hosted runner.
+
+
+## 2026-11-19 feed catalog validation and retirement (buffy)
+
+Resumed the unsynced CSV/feed work from the canonical clone, then verified every endpoint instead of trusting it.
+- Live checks: Emerging Threats `/blockrules/{botcc,dshield,ciarmy,tor}.txt` return 404 (dropped; Feodo/CINS/Tor/DShield already cover them). `threatfox`, `urlhaus` and `malwarebazaar` return HTTP 410 without a free abuse.ch `Auth-Key`. PhishTank `online-valid.csv` returns 302 to `cdn.phishtank.com/datadumps/verified_online.csv` with an expiring signature, so it cannot be a fixed redirect-free HTTPS source.
+- `ThreatFeedDefinition.Retired` (default false) keeps those four entries catalogued for historical alert labels and parser fixtures, but `ThreatDatabaseService` never downloads, loads or lists them; `IsDue`, cache loading and the snapshot feed list skip them.
+- Added six TweetFeed CC0 lists: domains, corroborated domains, IPs, corroborated IPs, URLs (host extraction) and SHA-256. Active catalog is 58 sources; `capabilities.json`, README and Settings copy now say 58.
+- Added `CsvUrl` parsing with RFC 4180 field splitting (quoted URL containing a comma no longer shifts the host column). Fuzzing exposed `Uri.TryCreate` throwing `IndexOutOfRangeException` for malformed authority strings; `UrlHost` now treats that, `UriFormatException` and `ArgumentException` as "not a URL".
+- Verification: Debug build 0 warnings/0 errors; 1,404 tests pass; `DOWNPOUR_LIVE_FEEDS=1` live test downloads and strictly parses all 57 downloadable feeds with no failures (retired and IP-origin feeds excluded).
+
+
+## 2026-11-19 v0.1.23 published as Latest (buffy)
+
+Source `4dc86b7dcc4957db8c4ca17fe4b2b4a1b9073ffd` is tagged `v0.1.23` and published at https://github.com/christiand0797/downpour-next/releases/tag/v0.1.23 as Latest. Local rebuild from that exact commit: 0 warnings/errors, 1,397 tests passed, five self-contained publishes; every executable reports `0.1.23+4dc86b7dcc4957db8c4ca17fe4b2b4a1b9073ffd`.
+- Archive: 1,077 entries, 770,798,911 expanded bytes, ZIP 305,811,034 bytes, SHA-256 `4327397a1d31772e9e6c19acd3800ce850f1388e5d12a2bf9538b4e51dbd2c33`. CycloneDX SBOM (52 components) `df14f6ccb64ee7ef4db37dd6885e206bc6b36196622397bd4b47913cef0a8ce2`; SHA256SUMS `ff895df7ff0cb709a94bac749505ec5bd9570048e42e6997d59c071461dfcb89`. GitHub asset digests match the local files.
+- Native gates on the packaged folder: window smoke (maximized startup, restore/resize, owned-service shutdown) and the 43-route smoke (service pipe schema v1, YARA 179 rules on a benign fixture, graceful close, no new crash log) passed.
+- Packaging: `Build-Portable.ps1` builds and stages; `artifacts/v0.1.23-package.ps1` (candidate script adapted to this checkout, needs PowerShell 7 for `Convert.ToHexString`/`SHA256.HashData`) writes the release README, manifest, SBOM, ZIP and digests. `artifacts/v0.1.23-{window-,}smoke.ps1` are the candidate smoke scripts.
+
+
+## 2026-11-19 affected-version, indicator, DGA and correlation slice (buffy, DN-045)
+
+Implemented and verified at the current tip: Release build 0 warnings/errors, full suite 1,397 passed, 0 failed.
+- `NvdClient` reads NVD's four range fields (`versionStartIncluding`, `versionStartExcluding`, `versionEndIncluding`, `versionEndExcluding`) into `NvdCpeMatch`; a malformed optional bound is treated as absent rather than dropping the CVE.
+- `VulnerabilityMatchEngine` evaluates real ranges (inclusive and exclusive), treats a concrete CPE version as exact rather than a minimum, and handles trailing-zero equality, `*` prefix components, `v` prefixes and pre-release ordering. Unknown or unparseable installed versions stay conservative (affected). The analysis text names the bound that decided the result.
+- `IntelIndicatorExtractor.IsPublic` excludes more special-purpose IPv6 space inside 2000::/3 (Teredo 2001::/32, 2001:2::/48, ORCHID 2001:10::/28 and 2001:20::/28, 3fff::/20 documentation) plus IPv4 192.88.99.0/24.
+- `DgaDetector` skips non-routable/reserved suffixes, reverse-lookup and DNS service labels, and punycode names, and only discounts dictionary words that occupy a whole label. Genuine DGA fixtures score as before.
+- `AlertCorrelationEngine` adds three ordered rules: 4720 then 4732 (15 min), Defender 1116 then 7045 (30 min), 4625 burst then RDP 1149 (15 min). Each states that temporal proximity does not establish a shared account, actor, or operation.
+Tests: new `NvdClientTests`; `VulnerabilityMatchEngineTests` rewritten to call the real internals; `IntelIndicatorTests`, `DnsInventoryTests` and `AlertCorrelationEngineTests` extended. No collection scope, privileged action or response behavior changed. `Build-Portable.ps1` is the one-command local build added earlier this session.
+
 ## Checkpoint 2026-12-01: F11 fullscreen crash fixed and verified (commit 439ae1d + follow-up)
 
 Owner report: pressing F11 on the Visuals route crashed the desktop app.
@@ -1436,3 +1647,21 @@ picture froze once fullscreen.
 - Direct scene cost for the twelve new themes: median 2.3-8.2 ms, p90 up to 9.3 ms at 960x540 across idle and
   live-load runs (presentation pass excluded). Not measured: full presentation cost at 4K/fullscreen, or a live
   manual cycle through all twelve on the Dell.
+
+## 2026-12-01 whole-project audit: shipped release line merged back into main
+
+- The audit found `main` did not contain the 82 commits behind the published `v0.1.44` release (GitHub Latest,
+  2026-11-28). The tag history was reachable only through tags; `main` was versioned 0.1.23 and missing releases
+  0.1.24-0.1.44. This was a release-integrity and handoff defect, not a cosmetic docs gap.
+- `v0.1.44` (`cddcec0`) is now merged into `main` with both histories preserved. Conflicts were resolved by keeping the
+  shipped feed retirement/RFC4180 parser behavior, restoring the live-feed test, keeping the dashboard weather and
+  first-run setup code alongside the visuals shortcut, and taking the union of the capability catalog (45 routes,
+  including Cooling and Visuals).
+- The two lines had independently reused `DN-045`-`DN-049`. The visuals tasks are now `DN-099` (F11 crash), `DN-100`
+  (36 themes), `DN-101` (fullscreen monitor/animation), `DN-102` (Dashboard shortcut and 12 scenes) and `DN-103`
+  (this whole-project audit); the release line's original task meanings are unchanged. `WORK_QUEUE.json` (103 tasks)
+  and `AGENT_REGISTRY.json` carry the new IDs.
+- Verification of the merged tree: `dotnet build Downpour.slnx -c Debug` -> 0 errors; `dotnet test Downpour.slnx -c
+  Debug --no-build` -> 1,564 passed, 0 failed (the published line's 1,563 plus the merged tree's tests). The feed catalog
+  and parser take the shipped 0.1.44 behavior; the live-feed test is restored. Remaining build warnings are the ten
+  obsolete Skia `FilterQuality` uses, tracked for the next audit fix.

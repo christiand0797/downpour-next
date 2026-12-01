@@ -43,6 +43,25 @@ public sealed class SecurityAlertClient(string pipeName = SecurityAlertClient.Pi
         if (snapshot.Hourly is { } hourly && (hourly.Count > 7 * 24 + 2 || hourly.Any(h => h is null || h.HourUtc.Offset != TimeSpan.Zero
                 || h.Count is < 0 or > 1_000_000 || h.Serious < 0 || h.Serious > h.Count)))
             return false;
+        if (snapshot.Retention is { } retention && (retention.Retained is < 0 or > 1_000_000 || retention.Capacity is < 1 or > 1_000_000 ||
+                retention.Retained > retention.Capacity || retention.Window <= TimeSpan.Zero || retention.Window > TimeSpan.FromDays(3650) ||
+                retention.EvictedLast7Days is < 0 or > 100_000_000 || retention.Warnings is not { Count: <= 4 } ||
+                retention.Warnings.Any(warning => warning is not { Length: > 0 and <= 512 })))
+            return false;
+        if (snapshot.Coverage is { } coverage && !IsValidCoverage(coverage)) return false;
+        if (snapshot.Suppressions is { } suppressions)
+        {
+            if (suppressions.Count > 20) return false;
+            foreach (var suppression in suppressions)
+            {
+                if (suppression is null) return false;
+                if (string.IsNullOrWhiteSpace(suppression.Title) || suppression.Title.Length > 160) return false;
+                if (suppression.LogName is not { Length: <= 128 }) return false;
+                if (suppression.AlertId is { } alertId && !SecurityAlertRepositoryId.IsValid(alertId)) return false;
+                if (suppression.Confirmations is < 1 or > 1_000_000) return false;
+                if (suppression.MatchesSinceGrant is < 0 or > 1_000_000) return false;
+            }
+        }
 
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var alert in snapshot.Alerts)
@@ -66,6 +85,18 @@ public sealed class SecurityAlertClient(string pipeName = SecurityAlertClient.Pi
         }
         return snapshot.Warnings.All(warning => Bounded(warning, 512, allowEmpty: true));
     }
+
+    /// <summary>Coverage is advisory: bounded counts that add up, and a bounded list of rules that cannot fire.</summary>
+    private static bool IsValidCoverage(AlertRuleCoverageSummary coverage) =>
+        coverage.Rules is >= 0 and <= 1_000 && coverage.CanFire is >= 0 and <= 1_000 &&
+        coverage.CannotFire is >= 0 and <= 1_000 && coverage.Silent is >= 0 and <= 1_000 &&
+        coverage.Unknown is >= 0 and <= 1_000 &&
+        coverage.Rules == coverage.CanFire + coverage.CannotFire + coverage.Silent + coverage.Unknown &&
+        (coverage.ObservedSinceUtc is not { } since || since.Offset == TimeSpan.Zero && since <= DateTimeOffset.UtcNow.AddMinutes(1)) &&
+        coverage.Entries is { Count: <= 64 } &&
+        coverage.Entries.All(entry => entry is not null && Bounded(entry.RuleId, 200) && Bounded(entry.Channel, 128) &&
+            entry.EventId is >= 0 and <= ushort.MaxValue &&
+            entry.State is "CanFire" or "CannotFire" or "Silent" or "Unknown" && Bounded(entry.Reason, 300));
 
     private static bool IsValidEventAlert(SecurityAlert alert) =>
         SecurityEventCatalog.TryGetRule(alert.LogName, alert.EventId, out var rule) && rule.Technique == alert.Technique &&

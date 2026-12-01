@@ -2,25 +2,177 @@
   "schemaVersion": 1,
   "sourceBaseline": "downpour_v29_titanium.py",
   "capabilities": [
-    { "routeId": "dashboard", "group": "Overview", "title": "Dashboard", "icon": "E80F", "sourceMethod": "_build_dashboard", "status": "prototype", "description": "Security posture, sensor health, alerts, and performance overview." },
-    { "routeId": "threats", "group": "Triage", "title": "Threats", "icon": "E7BA", "sourceMethod": "_build_threats_tab", "status": "in-progress", "description": "High-severity and user-verified items from Windows events, hardening, firewall, and persistence findings, with mark-false-positive, dismiss, reopen, and copy. Response actions (remediate, quarantine, kill, block, isolate, auto-remediation), browser scan, and reports remain unported." },
-    { "routeId": "remediation", "group": "Triage", "title": "Remediation", "icon": "E8D7", "sourceMethod": "_build_remediation_tab", "status": "in-progress", "description": "Quarantine a user-selected file (encrypted, write-ahead journaled, verified before removal) and restore it with confirmation; per-request consent, caller check, audit log, and crash recovery. Alert-driven actions, process kill, firewall/USB blocks, and isolation (DN-008 phases 2-5) remain." },
-    { "routeId": "possible-threats", "group": "Triage", "title": "Possible Threats", "icon": "E721", "sourceMethod": "_build_possible_threats_tab", "status": "in-progress", "description": "Lower-severity items awaiting verification; Verify promotes to Threats, with dismiss and false-positive handling. (v29 never populated this list.) Intel lookup awaits DN-025." },
-    { "routeId": "processes", "group": "Monitoring", "title": "Processes", "icon": "E9D9", "sourceMethod": "_build_processes_tab", "status": "in-progress", "description": "Read-only live process inventory is available; lineage analysis and security signals remain to be ported." },
-    { "routeId": "drivers", "group": "Monitoring", "title": "Drivers", "icon": "E90F", "sourceMethod": "new_driver_workbench", "status": "in-progress", "description": "Every loaded kernel driver with its verified signer (embedded or catalog) and a verdict: known malicious or vulnerable (LOLDrivers hash), loaded from a user-writable folder, unsigned, or OK. Update, roll back and uninstall go through Windows' own tools until the elevated driver broker exists." },
-    { "routeId": "devices", "group": "Monitoring", "title": "Devices & Drivers", "icon": "E772", "sourceMethod": "new_devices_drivers", "status": "in-progress", "description": "Bounded Plug and Play inventory with status, problem-code explanations, driver metadata and full bounded hardware/compatible ID sets. Read-only Windows Update discovery reports exact identifier associations and partial/failed results. A separately confirmed UAC flow installs the fresh applicable driver batch across all devices. Targeted install, automatic rollback and cancellable search remain open. Device Manager handles individual driver operations." },
-    { "routeId": "driver-packages", "group": "Monitoring", "title": "Driver Packages", "icon": "E721", "sourceMethod": "driver_package_inventory", "status": "in-progress", "description": "Enumerates installed driver packages from the Windows Driver Store with INF file, version, class, provider, hardware IDs, and signature status." },
-    { "routeId": "network", "group": "Monitoring", "title": "Network", "icon": "E774", "sourceMethod": "_build_network_tab", "status": "in-progress", "description": "Live interface counters and bounded active TCP inventory are available; protocol events and detection remain unported." },
-    { "routeId": "security-events", "group": "Monitoring", "title": "Security Events", "icon": "E7BA", "sourceMethod": "event_log_monitor.py", "status": "in-progress", "description": "Read-only observations from fixed Windows event channels are available; event correlation, Sysmon/ETW sources, and detection workflows remain unported." },
-    { "routeId": "alerts", "group": "Triage", "title": "Alerts", "icon": "E7BA", "sourceMethod": "normalized-security-alerts", "status": "in-progress", "description": "Persistent deduplicated event-ID alerts with evidence references and local acknowledge/suppress triage state." },
-    { "routeId": "scanner", "group": "Analysis", "title": "File Inspector", "icon": "E721", "sourceMethod": "_build_scanner_tab", "status": "in-progress", "description": "User-selected local PE static metadata and SHA-256 inspection, plus YARA scanning of a file or folder (optionally recursive) with the 179 bundled v29 rules on YARA-X 1.21.0 in an isolated job-limited helper. Matches from rules that stay quiet on clean Windows files go to triage; 108 noisy v29 rules are shown as low confidence only. No signature verification, reputation, or automatic remediation." },
-    { "routeId": "intel", "group": "Analysis", "title": "Threat Intelligence", "icon": "E8D4", "sourceMethod": "_build_intel_tab", "status": "in-progress", "description": "Live read-only CISA KEV catalog with bounded ingestion, search, provenance, source freshness, and explicit one-CVE EPSS lookup. Multi-feed correlation remains planned; local name candidates are in Vulnerabilities." },
-    { "routeId": "threat-intel", "group": "Analysis", "title": "Threat Intel Feeds", "icon": "E721", "sourceMethod": "urlhaus_abusech", "status": "in-progress", "description": "Searchable browser over every locally downloaded threat database (abuse.ch ThreatFox, URLhaus, MalwareBazaar, Feodo Tracker, Spamhaus, Emerging Threats, LOLDrivers, LOLBAS, phishing and stalkerware lists). Replaces the former per-click abuse.ch API calls, which now require a registered key; the deprecated SSL Blacklist feeds are no longer offered." },
-    { "routeId": "threat-databases", "group": "Analysis", "title": "Threat Databases", "icon": "E1D3", "sourceMethod": "new_threat_databases", "status": "in-progress", "description": "68 allow-listed public databases (LOLDrivers, LOLBAS, LOLRMM remote-access tools, abuse.ch ThreatFox/Feodo/URLhaus/MalwareBazaar, Spamhaus, Emerging Threats block/botnet-C2/DShield/CI-Army/Tor lists, PhishTank verified phishing, TweetFeed community domains/IPs/URLs/SHA-256 hashes (incl. corroborated subsets), attack-framework C2 lists, Signature-Base and Mandiant hashes, Pegasus and Predator spyware, HaGeZi TIF, CERT Polska, ransomware, scam, cryptojacking and phishing lists, FireHOL, DShield, IPsum, CINS, GreenSnow, blocklist.de, Tor exits, stalkerware indicators, IPtoASN origin) downloaded whole over HTTPS, validated, cached, and matched locally against live connections with owning programs, the DNS cache, loaded kernel drivers, and running programs. Shows approximate country and network for every connection and offers offline lookups. Nothing about this PC is sent to any source; matches become triage findings and nothing is blocked automatically." },
-    { "routeId": "cve", "group": "Analysis", "title": "CVE Dashboard", "icon": "E7BA", "sourceMethod": "_build_cve_dashboard_tab", "status": "in-progress", "description": "The CISA Known Exploited Vulnerabilities catalog related to this PC: Windows flaws published after the newest installed update (likely missing), installed apps matched by name, ransomware-used flaws, monthly and vendor charts, filters by scope and year, and per-CVE detail with CISA's required action and deadline, on-demand EPSS, and NVD and Microsoft advisories. Read-only; patches are installed through Windows Update." },
-    { "routeId": "vulnerabilities", "group": "Analysis", "title": "Vulnerabilities", "icon": "E7BA", "sourceMethod": "_build_cve_dashboard_tab", "status": "in-progress", "description": "Installed application inventory with cautious CISA KEV product-name candidates and NVD/CVSS enrichment with affected-version analysis." },
-    { "routeId": "hardening", "group": "Protection", "title": "Hardening", "icon": "E72E", "sourceMethod": "_build_combined_audit_tab", "status": "in-progress", "description": "43 read-only checks with a hardening score: v29 firmware_posture and system_hardening checks plus NSA/CIS items (Defender settings, firewall, UAC, SmartScreen, driver blocklist, RDP, credential exposure such as WDigest/LM/NTLMv1, LLMNR/NetBIOS, SMB signing, PrintNightmare, update age and Windows lifecycle). Each finding has fix steps and opens the right Windows Security or Settings page. One-click fix waits for the audited elevated broker." },
-    { "routeId": "performance", "group": "Monitoring", "title": "Performance", "icon": "E9D9", "sourceMethod": "_build_performance_tab", "status": "in-progress", "description": "Live CPU, physical-memory, system-commit, OS-volume, active-adapter, and physical-disk throughput gauges; two-minute CPU/memory/commit/network/disk history; per-process CPU in the bounded process inventory; process/thread and TCP counts; uptime; volume space; largest working sets; bounded CSV export. Per-core CPU, pagefile storage usage, GPU, thermals, and power remain unported." },
+    {
+      "routeId": "dashboard",
+      "group": "Overview",
+      "title": "Dashboard",
+      "icon": "E80F",
+      "sourceMethod": "_build_dashboard",
+      "status": "prototype",
+      "description": "Security posture, sensor health, alerts, and performance overview."
+    },
+    {
+      "routeId": "threats",
+      "group": "Triage",
+      "title": "Threats",
+      "icon": "E7BA",
+      "sourceMethod": "_build_threats_tab",
+      "status": "in-progress",
+      "description": "High-severity and user-verified items from Windows events, hardening, firewall, and persistence findings, with mark-false-positive, dismiss, reopen, and copy. Response actions (remediate, quarantine, kill, block, isolate, auto-remediation), browser scan, and reports remain unported."
+    },
+    {
+      "routeId": "remediation",
+      "group": "Triage",
+      "title": "Remediation",
+      "icon": "E8D7",
+      "sourceMethod": "_build_remediation_tab",
+      "status": "in-progress",
+      "description": "Quarantine a user-selected file (encrypted, write-ahead journaled, verified before removal) and restore it with confirmation; per-request consent, caller check, audit log, and crash recovery. Alert-driven actions, process kill, firewall/USB blocks, and isolation (DN-008 phases 2-5) remain."
+    },
+    {
+      "routeId": "possible-threats",
+      "group": "Triage",
+      "title": "Possible Threats",
+      "icon": "E721",
+      "sourceMethod": "_build_possible_threats_tab",
+      "status": "in-progress",
+      "description": "Lower-severity items awaiting verification; Verify promotes to Threats, with dismiss and false-positive handling. (v29 never populated this list.) Intel lookup awaits DN-025."
+    },
+    {
+      "routeId": "processes",
+      "group": "Monitoring",
+      "title": "Processes",
+      "icon": "E9D9",
+      "sourceMethod": "_build_processes_tab",
+      "status": "in-progress",
+      "description": "Read-only live process inventory is available; lineage analysis and security signals remain to be ported."
+    },
+    {
+      "routeId": "drivers",
+      "group": "Monitoring",
+      "title": "Drivers",
+      "icon": "E90F",
+      "sourceMethod": "new_driver_workbench",
+      "status": "in-progress",
+      "description": "Every loaded kernel driver with its verified signer (embedded or catalog) and a verdict: known malicious or vulnerable (LOLDrivers hash), loaded from a user-writable folder, unsigned, or OK. Update, roll back and uninstall go through Windows' own tools until the elevated driver broker exists."
+    },
+    {
+      "routeId": "devices",
+      "group": "Monitoring",
+      "title": "Devices & Drivers",
+      "icon": "E772",
+      "sourceMethod": "new_devices_drivers",
+      "status": "in-progress",
+      "description": "Bounded Plug and Play inventory with status, problem-code explanations, driver metadata and full bounded hardware/compatible ID sets. Read-only Windows Update discovery reports exact identifier associations and partial/failed results. A separately confirmed UAC flow installs the fresh applicable driver batch across all devices. Targeted install, automatic rollback and cancellable search remain open. Device Manager handles individual driver operations."
+    },
+    {
+      "routeId": "driver-packages",
+      "group": "Monitoring",
+      "title": "Driver Packages",
+      "icon": "E721",
+      "sourceMethod": "driver_package_inventory",
+      "status": "in-progress",
+      "description": "Enumerates installed driver packages from the Windows Driver Store with INF file, version, class, provider, hardware IDs, and signature status."
+    },
+    {
+      "routeId": "network",
+      "group": "Monitoring",
+      "title": "Network",
+      "icon": "E774",
+      "sourceMethod": "_build_network_tab",
+      "status": "in-progress",
+      "description": "Live interface counters and bounded active TCP inventory are available; protocol events and detection remain unported."
+    },
+    {
+      "routeId": "security-events",
+      "group": "Monitoring",
+      "title": "Security Events",
+      "icon": "E7BA",
+      "sourceMethod": "event_log_monitor.py",
+      "status": "in-progress",
+      "description": "Read-only observations from fixed Windows event channels are available; event correlation, Sysmon/ETW sources, and detection workflows remain unported."
+    },
+    {
+      "routeId": "alerts",
+      "group": "Triage",
+      "title": "Alerts",
+      "icon": "E7BA",
+      "sourceMethod": "normalized-security-alerts",
+      "status": "in-progress",
+      "description": "Persistent deduplicated event-ID alerts with evidence references and local acknowledge/suppress triage state."
+    },
+    {
+      "routeId": "scanner",
+      "group": "Analysis",
+      "title": "File Inspector",
+      "icon": "E721",
+      "sourceMethod": "_build_scanner_tab",
+      "status": "in-progress",
+      "description": "User-selected local PE static metadata and SHA-256 inspection, plus YARA scanning of a file or folder (optionally recursive) with the 179 bundled v29 rules on YARA-X 1.21.0 in an isolated job-limited helper. Matches from rules that stay quiet on clean Windows files go to triage; 108 noisy v29 rules are shown as low confidence only. No signature verification, reputation, or automatic remediation."
+    },
+    {
+      "routeId": "intel",
+      "group": "Analysis",
+      "title": "Threat Intelligence",
+      "icon": "E8D4",
+      "sourceMethod": "_build_intel_tab",
+      "status": "in-progress",
+      "description": "Live read-only CISA KEV catalog with bounded ingestion, search, provenance, source freshness, and explicit one-CVE EPSS lookup. Multi-feed correlation remains planned; local name candidates are in Vulnerabilities."
+    },
+    {
+      "routeId": "threat-intel",
+      "group": "Analysis",
+      "title": "Threat Intel Feeds",
+      "icon": "E721",
+      "sourceMethod": "urlhaus_abusech",
+      "status": "in-progress",
+      "description": "Searchable browser over every locally downloaded threat database (abuse.ch ThreatFox, URLhaus, MalwareBazaar, Feodo Tracker, Spamhaus, Emerging Threats, LOLDrivers, LOLBAS, phishing and stalkerware lists). Replaces the former per-click abuse.ch API calls, which now require a registered key; the deprecated SSL Blacklist feeds are no longer offered."
+    },
+    {
+      "routeId": "threat-databases",
+      "group": "Analysis",
+      "title": "Threat Databases",
+      "icon": "E1D3",
+      "sourceMethod": "new_threat_databases",
+      "status": "in-progress",
+      "description": "59 allow-listed public databases (LOLDrivers, LOLBAS, LOLRMM remote-access tools, abuse.ch Feodo Tracker, Spamhaus DROP and ASN-DROP network listings, OffSeq Mirage honeypot attackers, Emerging Threats compromised hosts, TweetFeed community domains/IPs/URLs/SHA-256 hashes (incl. corroborated subsets), attack-framework C2 lists, Signature-Base and Mandiant hashes, Pegasus and Predator spyware, HaGeZi TIF, CERT Polska, ransomware, scam, cryptojacking and phishing lists, FireHOL, DShield, IPsum, CINS, GreenSnow, blocklist.de, Tor exits, stalkerware indicators, IPtoASN origin) downloaded whole over HTTPS, validated, cached, and matched locally against live connections with owning programs, the DNS cache, loaded kernel drivers, and running programs. Shows approximate country and network for every connection and offers offline lookups. Nothing about this PC is sent to any source; matches become triage findings and nothing is blocked automatically."
+    },
+    {
+      "routeId": "cve",
+      "group": "Analysis",
+      "title": "CVE Dashboard",
+      "icon": "E7BA",
+      "sourceMethod": "_build_cve_dashboard_tab",
+      "status": "in-progress",
+      "description": "The CISA Known Exploited Vulnerabilities catalog related to this PC: Windows flaws published after the newest installed update (likely missing), installed apps matched by name, ransomware-used flaws, monthly and vendor charts, filters by scope and year, and per-CVE detail with CISA's required action and deadline, on-demand EPSS, and NVD and Microsoft advisories. Read-only; patches are installed through Windows Update."
+    },
+    {
+      "routeId": "vulnerabilities",
+      "group": "Analysis",
+      "title": "Vulnerabilities",
+      "icon": "E7BA",
+      "sourceMethod": "_build_cve_dashboard_tab",
+      "status": "in-progress",
+      "description": "Installed application inventory with cautious CISA KEV product-name candidates and NVD/CVSS enrichment with affected-version analysis."
+    },
+    {
+      "routeId": "hardening",
+      "group": "Protection",
+      "title": "Hardening",
+      "icon": "E72E",
+      "sourceMethod": "_build_combined_audit_tab",
+      "status": "in-progress",
+      "description": "43 read-only checks with a hardening score: v29 firmware_posture and system_hardening checks plus NSA/CIS items (Defender settings, firewall, UAC, SmartScreen, driver blocklist, RDP, credential exposure such as WDigest/LM/NTLMv1, LLMNR/NetBIOS, SMB signing, PrintNightmare, update age and Windows lifecycle). Each finding has fix steps and opens the right Windows Security or Settings page. One-click fix waits for the audited elevated broker."
+    },
+    {
+      "routeId": "performance",
+      "group": "Monitoring",
+      "title": "Performance",
+      "icon": "E9D9",
+      "sourceMethod": "_build_performance_tab",
+      "status": "in-progress",
+      "description": "Live CPU, physical-memory, system-commit, OS-volume, active-adapter, and physical-disk throughput gauges; two-minute CPU/memory/commit/network/disk history; per-process CPU in the bounded process inventory; process/thread and TCP counts; uptime; volume space; largest working sets; bounded CSV export. Per-core CPU, pagefile storage usage, GPU, thermals, and power remain unported."
+    },
     {
       "routeId": "cooling",
       "group": "Monitoring",
@@ -30,30 +182,230 @@
       "status": "in-progress",
       "description": "Per-channel fan control for motherboard and GPU headers through LibreHardwareMonitor and the signed PawnIO driver: BIOS auto, manual duty or a drag-and-drop temperature curve, live tachometer and source temperature, per-channel profiles, and a fail-safe speed when a temperature source disappears. Motherboard headers need the app elevated; the tab says so and offers a restart when it is not."
     },
-    { "routeId": "ransomware", "group": "Analysis", "title": "Ransomware", "icon": "E8D7", "sourceMethod": "_build_ransomware_tab", "status": "in-progress", "description": "Ransomware early warning and file resilience: real-time decoy canary file monitoring, protected directory posture, Volume Shadow Copy (VSS) anti-recovery detection, and passive entropy disruption analysis. Automated rollback guarded pending action broker (DN-008)." },
-    { "routeId": "firewall", "group": "Protection", "title": "Firewall", "icon": "E83F", "sourceMethod": "_build_firewall_tab", "status": "in-progress", "description": "Read-only profiles, rules with Downpour-rule identification, tamper findings (service stopped, profile off, risky inbound allows), and recent Event 5157 blocked connections. Rule toggle/delete, remove-all-Downpour-rules, and new-rule baseline alerts remain unported." },
-    { "routeId": "wifi", "group": "Monitoring", "title": "Wi-Fi", "icon": "E701", "sourceMethod": "_build_wifi_tab", "status": "in-progress", "description": "Read-only wireless posture: visible networks, Evil Twin detection, weak authentication (Open/WEP), attack tool OUIs, and paired Bluetooth device history. Radio disabling, interface disconnect, and deauth defense remain unported." },
-    { "routeId": "dns", "group": "Monitoring", "title": "DNS", "icon": "E774", "sourceMethod": "_build_dns_tab", "status": "in-progress", "description": "Read-only resolver cache inspection with Shannon entropy, consonant/digit ratios, bigram frequency scoring, risky TLD weighting, TOFU baseline, and passive SPF/DMARC/DKIM email record analysis. Cache clearing, hosts file editing, and active DNS tunneling defense remain unported." },
-    { "routeId": "aegis", "group": "Protection", "title": "Project AEGIS", "icon": "E72E", "sourceMethod": "_build_aegis_tab", "status": "in-progress", "description": "Five-layer AEGIS protection architecture overview with fully local, zero-trust Layer 4 NLP phishing and social engineering text analyzer." },
-    { "routeId": "memory", "group": "Forensics", "title": "Memory", "icon": "E8A5", "sourceMethod": "_build_memory_tab", "status": "in-progress", "description": "Memory forensics and process injection detection: running process memory review, process hollowing detection (T1055.012), path masquerading analysis (T1036), core binary location validation, thread hijacking and injection scoring (0-100), and auto-monitoring. Process termination guarded pending action broker (DN-008)." },
-    { "routeId": "forensics", "group": "Forensics", "title": "Forensics", "icon": "E8A5", "sourceMethod": "_build_forensics_tab", "status": "in-progress", "description": "Digital evidence collection with cryptographic SHA-256 chain of custody, security alert correlation, event logs, persistence anomalies, blocked connections, legal HTML incident reports, raw JSON bundle export, and FBI IC3 filing integration. Strictly read-only." },
-    { "routeId": "hunt", "group": "Analysis", "title": "Threat Hunt", "icon": "E721", "sourceMethod": "_build_hunt_tab", "status": "in-progress", "description": "Persistence review: Run/RunOnce (incl. WOW64), Winlogon, startup folders, scheduled tasks incl. hidden, WMI subscriptions, DLL shadows in user-writable PATH folders, and driver files with BYOVD names, against a hash-only TOFU baseline. v29 hunt modes, LOLBin/process hunts, and response actions remain unported." },
-    { "routeId": "sandbox", "group": "Analysis", "title": "Sandbox", "icon": "E7B8", "sourceMethod": "_build_sandbox_tab", "status": "in-progress", "description": "Safe file sandbox and static artifact analysis: Shannon entropy calculation, cryptographic checksums (SHA-256/SHA-1/MD5), PE structure and W^X violation detection, known packer identification, and Win32 API string pattern scoring (injection, evasion, spyware, C2). Host detonation disabled under least-privilege policy." },
-    { "routeId": "services", "group": "Monitoring", "title": "Services", "icon": "E713", "sourceMethod": "_build_services_tab", "status": "in-progress", "description": "Read-only Windows service inventory with current state and startup configuration." },
-    { "routeId": "usb", "group": "Monitoring", "title": "USB Devices", "icon": "E88E", "sourceMethod": "_build_usb_tab", "status": "in-progress", "description": "Read-only USB device posture: removable drive inventory, autorun detection, device history (USBSTOR/USB), and BadUSB/attack tool hardware signatures. Device blocking, write protection, and autorun neutralizing remain unported." },
-    { "routeId": "iot", "group": "Monitoring", "title": "IoT Devices", "icon": "E774", "sourceMethod": "_build_iot_tab", "status": "in-progress", "description": "Local subnet device discovery via ARP, MAC OUI vendor fingerprinting, IoT device categorization, and Mozi/Mirai/Kimwolf botnet indicator detection. Device blocking guarded under DN-008." },
-    { "routeId": "timeline", "group": "Forensics", "title": "Timeline", "icon": "E787", "sourceMethod": "_build_timeline_tab", "status": "in-progress", "description": "Correlated and standalone security event timeline with automated attack pattern detection (brute force, persistence, account manipulation, service installs) and dark-themed executive HTML report export." },
-    { "routeId": "anti-stalker", "group": "Protection", "title": "Anti-Stalker", "icon": "E890", "sourceMethod": "new_anti_stalker", "status": "in-progress", "description": "Detects and logs anything that can watch or control this PC: per-app camera, microphone, screen-capture, and location use from Windows usage records (including in-use-now), Remote Desktop sessions with client name and address, remote-control programs, and installed or running spyware, keyloggers, and employee or parental monitoring software. A local watch log records every start and stop. Read-only; nothing leaves the PC." },
-    { "routeId": "audio", "group": "Protection", "title": "Audio Shield", "icon": "E720", "sourceMethod": "new_audio_shield", "status": "in-progress", "description": "Every second: which programs are receiving microphone or loopback (everything you hear) audio with live levels, owner, path and signature; every playback and recording device with kind (built-in, USB, Bluetooth, virtual, loopback, remote), format, volume, mute and newly appeared devices; audio effect DLLs (APOs) loaded into audiodg.exe with signature checks; audio engine location, signature and CPU; Windows Audio services; microphone privacy settings; and audio error counts. Explains glitch causes (stopped services, overloaded engine, Bluetooth hands-free mode, muted output). Fixes run through the audited action broker (end program, quarantine) or open the exact Windows settings page. Never opens a microphone or reads audio." },
-    { "routeId": "remote-access", "group": "Protection", "title": "Remote Access", "icon": "E8A7", "sourceMethod": "_build_remote_access_tab", "status": "in-progress", "description": "Read-only Remote Desktop state (enabled, NLA, port), TCP listeners and connections on v29 remote-access vector ports with owning processes, and running remote-access tools; high-confidence findings feed triage. Block-IP and vector hardening actions remain unported." },
-    { "routeId": "cleanup", "group": "Operations", "title": "Cleanup", "icon": "E74D", "sourceMethod": "_build_cleanup_tab", "status": "in-progress", "description": "Read-only system and disk cleanup inspector: temporary directories (%TEMP%, Windows\\Temp), WER error reports, thumbnail cache, crash dumps, Windows Update caches, and Recycle Bin space analysis with executive report export. Deletion actions disabled pending action broker (DN-008)." },
-    { "routeId": "vpn", "group": "Protection", "title": "VPN", "icon": "E72E", "sourceMethod": "_build_vpn_tab", "status": "in-progress", "description": "VPN interface posture, DNS split-tunnel leak assessment, known provider identification, TCP egress connectivity probes, and OpenVPN profile parsing. Firewall kill-switch guarded under DN-008." },
-    { "routeId": "parental-controls", "group": "Protection", "title": "Parental Controls", "icon": "E77B", "sourceMethod": "_build_parental_tab", "status": "in-progress", "description": "Family safety posture: screen time scheduling, bedtime curfew monitoring, web category filtering, hosts DNS blocklist review, and application restriction posture." },
-    { "routeId": "emergency", "group": "Protection", "title": "Emergency Response", "icon": "E7BA", "sourceMethod": "_build_emergency_tab", "status": "in-progress", "description": "Rapid incident containment: one-click emergency lockdown, point-in-time forensic snapshots, suspicious process screening, and guarded network isolation under DN-008." },
-    { "routeId": "defense", "group": "Protection", "title": "Defense Suite", "icon": "E72E", "sourceMethod": "_build_defense_tab", "status": "in-progress", "description": "Executive Defense Suite: unified posture aggregation, attack surface exposure scoring, core pillar status (AEGIS, Ransomware, Hardening, Emergency), and native read-only MITRE ATT&CK watcher diagnostics." },
-    { "routeId": "tools", "group": "Operations", "title": "Tools", "icon": "E713", "sourceMethod": "_build_tools_tab", "status": "in-progress", "description": "Operations & Tools Launchpad: rapid launcher and operational telemetry for 9 security subsystems (Remote Access, VPN, Parental Controls, Emergency, Cleanup, USB, IoT, Services, Settings) and host system diagnostics." },
-    { "routeId": "visuals", "group": "Operations", "title": "Visuals", "icon": "E714", "sourceMethod": "new_visuals_tab", "status": "in-progress", "description": "Audio-reactive visual display inside Downpour: 48 Skia scenes (night city, neon abstracts, plasma, LED equalizer, oscilloscope, aquarium, shark tank, alien world, neon tunnel, aurora, data rain, hyperspace, synth grid, vectorscope, ember field, kaleidoscope, ripples, galaxy, spectrogram, circuit board, molten metal, wormhole, snowfall, rain on glass, fireworks, helix, orrery, wire terrain, bubbles, lissajous curves, radial EQ, swarm, truchet, prism, clockwork, night bloom, slab city, night garage, heat pursuit, canyon run, festival run, crash lab, loop track, wasteland, palm sunset, drift smoke, voxel world and rally stage), shuffled with crossfades, dissolves and wipes and colour-graded with bloom, lens fringe, beat flash and parallax dust. Reacts to the default speaker through WASAPI loopback (never a microphone) and only draws; nothing on the system is changed. The bundled Python visualizer lives in tools\\visuals." },
-    { "routeId": "settings", "group": "Operations", "title": "Settings", "icon": "E713", "sourceMethod": "_build_settings_tab", "status": "in-progress", "description": "Local appearance/notification preferences, explicit PowerShell-content and intel-lookup settings, encrypted API-key management, and actual quarantine/process/firewall/USB broker-policy switches. Per-request confirmation and Windows permissions still apply; automatic elevation remains unfinished." },
-    { "routeId": "cognitive-immune-system", "group": "Protection", "title": "Cognitive Immune System", "icon": "E8A5", "sourceMethod": "_build_cis_tab", "status": "in-progress", "description": "Measured review of validated local alert/system snapshots, source-health warnings, per-request action policy, cautious temporal correlations, and explicit bounded package-file SHA-256 checks against an unsigned local release manifest. No synthetic protection scores or autonomous response. Persistent local aggregate baseline learning and explainable read-only investigation recommendations are implemented; semantic/deception CIS parity remains unfinished." }
+    {
+      "routeId": "ransomware",
+      "group": "Analysis",
+      "title": "Ransomware",
+      "icon": "E8D7",
+      "sourceMethod": "_build_ransomware_tab",
+      "status": "in-progress",
+      "description": "Ransomware early warning and file resilience: real-time decoy canary file monitoring, protected directory posture, Volume Shadow Copy (VSS) anti-recovery detection, and passive entropy disruption analysis. Automated rollback guarded pending action broker (DN-008)."
+    },
+    {
+      "routeId": "firewall",
+      "group": "Protection",
+      "title": "Firewall",
+      "icon": "E83F",
+      "sourceMethod": "_build_firewall_tab",
+      "status": "in-progress",
+      "description": "Read-only profiles, rules with Downpour-rule identification, tamper findings (service stopped, profile off, risky inbound allows), and recent Event 5157 blocked connections. Rule toggle/delete, remove-all-Downpour-rules, and new-rule baseline alerts remain unported."
+    },
+    {
+      "routeId": "wifi",
+      "group": "Monitoring",
+      "title": "Wi-Fi",
+      "icon": "E701",
+      "sourceMethod": "_build_wifi_tab",
+      "status": "in-progress",
+      "description": "Read-only wireless posture: visible networks, Evil Twin detection, weak authentication (Open/WEP), attack tool OUIs, and paired Bluetooth device history. Radio disabling, interface disconnect, and deauth defense remain unported."
+    },
+    {
+      "routeId": "dns",
+      "group": "Monitoring",
+      "title": "DNS",
+      "icon": "E774",
+      "sourceMethod": "_build_dns_tab",
+      "status": "in-progress",
+      "description": "Read-only resolver cache inspection with Shannon entropy, consonant/digit ratios, bigram frequency scoring, risky TLD weighting, a bounded hash-only TOFU baseline that reports when each name was first seen on this PC and evicts least-recently-resolved names instead of an arbitrary subset, and passive SPF/DMARC/DKIM email record analysis. Cache clearing, hosts file editing, and active DNS tunneling defense remain unported."
+    },
+    {
+      "routeId": "aegis",
+      "group": "Protection",
+      "title": "Project AEGIS",
+      "icon": "E72E",
+      "sourceMethod": "_build_aegis_tab",
+      "status": "in-progress",
+      "description": "Five-layer AEGIS protection architecture overview with fully local, zero-trust Layer 4 NLP phishing and social engineering text analyzer."
+    },
+    {
+      "routeId": "memory",
+      "group": "Forensics",
+      "title": "Memory",
+      "icon": "E8A5",
+      "sourceMethod": "_build_memory_tab",
+      "status": "in-progress",
+      "description": "Memory forensics and process injection detection: running process memory review, process hollowing detection (T1055.012), path masquerading analysis (T1036), core binary location validation, thread hijacking and injection scoring (0-100), and auto-monitoring. Process termination guarded pending action broker (DN-008)."
+    },
+    {
+      "routeId": "forensics",
+      "group": "Forensics",
+      "title": "Forensics",
+      "icon": "E8A5",
+      "sourceMethod": "_build_forensics_tab",
+      "status": "in-progress",
+      "description": "Digital evidence collection with cryptographic SHA-256 chain of custody, security alert correlation, event logs, persistence anomalies, blocked connections, legal HTML incident reports, raw JSON bundle export, and FBI IC3 filing integration. Strictly read-only."
+    },
+    {
+      "routeId": "hunt",
+      "group": "Analysis",
+      "title": "Threat Hunt",
+      "icon": "E721",
+      "sourceMethod": "_build_hunt_tab",
+      "status": "in-progress",
+      "description": "Persistence review: Run/RunOnce (incl. WOW64), Winlogon, startup folders, scheduled tasks incl. hidden, WMI subscriptions, DLL shadows in user-writable PATH folders, driver files with BYOVD names, and local user accounts with Administrators membership, against a hash-only TOFU baseline. v29 hunt modes, LOLBin/process hunts, and response actions remain unported."
+    },
+    {
+      "routeId": "sandbox",
+      "group": "Analysis",
+      "title": "Sandbox",
+      "icon": "E7B8",
+      "sourceMethod": "_build_sandbox_tab",
+      "status": "in-progress",
+      "description": "Safe file sandbox and static artifact analysis: Shannon entropy calculation, cryptographic checksums (SHA-256/SHA-1/MD5), PE structure and W^X violation detection, known packer identification, and Win32 API string pattern scoring (injection, evasion, spyware, C2). Host detonation disabled under least-privilege policy."
+    },
+    {
+      "routeId": "services",
+      "group": "Monitoring",
+      "title": "Services",
+      "icon": "E713",
+      "sourceMethod": "_build_services_tab",
+      "status": "in-progress",
+      "description": "Read-only Windows service inventory with current state and startup configuration."
+    },
+    {
+      "routeId": "usb",
+      "group": "Monitoring",
+      "title": "USB Devices",
+      "icon": "E88E",
+      "sourceMethod": "_build_usb_tab",
+      "status": "in-progress",
+      "description": "Read-only USB device posture: removable drive inventory, autorun detection, device history (USBSTOR/USB), and BadUSB/attack tool hardware signatures. Device blocking, write protection, and autorun neutralizing remain unported."
+    },
+    {
+      "routeId": "iot",
+      "group": "Monitoring",
+      "title": "IoT Devices",
+      "icon": "E774",
+      "sourceMethod": "_build_iot_tab",
+      "status": "in-progress",
+      "description": "Local subnet device discovery via ARP, MAC OUI vendor fingerprinting, IoT device categorization, and Mozi/Mirai/Kimwolf botnet indicator detection. Device blocking guarded under DN-008."
+    },
+    {
+      "routeId": "timeline",
+      "group": "Forensics",
+      "title": "Timeline",
+      "icon": "E787",
+      "sourceMethod": "_build_timeline_tab",
+      "status": "in-progress",
+      "description": "Correlated and standalone security event timeline with automated attack pattern detection (brute force, persistence, account manipulation, service installs) and dark-themed executive HTML report export."
+    },
+    {
+      "routeId": "anti-stalker",
+      "group": "Protection",
+      "title": "Anti-Stalker",
+      "icon": "E890",
+      "sourceMethod": "new_anti_stalker",
+      "status": "in-progress",
+      "description": "Detects and logs anything that can watch or control this PC: per-app camera, microphone, screen-capture, and location use from Windows usage records (including in-use-now), Remote Desktop sessions with client name and address, remote-control programs, and installed or running spyware, keyloggers, and employee or parental monitoring software. A local watch log records every start and stop. Read-only; nothing leaves the PC."
+    },
+    {
+      "routeId": "audio",
+      "group": "Protection",
+      "title": "Audio Shield",
+      "icon": "E720",
+      "sourceMethod": "new_audio_shield",
+      "status": "in-progress",
+      "description": "Every second: which programs are receiving microphone or loopback (everything you hear) audio with live levels, owner, path and signature; every playback and recording device with kind (built-in, USB, Bluetooth, virtual, loopback, remote), format, volume, mute and newly appeared devices; audio effect DLLs (APOs) loaded into audiodg.exe with signature checks; audio engine location, signature and CPU; Windows Audio services; microphone privacy settings; and audio error counts. Explains glitch causes (stopped services, overloaded engine, Bluetooth hands-free mode, muted output). Fixes run through the audited action broker (end program, quarantine) or open the exact Windows settings page. Never opens a microphone or reads audio."
+    },
+    {
+      "routeId": "remote-access",
+      "group": "Protection",
+      "title": "Remote Access",
+      "icon": "E8A7",
+      "sourceMethod": "_build_remote_access_tab",
+      "status": "in-progress",
+      "description": "Read-only Remote Desktop state (enabled, NLA, port), TCP listeners and connections on v29 remote-access vector ports with owning processes, and running remote-access tools; high-confidence findings feed triage. Block-IP and vector hardening actions remain unported."
+    },
+    {
+      "routeId": "cleanup",
+      "group": "Operations",
+      "title": "Cleanup",
+      "icon": "E74D",
+      "sourceMethod": "_build_cleanup_tab",
+      "status": "in-progress",
+      "description": "Read-only system and disk cleanup inspector: temporary directories (%TEMP%, Windows\\Temp), WER error reports, thumbnail cache, crash dumps, Windows Update caches, and Recycle Bin space analysis with executive report export. Deletion actions disabled pending action broker (DN-008)."
+    },
+    {
+      "routeId": "vpn",
+      "group": "Protection",
+      "title": "VPN",
+      "icon": "E72E",
+      "sourceMethod": "_build_vpn_tab",
+      "status": "in-progress",
+      "description": "VPN interface posture, DNS split-tunnel leak assessment, known provider identification, TCP egress connectivity probes, and OpenVPN profile parsing. Firewall kill-switch guarded under DN-008."
+    },
+    {
+      "routeId": "parental-controls",
+      "group": "Protection",
+      "title": "Parental Controls",
+      "icon": "E77B",
+      "sourceMethod": "_build_parental_tab",
+      "status": "in-progress",
+      "description": "Family safety posture: screen time scheduling, bedtime curfew monitoring, web category filtering, hosts DNS blocklist review, and application restriction posture."
+    },
+    {
+      "routeId": "emergency",
+      "group": "Protection",
+      "title": "Emergency Response",
+      "icon": "E7BA",
+      "sourceMethod": "_build_emergency_tab",
+      "status": "in-progress",
+      "description": "Rapid incident containment: one-click emergency lockdown, point-in-time forensic snapshots, suspicious process screening, and guarded network isolation under DN-008."
+    },
+    {
+      "routeId": "defense",
+      "group": "Protection",
+      "title": "Defense Suite",
+      "icon": "E72E",
+      "sourceMethod": "_build_defense_tab",
+      "status": "in-progress",
+      "description": "Executive Defense Suite: unified posture aggregation, attack surface exposure scoring, core pillar status (AEGIS, Ransomware, Hardening, Emergency), and native read-only MITRE ATT&CK watcher diagnostics."
+    },
+    {
+      "routeId": "tools",
+      "group": "Operations",
+      "title": "Tools",
+      "icon": "E713",
+      "sourceMethod": "_build_tools_tab",
+      "status": "in-progress",
+      "description": "Operations & Tools Launchpad: rapid launcher and operational telemetry for 9 security subsystems (Remote Access, VPN, Parental Controls, Emergency, Cleanup, USB, IoT, Services, Settings) and host system diagnostics."
+    },
+    {
+      "routeId": "visuals",
+      "group": "Operations",
+      "title": "Visuals",
+      "icon": "E714",
+      "sourceMethod": "new_visuals_tab",
+      "status": "in-progress",
+      "description": "Audio-reactive visual display inside Downpour: 48 Skia scenes (night city, neon abstracts, plasma, LED equalizer, oscilloscope, aquarium, shark tank, alien world, neon tunnel, aurora, data rain, hyperspace, synth grid, vectorscope, ember field, kaleidoscope, ripples, galaxy, spectrogram, circuit board, molten metal, wormhole, snowfall, rain on glass, fireworks, helix, orrery, wire terrain, bubbles, lissajous curves, radial EQ, swarm, truchet, prism, clockwork, night bloom, slab city, night garage, heat pursuit, canyon run, festival run, crash lab, loop track, wasteland, palm sunset, drift smoke, voxel world and rally stage), shuffled with crossfades, dissolves and wipes and colour-graded with bloom, lens fringe, beat flash and parallax dust. Reacts to the default speaker through WASAPI loopback (never a microphone) and only draws; nothing on the system is changed. The bundled Python visualizer lives in tools\\visuals."
+    },
+    {
+      "routeId": "settings",
+      "group": "Operations",
+      "title": "Settings",
+      "icon": "E713",
+      "sourceMethod": "_build_settings_tab",
+      "status": "in-progress",
+      "description": "Local appearance/notification preferences, explicit PowerShell-content and intel-lookup settings, encrypted API-key management, and actual quarantine/process/firewall/USB broker-policy switches. Per-request confirmation and Windows permissions still apply; automatic elevation remains unfinished."
+    },
+    {
+      "routeId": "cognitive-immune-system",
+      "group": "Protection",
+      "title": "Cognitive Immune System",
+      "icon": "E8A5",
+      "sourceMethod": "_build_cis_tab",
+      "status": "in-progress",
+      "description": "Measured review of validated local alert/system snapshots, source-health warnings, per-request action policy, cautious temporal correlations, and explicit bounded package-file SHA-256 checks against an unsigned local release manifest. No synthetic protection scores or autonomous response. Persistent local aggregate baseline learning and explainable read-only investigation recommendations are implemented; semantic/deception CIS parity remains unfinished."
+    }
   ]
 }

@@ -23,6 +23,12 @@ public sealed partial class NetworkPage : Page
 
     public ObservableCollection<NetworkInterfaceRow> Interfaces { get; } = [];
     public ObservableCollection<NetworkConnectionRow> Connections { get; } = [];
+    public ObservableCollection<NetworkListenerRow> Listeners { get; } = [];
+        private readonly HashSet<string> _knownListeners = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _knownDestinations = new(StringComparer.OrdinalIgnoreCase);
+    private int _newListenersSinceOpen;
+    private int _newDestinationsSinceOpen;
+    private bool _seededChanges;
 
     private readonly BreakdownChart _stateChart = new() { Title = "Connection states", Subtitle = "Active TCP endpoints right now" };
     private readonly TopBarsChart _remoteChart = new() { Title = "Busiest remote addresses", Subtitle = "Connections per remote address" };
@@ -87,6 +93,9 @@ public sealed partial class NetworkPage : Page
                 ConnectionCount.Text = "—";
                 CollectionReconciler.Apply(Interfaces, Array.Empty<NetworkInterfaceRow>(), row => row.Name, (_, _) => { });
                 CollectionReconciler.Apply(Connections, Array.Empty<NetworkConnectionRow>(), row => row.Key, (_, _) => { });
+                CollectionReconciler.Apply(Listeners, Array.Empty<NetworkListenerRow>(), row => row.Key, (_, _) => { });
+                ListenerEmpty.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
+                ListenerFootnote.Text = "SENSOR OFFLINE";
                 _history.Enqueue(new NetworkPoint(null, null));
                 TrimHistory();
                 DrawHistory();
@@ -131,9 +140,49 @@ public sealed partial class NetworkPage : Page
             var connectionRows = snapshot.Connections.Select(row => new NetworkConnectionRow(row.LocalEndpoint, row.RemoteEndpoint, row.State)).ToArray();
             CollectionReconciler.Apply(Connections, connectionRows, row => row.Key, (current, incoming) => current.State = incoming.State);
             ConnectionEmpty.Visibility = Connections.Count == 0 ? Microsoft.UI.Xaml.Visibility.Visible : Microsoft.UI.Xaml.Visibility.Collapsed;
-            ConnectionFootnote.Text = snapshot.TotalConnectionCount > snapshot.Connections.Count
+            var destinations = snapshot.Connections
+                .Select(row => row.RemoteEndpoint)
+                .Where(endpoint => endpoint is not "0.0.0.0:0" and not "[::]:0")
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            if (!_seededChanges)
+            {
+                foreach (var destination in destinations) _knownDestinations.Add(destination);
+                _seededChanges = true;
+            }
+            else
+            {
+                foreach (var destination in destinations)
+                    if (_knownDestinations.Add(destination)) _newDestinationsSinceOpen++;
+            }
+            var connectionScope = snapshot.TotalConnectionCount > snapshot.Connections.Count
                 ? $"SHOWING {snapshot.Connections.Count:N0} OF {snapshot.TotalConnectionCount:N0}"
                 : $"{Connections.Count:N0} LOCAL ENDPOINTS";
+            ConnectionFootnote.Text = $"{connectionScope} · {_newDestinationsSinceOpen:N0} NEW DESTINATIONS";
+
+            if (!_seededChanges)
+            {
+                // The first snapshot defines the baseline; only later appearances count as changes.
+                foreach (var listener in snapshot.Listeners) _knownListeners.Add(listener.Endpoint);
+            }
+            else
+            {
+                foreach (var listener in snapshot.Listeners)
+                    if (_knownListeners.Add(listener.Endpoint)) _newListenersSinceOpen++;
+            }
+            var listenerRows = snapshot.Listeners
+                .Select(row => new NetworkListenerRow(row.Endpoint, ListenerScope(row.Address), row.Port.ToString(), ListenerProcess(row)))
+                .ToArray();
+            CollectionReconciler.Apply(Listeners, listenerRows, row => row.Key, (current, incoming) =>
+            {
+                current.Scope = incoming.Scope;
+                current.Port = incoming.Port;
+                current.Process = incoming.Process;
+            });
+            ListenerEmpty.Visibility = Listeners.Count == 0 ? Microsoft.UI.Xaml.Visibility.Visible : Microsoft.UI.Xaml.Visibility.Collapsed;
+            ListenerFootnote.Text = snapshot.TotalListenerCount > snapshot.Listeners.Count
+                ? $"SHOWING {snapshot.Listeners.Count:N0} OF {snapshot.TotalListenerCount:N0} · {_newListenersSinceOpen:N0} NEW SINCE PAGE OPEN"
+                : $"{Listeners.Count:N0} LISTENERS · {_newListenersSinceOpen:N0} NEW SINCE PAGE OPEN";
 
             _history.Enqueue(new NetworkPoint(receive, send));
             TrimHistory();
@@ -145,6 +194,11 @@ public sealed partial class NetworkPage : Page
         }
     }
 
+    private static string ListenerProcess(NetworkListenerEntry row) =>
+        row.OwningProcessId is not int processId ? "\u2014"
+        : row.ProcessName is null ? $"PID {processId}"
+        : $"{row.ProcessName} ({processId})";
+
     private static long? SumRates(IEnumerable<long?> values)
     {
         var available = values.Where(value => value.HasValue).Select(value => value!.Value).ToArray();
@@ -152,6 +206,14 @@ public sealed partial class NetworkPage : Page
     }
 
     private static string FormatRate(long bytesPerSecond) => $"{FormatBytes(bytesPerSecond)}/s";
+
+    private static string ListenerScope(string address) => address switch
+    {
+        "0.0.0.0" or "::" or "[::]" => "ANY",
+        "::1" or "[::1]" => "LOOPBACK",
+        _ when address.StartsWith("127.", StringComparison.Ordinal) => "LOOPBACK",
+        _ => "INTERFACE"
+    };
 
     private static string FormatBytes(long bytes)
     {
@@ -232,6 +294,24 @@ public sealed class NetworkInterfaceRow : ObservableRow
     public string SendRate { get => _sendRate; set => SetProperty(ref _sendRate, value); }
     public string ReceivedTotal { get => _receivedTotal; set => SetProperty(ref _receivedTotal, value); }
     public string SentTotal { get => _sentTotal; set => SetProperty(ref _sentTotal, value); }
+}
+
+public sealed class NetworkListenerRow : ObservableRow
+{
+    private string _endpoint = "";
+    private string _scope = "";
+    private string _port = "";
+    private string _process = "";
+    public NetworkListenerRow() { }
+
+    public NetworkListenerRow(string endpoint, string scope, string port, string process) =>
+        (_endpoint, _scope, _port, _process) = (endpoint, scope, port, process);
+
+    public string Key => Endpoint;
+    public string Endpoint { get => _endpoint; set => SetProperty(ref _endpoint, value); }
+    public string Scope { get => _scope; set => SetProperty(ref _scope, value); }
+    public string Port { get => _port; set => SetProperty(ref _port, value); }
+    public string Process { get => _process; set => SetProperty(ref _process, value); }
 }
 
 public sealed class NetworkConnectionRow : ObservableRow

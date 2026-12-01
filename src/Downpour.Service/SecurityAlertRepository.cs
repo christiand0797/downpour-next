@@ -11,6 +11,8 @@ public sealed class SecurityAlertRepository(string databasePath)
 {
     public const int CurrentSchemaVersion = 3;
     public const int FalsePositiveConfirmationThreshold = 3;
+    /// <summary>A fingerprint suppression lapses after this long instead of hiding matches forever.</summary>
+    public static readonly TimeSpan FalsePositiveSuppressionLifetime = SuppressionPolicy.DefaultLifetime;
     public const int MaximumAlertCount = 10_000;
     public const int MaximumSnapshotAlerts = 512;
     private static readonly TimeSpan Retention = TimeSpan.FromDays(30);
@@ -65,8 +67,23 @@ public sealed class SecurityAlertRepository(string databasePath)
                 // Additive (no migration): the classified indicator of a finding, so Threats can offer a matching response.
                 "CREATE TABLE IF NOT EXISTS alert_indicators (alert_id TEXT PRIMARY KEY CHECK(length(alert_id)=64), " +
                 "kind TEXT NOT NULL CHECK(kind IN ('file','ip','domain','hash')), value TEXT NOT NULL CHECK(length(value) BETWEEN 1 AND 512), " +
-                "FOREIGN KEY(alert_id) REFERENCES alerts(alert_id) ON DELETE CASCADE);",
+                "FOREIGN KEY(alert_id) REFERENCES alerts(alert_id) ON DELETE CASCADE);" +
+                // Additive: evictions by day so capacity pressure is reported instead of silently losing evidence.
+                "CREATE TABLE IF NOT EXISTS alert_evictions (day TEXT PRIMARY KEY, evicted INTEGER NOT NULL CHECK(evicted>=0));" +
+                // Additive: per-channel ingestion cursors so a restart can say whether its quiet period is real.
+                "CREATE TABLE IF NOT EXISTS event_cursors (log_name TEXT PRIMARY KEY CHECK(length(log_name)<=128), " +
+                "last_record_id INTEGER NOT NULL CHECK(last_record_id>=0), last_hash TEXT NOT NULL CHECK(length(last_hash) BETWEEN 1 AND 128), " +
+                "updated_utc TEXT NOT NULL);" +
+                // Additive: one last clock reading, so a backward jump is detectable after a restart.
+                "CREATE TABLE IF NOT EXISTS service_clock (id INTEGER PRIMARY KEY CHECK(id=1), last_utc TEXT NOT NULL);" +
+                // Additive: per-channel readability and when coverage started, so a blind rule is not mistaken for calm.
+                "CREATE TABLE IF NOT EXISTS alert_channel_health (log_name TEXT PRIMARY KEY CHECK(length(log_name)<=128), " +
+                "readable INTEGER NOT NULL CHECK(readable IN (0,1)), updated_utc TEXT NOT NULL);" +
+                "CREATE TABLE IF NOT EXISTS alert_coverage (id INTEGER PRIMARY KEY CHECK(id=1), observed_since_utc TEXT NOT NULL);",
                 cancellationToken);
+            // Additive (no schema bump): suppression expiry and how many matches a suppression has hidden.
+            await EnsureColumnAsync(connection, "alert_fp_rules", "expires_at_utc", "TEXT NULL", cancellationToken);
+            await EnsureColumnAsync(connection, "alert_fp_rules", "matches_since_grant", "INTEGER NOT NULL DEFAULT 0", cancellationToken);
             var version = Convert.ToInt32(await ScalarAsync(connection, "SELECT MAX(version) FROM alert_schema;", cancellationToken));
             if (version == 1)
             {
@@ -109,7 +126,7 @@ public sealed class SecurityAlertRepository(string databasePath)
             await using var transaction = connection.BeginTransaction();
             foreach (var observation in source.Events)
             {
-                var dedupKey = BuildDedupKey(observation);
+                var dedupKey = AlertProjection.DedupKey(observation);
                 var fingerprint = BuildFalsePositiveFingerprint(observation.LogName, observation.Provider, observation.EventId);
                 var id = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("downpour-alert-v1\0" + dedupKey))).ToLowerInvariant();
                 var suppressionActive = await IsFingerprintSuppressedAsync(connection, transaction, fingerprint, cancellationToken);
@@ -269,9 +286,351 @@ public sealed class SecurityAlertRepository(string databasePath)
                     reader.IsDBNull(18) ? null : ParseUtc(reader.GetString(18)), reader.IsDBNull(19) ? null : ParseUtc(reader.GetString(19)),
                     reader.IsDBNull(20) ? null : reader.GetString(20)));
             }
-            return new SecurityAlertSnapshot(1, DateTimeOffset.UtcNow, total, alerts, [], await ReadHourlyAsync(connection, cancellationToken));
+            var suppressionWarnings = await ReadSuppressionWarningsAsync(connection, cancellationToken);
+            var suppressions = await ReadSuppressionsAsync(connection, cancellationToken);
+            var retention = await ReadRetentionAsync(connection, total, cancellationToken);
+            var coverage = await ReadCoverageAsync(connection, cancellationToken);
+            return new SecurityAlertSnapshot(1, DateTimeOffset.UtcNow, total, alerts, suppressionWarnings,
+                await ReadHourlyAsync(connection, cancellationToken), suppressions, retention, coverage);
         }
         finally { _gate.Release(); }
+    }
+
+    /// <summary>
+    /// Reads the week's stored facts with SQL aggregates only. Each field is a count or timestamp the store already keeps;
+    /// nothing is estimated and nothing absent from the schema is invented. The one nullable fact is sensor readability,
+    /// which is unknown until a channel measurement exists.
+    /// </summary>
+    public async Task<WeeklyDigestFacts> ReadWeeklyDigestFactsAsync(DateTimeOffset sinceUtc, CancellationToken cancellationToken = default)
+    {
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            await using var connection = await OpenAsync(cancellationToken);
+            var since = sinceUtc.ToUniversalTime().ToString("O");
+            var now = DateTimeOffset.UtcNow.ToString("O");
+            var sinceDay = DateOnly.FromDateTime(sinceUtc.UtcDateTime).ToString("yyyy-MM-dd");
+
+            var firstSeen = await CountAsync(connection, "SELECT COUNT(*) FROM alerts WHERE first_seen_utc >= $since;", cancellationToken, ("$since", since));
+            var lastSeen = await CountAsync(connection, "SELECT COUNT(*) FROM alerts WHERE last_seen_utc >= $since;", cancellationToken, ("$since", since));
+            var openNow = await CountAsync(connection, "SELECT COUNT(*) FROM alerts WHERE state IN ('Open','Acknowledged');", cancellationToken);
+            var acknowledged = await CountAsync(connection,
+                "SELECT COUNT(DISTINCT alert_id) FROM alert_state_events WHERE created_at_utc >= $since AND next_state='Acknowledged';",
+                cancellationToken, ("$since", since));
+            var suppressed = await CountAsync(connection,
+                "SELECT COUNT(DISTINCT alert_id) FROM alert_state_events WHERE created_at_utc >= $since AND next_state='Suppressed';",
+                cancellationToken, ("$since", since));
+            var active = await CountAsync(connection,
+                "SELECT COUNT(*) FROM alert_fp_rules WHERE suppressed=1 AND (expires_at_utc IS NULL OR expires_at_utc > $now);",
+                cancellationToken, ("$now", now));
+            var hidden = await CountAsync(connection,
+                "SELECT COALESCE(SUM(matches_since_grant),0) FROM alert_fp_rules WHERE suppressed=1 AND (expires_at_utc IS NULL OR expires_at_utc > $now);",
+                cancellationToken, ("$now", now));
+            var expired = await CountAsync(connection,
+                "SELECT COUNT(*) FROM alert_fp_rules WHERE suppressed=1 AND expires_at_utc IS NOT NULL AND expires_at_utc <= $now AND expires_at_utc >= $since;",
+                cancellationToken, ("$now", now), ("$since", since));
+            var evicted = await CountAsync(connection, "SELECT COALESCE(SUM(evicted),0) FROM alert_evictions WHERE day >= $day;",
+                cancellationToken, ("$day", sinceDay));
+
+            int? oldestOpenDays = null;
+            var oldestText = await ScalarAsync(connection,
+                "SELECT MIN(first_seen_utc) FROM alerts WHERE state IN ('Open','Acknowledged');", cancellationToken);
+            if (oldestText is not null and not DBNull)
+                oldestOpenDays = Math.Max(0, (int)Math.Floor((DateTimeOffset.UtcNow - ParseUtc(Convert.ToString(oldestText)!)).TotalDays));
+
+            string? mostActive = null;
+            await using (var title = connection.CreateCommand())
+            {
+                title.CommandText = "SELECT title FROM alerts WHERE last_seen_utc >= $since GROUP BY title ORDER BY SUM(occurrences) DESC, title LIMIT 1;";
+                title.Parameters.AddWithValue("$since", since);
+                var value = await title.ExecuteScalarAsync(cancellationToken);
+                if (value is string text && text.Length is > 0 and <= 160) mostActive = text;
+            }
+
+            var coverage = await ReadCoverageAsync(connection, cancellationToken);
+            return new WeeklyDigestFacts(
+                (int)Math.Min(firstSeen, int.MaxValue),
+                (int)Math.Min(lastSeen, int.MaxValue),
+                (int)Math.Min(openNow, int.MaxValue),
+                oldestOpenDays,
+                (int)Math.Min(acknowledged, int.MaxValue),
+                (int)Math.Min(suppressed, int.MaxValue),
+                (int)Math.Min(active, int.MaxValue),
+                (int)Math.Min(hidden, int.MaxValue),
+                (int)Math.Min(expired, int.MaxValue),
+                (int)Math.Min(evicted, int.MaxValue),
+                coverage?.CannotFire,
+                coverage?.ObservedSinceUtc,
+                mostActive);
+        }
+        finally { _gate.Release(); }
+    }
+
+    private static async Task<long> CountAsync(SqliteConnection connection, string sql, CancellationToken token, params (string Name, object Value)[] parameters)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        foreach (var (name, value) in parameters) command.Parameters.AddWithValue(name, value);
+        var result = await command.ExecuteScalarAsync(token);
+        return result is null or DBNull ? 0 : Convert.ToInt64(result);
+    }
+
+    private static async Task<AlertRetentionSummary> ReadRetentionAsync(SqliteConnection connection, int retained, CancellationToken token)
+    {
+        DateTimeOffset? oldest = null;
+        var oldestText = await ScalarAsync(connection, "SELECT MIN(last_seen_utc) FROM alerts;", token);
+        if (oldestText is not null and not DBNull) oldest = ParseUtc(Convert.ToString(oldestText)!);
+        var since = DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime.AddDays(-7));
+        // Read the per-day rows rather than one total: the warning text and the summary number then come from the same
+        // computation, so the store cannot report evictions without also saying so.
+        var days = new List<RetentionDay>();
+        await using var evictions = connection.CreateCommand();
+        evictions.CommandText = "SELECT day,evicted FROM alert_evictions WHERE day >= $since ORDER BY day;";
+        evictions.Parameters.AddWithValue("$since", since.ToString("yyyy-MM-dd"));
+        await using (var reader = await evictions.ExecuteReaderAsync(token))
+        {
+            while (await reader.ReadAsync(token))
+            {
+                if (DateOnly.TryParse(reader.GetString(0), out var day))
+                    days.Add(new RetentionDay(day, Math.Max(0, reader.GetInt32(1))));
+            }
+        }
+        var report = StoreRetentionAccounting.Assess(retained, MaximumAlertCount, oldest, DateTimeOffset.UtcNow, Retention, days);
+        return new AlertRetentionSummary(report.Retained, report.Capacity, report.OldestRetainedUtc, report.Window,
+            report.EvictedLast7Days, report.Warnings.Take(4).ToArray());
+    }
+
+    /// <summary>
+    /// Records whether each allow-listed channel could be read. The first record also starts the observation clock, so a
+    /// zero match count is never called silence before the store has watched for a full window.
+    /// </summary>
+    public async Task SaveChannelHealthAsync(IEnumerable<ChannelReadStatus> channels, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(channels);
+        var bounded = channels
+            .Where(channel => !string.IsNullOrWhiteSpace(channel.LogName) && channel.LogName.Length <= 128)
+            .GroupBy(channel => channel.LogName, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.Last()).Take(16).ToArray();
+        if (bounded.Length == 0) return;
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            await using var connection = await OpenAsync(cancellationToken);
+            await using var transaction = connection.BeginTransaction();
+            var now = DateTimeOffset.UtcNow.ToString("O");
+            await using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = "INSERT INTO alert_channel_health(log_name,readable,updated_utc) VALUES($log,$readable,$at) " +
+                "ON CONFLICT(log_name) DO UPDATE SET readable=excluded.readable, updated_utc=excluded.updated_utc;";
+            foreach (var channel in bounded)
+            {
+                command.Parameters.Clear();
+                command.Parameters.AddWithValue("$log", channel.LogName);
+                command.Parameters.AddWithValue("$readable", channel.Readable ? 1 : 0);
+                command.Parameters.AddWithValue("$at", now);
+                await command.ExecuteNonQueryAsync(cancellationToken);
+            }
+            await using var start = connection.CreateCommand();
+            start.Transaction = transaction;
+            start.CommandText = "INSERT INTO alert_coverage(id,observed_since_utc) VALUES(1,$at) ON CONFLICT(id) DO NOTHING;";
+            start.Parameters.AddWithValue("$at", now);
+            await start.ExecuteNonQueryAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        finally { _gate.Release(); }
+    }
+
+    /// <summary>
+    /// Splits the built-in rules into those that can fire here and those that cannot because their channel is unreadable.
+    /// Nothing is reported until readability has been recorded, and silence is only claimed after a full window.
+    /// </summary>
+    private static async Task<AlertRuleCoverageSummary?> ReadCoverageAsync(SqliteConnection connection, CancellationToken token)
+    {
+        var readable = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var measured = 0;
+        await using (var health = connection.CreateCommand())
+        {
+            health.CommandText = "SELECT log_name,readable FROM alert_channel_health LIMIT 16;";
+            await using var reader = await health.ExecuteReaderAsync(token);
+            while (await reader.ReadAsync(token))
+            {
+                measured++;
+                if (reader.GetInt32(1) != 0) readable.Add(reader.GetString(0));
+            }
+        }
+        if (measured == 0) return null;
+
+        DateTimeOffset? observedSince = null;
+        var started = await ScalarAsync(connection, "SELECT observed_since_utc FROM alert_coverage WHERE id=1;", token);
+        if (started is not null and not DBNull) observedSince = ParseUtc(Convert.ToString(started)!);
+
+        var fireCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        await using (var fired = connection.CreateCommand())
+        {
+            fired.CommandText = "SELECT log_name,event_id,COALESCE(SUM(occurrences),0) FROM alerts GROUP BY log_name,event_id LIMIT 512;";
+            await using var reader = await fired.ExecuteReaderAsync(token);
+            while (await reader.ReadAsync(token))
+                fireCounts[$"{reader.GetString(0)}:{reader.GetInt32(1)}"] = Convert.ToInt32(Math.Min(reader.GetInt64(2), int.MaxValue));
+        }
+
+        var requirements = SecurityEventCatalog.WatchedEvents
+            .Select(entry => new RuleRequirement($"{entry.LogName}:{entry.EventId}", entry.LogName, []))
+            .ToArray();
+        var identity = SecurityEventCatalog.WatchedEvents
+            .ToDictionary(entry => $"{entry.LogName}:{entry.EventId}", entry => (entry.LogName, entry.EventId), StringComparer.OrdinalIgnoreCase);
+        var now = DateTimeOffset.UtcNow;
+        var window = RuleCoverageMap.DefaultSilenceWindow;
+        var silenceWindow = observedSince is { } since && now - since >= window ? window : (TimeSpan?)null;
+        var coverage = RuleCoverageMap.Assess(requirements, readable,
+            new Dictionary<string, IReadOnlySet<string>>(StringComparer.OrdinalIgnoreCase), fireCounts, now, silenceWindow);
+        var entries = coverage.Where(item => item.State != RuleState.CanFire).Take(64)
+            .Select(item => new AlertRuleCoverageEntry(item.RuleId, identity[item.RuleId].LogName,
+                identity[item.RuleId].EventId, item.State.ToString(), item.Reason))
+            .ToArray();
+        return new AlertRuleCoverageSummary(
+            coverage.Count,
+            coverage.Count(item => item.State == RuleState.CanFire),
+            coverage.Count(item => item.State == RuleState.CannotFire),
+            coverage.Count(item => item.State == RuleState.Silent),
+            coverage.Count(item => item.State == RuleState.Unknown),
+            observedSince, entries);
+    }
+
+    /// <summary>The last wall-clock reading, used to detect a clock that moved backwards.</summary>
+    public async Task<DateTimeOffset?> ReadClockReadingAsync(CancellationToken cancellationToken = default)
+    {
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            await using var connection = await OpenAsync(cancellationToken);
+            var value = await ScalarAsync(connection, "SELECT last_utc FROM service_clock WHERE id=1;", cancellationToken);
+            return value is null or DBNull ? null : ParseUtc(Convert.ToString(value)!);
+        }
+        finally { _gate.Release(); }
+    }
+
+    public async Task SaveClockReadingAsync(DateTimeOffset reading, CancellationToken cancellationToken = default)
+    {
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            await using var connection = await OpenAsync(cancellationToken);
+            await using var command = connection.CreateCommand();
+            command.CommandText = "INSERT INTO service_clock(id,last_utc) VALUES(1,$at) " +
+                "ON CONFLICT(id) DO UPDATE SET last_utc=excluded.last_utc;";
+            command.Parameters.AddWithValue("$at", reading.ToUniversalTime().ToString("O"));
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+        finally { _gate.Release(); }
+    }
+
+    /// <summary>Ingestion cursors make the gap across a restart explicit instead of assumed.</summary>
+    public async Task<IReadOnlyDictionary<string, EventCursor>> ReadEventCursorsAsync(CancellationToken cancellationToken = default)
+    {
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            await using var connection = await OpenAsync(cancellationToken);
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT log_name,last_record_id,last_hash,updated_utc FROM event_cursors ORDER BY log_name LIMIT 64;";
+            var cursors = new Dictionary<string, EventCursor>(StringComparer.OrdinalIgnoreCase);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+                cursors[reader.GetString(0)] = new EventCursor(reader.GetString(0), reader.GetInt64(1), reader.GetString(2), ParseUtc(reader.GetString(3)));
+            return cursors;
+        }
+        finally { _gate.Release(); }
+    }
+
+    /// <summary>Drops one channel's cursor after its log was cleared, so numbering starts from the new baseline.</summary>
+    public async Task DeleteEventCursorAsync(string logName, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(logName);
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            await using var connection = await OpenAsync(cancellationToken);
+            await using var command = connection.CreateCommand();
+            command.CommandText = "DELETE FROM event_cursors WHERE log_name=$log;";
+            command.Parameters.AddWithValue("$log", logName);
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+        finally { _gate.Release(); }
+    }
+
+    /// <summary>Stores cursors monotonically: a replayed or stale record can never rewind ingestion.</summary>
+    public async Task SaveEventCursorsAsync(IEnumerable<EventCursor> cursors, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(cursors);
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            await using var connection = await OpenAsync(cancellationToken);
+            await using var transaction = connection.BeginTransaction();
+            await using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText =
+                "INSERT INTO event_cursors(log_name,last_record_id,last_hash,updated_utc) VALUES($log,$id,$hash,$at) " +
+                "ON CONFLICT(log_name) DO UPDATE SET last_record_id=excluded.last_record_id,last_hash=excluded.last_hash,updated_utc=excluded.updated_utc " +
+                "WHERE excluded.last_record_id>event_cursors.last_record_id;";
+            foreach (var cursor in cursors.Take(64))
+            {
+                command.Parameters.Clear();
+                command.Parameters.AddWithValue("$log", cursor.LogName);
+                command.Parameters.AddWithValue("$id", cursor.LastRecordId);
+                command.Parameters.AddWithValue("$hash", cursor.LastRecordHash);
+                command.Parameters.AddWithValue("$at", cursor.UpdatedUtc.ToUniversalTime().ToString("O"));
+                await command.ExecuteNonQueryAsync(cancellationToken);
+            }
+            await transaction.CommitAsync(cancellationToken);
+        }
+        finally { _gate.Release(); }
+    }
+
+    /// <summary>
+    /// The active false-positive suppressions with how many matches each has hidden. The representative alert id points
+    /// at a currently suppressed alert governed by the rule, so the existing audited Re-arm transition can clear it.
+    /// </summary>
+    private static async Task<IReadOnlyList<AlertSuppression>> ReadSuppressionsAsync(SqliteConnection connection, CancellationToken token)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText =
+            "SELECT r.title,r.log_name,r.confirmations,r.expires_at_utc,r.matches_since_grant," +
+            "(SELECT ap.alert_id FROM alert_fp_applied ap JOIN alerts a ON a.alert_id=ap.alert_id " +
+            "WHERE ap.fingerprint=r.fingerprint AND a.state='Suppressed' LIMIT 1) " +
+            "FROM alert_fp_rules r WHERE r.suppressed=1 ORDER BY r.matches_since_grant DESC,r.title LIMIT 20;";
+        var suppressions = new List<AlertSuppression>(8);
+        await using var reader = await command.ExecuteReaderAsync(token);
+        while (await reader.ReadAsync(token))
+        {
+            var expires = reader.IsDBNull(3) ? (DateTimeOffset?)null : ParseUtc(reader.GetString(3));
+            suppressions.Add(new AlertSuppression(
+                reader.IsDBNull(5) ? null : reader.GetString(5),
+                reader.GetString(0), reader.GetString(1), reader.GetInt32(2), expires, reader.GetInt32(4)));
+        }
+        return suppressions;
+    }
+
+    /// <summary>Makes active and expired suppressions visible in the same place the alerts are reviewed.</summary>
+    private static async Task<IReadOnlyList<string>> ReadSuppressionWarningsAsync(SqliteConnection connection, CancellationToken token)
+    {
+        var warnings = new List<string>(2);
+        await using (var active = connection.CreateCommand())
+        {
+            active.CommandText = "SELECT COUNT(*) FROM alert_fp_rules WHERE suppressed=1 AND (expires_at_utc IS NULL OR expires_at_utc > $now);";
+            active.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToString("O"));
+            var count = Convert.ToInt32(await active.ExecuteScalarAsync(token));
+            if (count > 0) warnings.Add($"{count:N0} false-positive suppression(s) are active and hide new matches. They expire automatically; Re-arm clears one now.");
+        }
+        await using (var expired = connection.CreateCommand())
+        {
+            expired.CommandText = "SELECT COUNT(*),COALESCE(SUM(matches_since_grant),0) FROM alert_fp_rules WHERE suppressed=1 AND expires_at_utc IS NOT NULL AND expires_at_utc <= $now;";
+            expired.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToString("O"));
+            await using var reader = await expired.ExecuteReaderAsync(token);
+            if (await reader.ReadAsync(token) && reader.GetInt32(0) > 0)
+                warnings.Add($"{reader.GetInt32(0):N0} suppression(s) have expired after hiding {reader.GetInt64(1):N0} match(es); they no longer hide new alerts and should be re-armed or left to lapse.");
+        }
+        return warnings;
     }
 
     public const int MaximumHourlyBuckets = 7 * 24 + 2;
@@ -377,12 +736,13 @@ public sealed class SecurityAlertRepository(string databasePath)
                 {
                     await using var rule = connection.CreateCommand();
                     rule.Transaction = transaction;
-                    rule.CommandText = "INSERT INTO alert_fp_rules(fingerprint,confirmations,suppressed,title,log_name,event_id,first_seen_utc,last_seen_utc) VALUES($fp,1,0,$title,$log,$event,$now,$now) ON CONFLICT(fingerprint) DO UPDATE SET confirmations=MIN(alert_fp_rules.confirmations+1,1000000),suppressed=CASE WHEN alert_fp_rules.suppressed=1 OR alert_fp_rules.confirmations+1 >= $threshold THEN 1 ELSE 0 END,last_seen_utc=excluded.last_seen_utc;";
+                    rule.CommandText = "INSERT INTO alert_fp_rules(fingerprint,confirmations,suppressed,title,log_name,event_id,first_seen_utc,last_seen_utc,expires_at_utc,matches_since_grant) VALUES($fp,1,0,$title,$log,$event,$now,$now,NULL,0) ON CONFLICT(fingerprint) DO UPDATE SET confirmations=MIN(alert_fp_rules.confirmations+1,1000000),suppressed=CASE WHEN alert_fp_rules.suppressed=1 OR alert_fp_rules.confirmations+1 >= $threshold THEN 1 ELSE 0 END,last_seen_utc=excluded.last_seen_utc,expires_at_utc=CASE WHEN alert_fp_rules.suppressed=1 THEN alert_fp_rules.expires_at_utc WHEN alert_fp_rules.confirmations+1 >= $threshold THEN $expires ELSE NULL END;";
                     rule.Parameters.AddWithValue("$fp", fingerprint);
                     rule.Parameters.AddWithValue("$title", identity.Value.Title);
                     rule.Parameters.AddWithValue("$log", identity.Value.LogName);
                     rule.Parameters.AddWithValue("$event", identity.Value.EventId);
                     rule.Parameters.AddWithValue("$now", fpNow);
+                    rule.Parameters.AddWithValue("$expires", DateTimeOffset.UtcNow.Add(FalsePositiveSuppressionLifetime).ToString("O"));
                     rule.Parameters.AddWithValue("$threshold", FalsePositiveConfirmationThreshold);
                     await rule.ExecuteNonQueryAsync(cancellationToken);
                 }
@@ -390,7 +750,7 @@ public sealed class SecurityAlertRepository(string databasePath)
                 {
                     await using var rule = connection.CreateCommand();
                     rule.Transaction = transaction;
-                    rule.CommandText = "UPDATE alert_fp_rules SET suppressed=0 WHERE fingerprint=$fp;";
+                    rule.CommandText = "UPDATE alert_fp_rules SET suppressed=0,expires_at_utc=NULL,matches_since_grant=0 WHERE fingerprint=$fp;";
                     rule.Parameters.AddWithValue("$fp", fingerprint);
                     await rule.ExecuteNonQueryAsync(cancellationToken);
                     await using var reopen = connection.CreateCommand();
@@ -420,6 +780,12 @@ public sealed class SecurityAlertRepository(string databasePath)
                     suppress.Parameters.AddWithValue("$provider", identity.Value.Provider);
                     suppress.Parameters.AddWithValue("$fp", fingerprint);
                     await suppress.ExecuteNonQueryAsync(cancellationToken);
+                    // Count the alerts this suppression just hid; later ingestions add one each through the helper.
+                    await using var applied = connection.CreateCommand();
+                    applied.Transaction = transaction;
+                    applied.CommandText = "UPDATE alert_fp_rules SET matches_since_grant=(SELECT COUNT(*) FROM alert_fp_applied WHERE fingerprint=$fp) WHERE fingerprint=$fp;";
+                    applied.Parameters.AddWithValue("$fp", fingerprint);
+                    await applied.ExecuteNonQueryAsync(cancellationToken);
                 }
                 await PruneFalsePositiveEventsAsync(connection, transaction, cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
@@ -546,14 +912,21 @@ public sealed class SecurityAlertRepository(string databasePath)
     public static string BuildFalsePositiveFingerprint(string logName, string provider, int eventId) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"downpour-alert-fp-v1\0{logName.Trim().ToUpperInvariant()}\0{provider.Trim().ToUpperInvariant()}\0{eventId}"))).ToLowerInvariant();
 
+    /// <summary>
+    /// True only while a fingerprint suppression is active. An expired suppression stops hiding new matches instead of
+    /// silently continuing: expiry is the whole reason the record carries a timestamp.
+    /// </summary>
     private static async Task<bool> IsFingerprintSuppressedAsync(SqliteConnection connection, SqliteTransaction transaction, string fingerprint, CancellationToken token)
     {
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = "SELECT suppressed FROM alert_fp_rules WHERE fingerprint=$fp;";
+        command.CommandText = "SELECT suppressed,expires_at_utc FROM alert_fp_rules WHERE fingerprint=$fp;";
         command.Parameters.AddWithValue("$fp", fingerprint);
-        var result = await command.ExecuteScalarAsync(token);
-        return result is not null and not DBNull && Convert.ToInt32(result) == 1;
+        await using var reader = await command.ExecuteReaderAsync(token);
+        if (!await reader.ReadAsync(token) || reader.GetInt32(0) != 1) return false;
+        if (reader.IsDBNull(1)) return true;
+        return DateTimeOffset.TryParse(reader.GetString(1), System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.RoundtripKind, out var expires) && DateTimeOffset.UtcNow < expires;
     }
 
     private static async Task ApplyFingerprintSuppressionAsync(SqliteConnection connection, SqliteTransaction transaction, string alertId, string fingerprint, CancellationToken token)
@@ -569,6 +942,20 @@ public sealed class SecurityAlertRepository(string databasePath)
         mark.Parameters.AddWithValue("$id", alertId);
         mark.Parameters.AddWithValue("$fp", fingerprint);
         await mark.ExecuteNonQueryAsync(token);
+        // Count what the suppression is actually hiding, so a suppression that hides CRITICAL matches can be flagged.
+        await using var count = connection.CreateCommand();
+        count.Transaction = transaction;
+        count.CommandText = "UPDATE alert_fp_rules SET matches_since_grant=MIN(matches_since_grant+1,1000000) WHERE fingerprint=$fp AND suppressed=1;";
+        count.Parameters.AddWithValue("$fp", fingerprint);
+        await count.ExecuteNonQueryAsync(token);
+    }
+
+    private static async Task EnsureColumnAsync(SqliteConnection connection, string table, string column, string definition, CancellationToken token)
+    {
+        await using var probe = connection.CreateCommand();
+        probe.CommandText = $"SELECT COUNT(*) FROM pragma_table_info('{table}') WHERE name='{column}';";
+        if (Convert.ToInt32(await probe.ExecuteScalarAsync(token)) > 0) return;
+        await ExecuteAsync(connection, $"ALTER TABLE {table} ADD COLUMN {column} {definition};", token);
     }
 
     private static async Task<(string Title, string LogName, string Provider, int EventId)?> ReadFingerprintIdentityAsync(SqliteConnection connection, SqliteTransaction transaction, string alertId, CancellationToken token)
@@ -579,33 +966,6 @@ public sealed class SecurityAlertRepository(string databasePath)
         command.Parameters.AddWithValue("$id", alertId);
         await using var reader = await command.ExecuteReaderAsync(token);
         return await reader.ReadAsync(token) ? (reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetInt32(3)) : null;
-    }
-
-    private static bool IsRollupEvent(string logName, int eventId) =>
-        (logName.Equals("Microsoft-Windows-PowerShell/Operational", StringComparison.OrdinalIgnoreCase) && eventId == 4104) ||
-        (logName.Equals("Security", StringComparison.OrdinalIgnoreCase) && eventId is 4688 or 4663 or 4672 or 4673);
-
-    private static string BuildDedupKey(SecurityEventObservation observation)
-    {
-        if (observation.EventId == 4625)
-        {
-            var timestamp = observation.CreatedAtUtc!.Value.ToUniversalTime();
-            var bucket = timestamp.UtcDateTime.Ticks / TimeSpan.FromMinutes(5).Ticks;
-            return $"burst\0{observation.LogName}\0{observation.EventId}\0{bucket}";
-        }
-        // Sysmon record IDs can restart after a log clear. Keep distinct event times distinct.
-        if (observation.LogName.Equals(SysmonCatalog.LogName, StringComparison.OrdinalIgnoreCase) && observation.RecordId is { } sysmonRecord)
-            return $"sysmon\0{observation.EventId}\0{sysmonRecord}\0{observation.CreatedAtUtc!.Value.UtcTicks}";
-        // High-volume informational events become one alert per event type per hour instead of one per record.
-        if (observation.RecordId is not null && IsRollupEvent(observation.LogName, observation.EventId))
-        {
-            var hour = observation.CreatedAtUtc!.Value.ToUniversalTime().ToString("yyyyMMddHH");
-            return $"rollup\0{observation.LogName}\0{observation.EventId}\0{hour}";
-        }
-        if (observation.RecordId is { } recordId)
-            return $"record\0{observation.LogName}\0{observation.EventId}\0{recordId}";
-        var fallbackTime = observation.CreatedAtUtc!.Value.ToUniversalTime().ToString("yyyyMMddHHmm");
-        return $"fallback\0{observation.LogName}\0{observation.Provider}\0{observation.EventId}\0{fallbackTime}";
     }
 
     private static bool IsAllowedTransition(string current, string next) => current == next || current switch
@@ -632,12 +992,22 @@ public sealed class SecurityAlertRepository(string databasePath)
         expire.Transaction = transaction;
         expire.CommandText = "DELETE FROM alerts WHERE last_seen_utc < $cutoff;";
         expire.Parameters.AddWithValue("$cutoff", now.Subtract(Retention).ToString("O"));
-        await expire.ExecuteNonQueryAsync(token);
+        var evicted = await expire.ExecuteNonQueryAsync(token);
         await using var cap = connection.CreateCommand();
         cap.Transaction = transaction;
         cap.CommandText = "DELETE FROM alerts WHERE alert_id IN (SELECT alert_id FROM alerts ORDER BY last_seen_utc DESC,alert_id LIMIT -1 OFFSET $maximum);";
         cap.Parameters.AddWithValue("$maximum", MaximumAlertCount);
-        await cap.ExecuteNonQueryAsync(token);
+        evicted += await cap.ExecuteNonQueryAsync(token);
+        if (evicted > 0)
+        {
+            await using var record = connection.CreateCommand();
+            record.Transaction = transaction;
+            record.CommandText = "INSERT INTO alert_evictions(day,evicted) VALUES($day,$count) " +
+                "ON CONFLICT(day) DO UPDATE SET evicted=evicted+$count;";
+            record.Parameters.AddWithValue("$day", DateOnly.FromDateTime(now.UtcDateTime).ToString("yyyy-MM-dd"));
+            record.Parameters.AddWithValue("$count", evicted);
+            await record.ExecuteNonQueryAsync(token);
+        }
         await using var markers = connection.CreateCommand();
         markers.Transaction = transaction;
         markers.CommandText = "DELETE FROM alert_fp_applied WHERE NOT EXISTS(SELECT 1 FROM alerts WHERE alerts.alert_id=alert_fp_applied.alert_id);" +

@@ -27,7 +27,8 @@ public sealed class ThreatDatabaseService(
     ThreatFeedDownloader? downloader = null,
     string pipeName = ThreatDatabaseClient.PipeName,
     IAuthenticodeVerifier? signatures = null,
-    TimeProvider? timeProvider = null) : BackgroundService
+    TimeProvider? timeProvider = null,
+    IntelKeyStore? feedKeys = null) : BackgroundService
 {
     public static readonly TimeSpan SweepInterval = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan RetryAfterFailure = TimeSpan.FromMinutes(30);
@@ -38,7 +39,8 @@ public sealed class ThreatDatabaseService(
     private const int MaximumProgramsPerSweep = 600;
 
     private readonly ThreatFeedCache _cache = cache ?? ThreatFeedCache.CreateForCurrentUser();
-    private readonly ThreatFeedDownloader _downloader = downloader ?? new ThreatFeedDownloader();
+    private readonly IntelKeyStore? _feedKeys = feedKeys;
+    private readonly ThreatFeedDownloader _downloader = downloader ?? new ThreatFeedDownloader(apiKeyProvider: service => feedKeys?.Get(service));
     private readonly object _gate = new();
     private readonly object _indexBuildGate = new();
     private readonly TimeProvider _time = timeProvider ?? TimeProvider.System;
@@ -76,8 +78,17 @@ public sealed class ThreatDatabaseService(
 
     public ThreatIndex Index => Volatile.Read(ref _index);
 
+    /// <summary>
+    /// A retired entry with an auth service (the abuse.ch exports) is usable once its key is stored; retirement without
+    /// an auth service stays permanent. Keys are read from the DPAPI store, never logged or placed in a snapshot.
+    /// </summary>
+    private bool IsActive(ThreatFeedDefinition definition) =>
+        ThreatFeedEnablement.IsActive(definition, service => _feedKeys?.Get(service));
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // Saving or removing a feed key wakes the sweep so the new eligibility applies without waiting five minutes.
+        if (_feedKeys is not null) _feedKeys.Changed += SignalSweep;
         _ = Task.Run(() => ServePipeAsync(stoppingToken), stoppingToken);
         // A damaged cache or an unexpected error on one PC must never stop the service (and every other sensor with it).
         try { await Task.Run(LoadCaches, stoppingToken); }
@@ -106,6 +117,7 @@ public sealed class ThreatDatabaseService(
         var now = _time.GetUtcNow();
         foreach (var state in _feeds.Values)
         {
+            if (!IsActive(state.Definition)) continue;
             try
             {
                 if (_cache.TryRead(state.Definition, now) is not { } cached) continue;
@@ -136,6 +148,7 @@ public sealed class ThreatDatabaseService(
             foreach (var state in _feeds.Values)
             {
                 var now = _time.GetUtcNow();
+                if (!IsActive(state.Definition)) continue;
                 lock (_gate)
                 {
                     if (!(force ? !state.Updating && (state.Error is not null || state.RetrievedAtUtc is null || now - state.RetrievedAtUtc >= TimeSpan.FromMinutes(30)) : state.IsDue(now))) continue;
@@ -146,6 +159,13 @@ public sealed class ThreatDatabaseService(
                 {
                     var payload = await _downloader.FetchAsync(state.Definition, token);
                     var parsed = await Task.Run(() => ThreatFeedParser.Parse(state.Definition, payload), token);
+                    var guard = FeedUpdateGuard.Assess(state.Parsed?.Entries ?? 0, parsed.Entries);
+                    if (!guard.Accepted)
+                    {
+                        lock (_gate) state.Error = guard.Reason;
+                        logger.LogWarning("Threat database {Feed} update was rejected: {Reason}", state.Definition.Id, guard.Reason);
+                        continue;
+                    }
                     var retrieved = _time.GetUtcNow();
                     try { _cache.Write(state.Definition, payload, retrieved); }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -193,7 +213,9 @@ public sealed class ThreatDatabaseService(
             lock (_gate)
             {
                 var now = _time.GetUtcNow();
-                var states = _feeds.Values.Where(s => ThreatFeedFreshness.Evaluate(s.Definition, s.Parsed, s.RetrievedAtUtc, now).MatchingEnabled).ToArray();
+                // An inactive (keyless) source is dropped from matching as soon as its key is removed; the downloaded
+                // public copy stays on disk but is never reloaded while the key is absent.
+                var states = _feeds.Values.Where(s => IsActive(s.Definition) && ThreatFeedFreshness.Evaluate(s.Definition, s.Parsed, s.RetrievedAtUtc, now).MatchingEnabled).ToArray();
                 included = states.ToDictionary(s => s.Definition.Id, s => s.Parsed!, StringComparer.Ordinal);
                 if (included.Count == _indexedFeeds.Count && included.All(pair => _indexedFeeds.TryGetValue(pair.Key, out var previous) && ReferenceEquals(pair.Value, previous))) return;
                 loaded = states.Select(s => (s.Definition, s.Parsed!)).ToList();
@@ -261,12 +283,16 @@ public sealed class ThreatDatabaseService(
             {
                 var path = processPaths.GetValueOrDefault(connection.ProcessId);
                 var evidence = new ThreatEvidence(ThreatMatchPlaces.Connection, remote, hits, program, path, RemotePort: connection.RemotePort,
-                    Network: where?.Asn is { } asn ? $"AS{asn} {where.Network} ({where.CountryCode ?? "??"})" : null);
+                    Network: NetworkReputation.Describe(where, index));
                 found.Add(Assess(now, evidence, $"{program} → {remote}:{connection.RemotePort}"));
             }
             origin.Add(new RemoteConnectionOrigin(Bound(program, 128), connection.ProcessId, remote, connection.RemotePort,
-                where?.CountryCode, where?.Asn, where?.Network, hits.Count > 0));
+                where?.CountryCode, where?.Asn, where?.Network, hits.Count > 0, NetworkReputation.Listing(index, where?.Asn)));
         }
+
+        var listedNetworks = origin.Count(c => c.ListedNetwork is not null);
+        if (listedNetworks > 0)
+            warnings.Add($"{listedNetworks} connection(s) reach networks Spamhaus ASN-DROP lists as criminal or bulletproof hosting. That describes the network's routing, not the program using it, and it is not a verdict.");
 
         // DNS cache names, attributed to a program when one is connected to an address the name resolved to.
         var domains = 0;
@@ -291,7 +317,7 @@ public sealed class ThreatDatabaseService(
                 var sinkholed = addresses.Count > 0 && addresses.All(IsSinkhole);
                 var evidence = new ThreatEvidence(ThreatMatchPlaces.Dns, indicator.Value, hits, ConnectionObserved: connected is not null,
                     ConnectedProgram: connected, ParentDomainOnly: !ListsExactName(index, indicator.Value),
-                    Network: network is { } n ? $"AS{n.Asn} {n.Network} ({n.CountryCode ?? "??"})" : null, Sinkholed: sinkholed);
+                    Network: NetworkReputation.Describe(network, index), Sinkholed: sinkholed);
                 var resolved = addresses.Count > 0 ? $" ({string.Join(", ", addresses.Take(3))})" : "";
                 found.Add(Assess(now, evidence, connected is not null
                     ? $"{connected} connected to {indicator.Value}{resolved}"
@@ -573,7 +599,7 @@ public sealed class ThreatDatabaseService(
         {
             var index = Index;
             var enabled = settings.Current.ThreatDatabases;
-            var feeds = _feeds.Values.Select(s =>
+            var feeds = _feeds.Values.Where(s => IsActive(s.Definition)).Select(s =>
             {
                 var d = s.Definition;
                 var freshness = ThreatFeedFreshness.Evaluate(d, s.Parsed, s.RetrievedAtUtc, now);
@@ -586,6 +612,9 @@ public sealed class ThreatDatabaseService(
                     freshness.PublishedAtUtc, freshness.State, freshness.SourceExpiresAtUtc, freshness.MatchingEnabled, freshness.Note);
             }).ToArray();
             var warnings = _warnings.Select(w => Bound(w, 500)).ToList();
+            var keyless = _feeds.Values.Where(s => s.Definition.AuthKeyService is { Length: > 0 } && !IsActive(s.Definition)).Select(s => s.Definition.Name).ToArray();
+            if (keyless.Length > 0)
+                warnings.Add($"{keyless.Length} abuse.ch source(s) stay off until a free Auth-Key is saved in Settings: {string.Join(", ", keyless)}.");
             if (!enabled) warnings.Insert(0, "Database updates are switched off in Settings. Saved copies are still used until they expire.");
             var excluded = feeds.Count(f => f.Entries > 0 && f.MatchingEnabled == false);
             if (excluded > 0) warnings.Add($"{excluded} loaded source(s) are excluded from matching by publication or cache-age policy. See each source below; downloading again does not renew old threat data.");

@@ -96,7 +96,12 @@ public sealed record NetworkInventorySnapshot(
     IReadOnlyList<NetworkInterfaceEntry> Interfaces,
     IReadOnlyList<NetworkConnectionEntry> Connections,
     int TotalConnectionCount,
+    IReadOnlyList<NetworkListenerEntry> Listeners,
+    int TotalListenerCount,
     IReadOnlyList<string> Warnings);
+
+/// <summary>A local TCP listener. OwningProcessId and ProcessName are null when the OS table or the process could not be read.</summary>
+public sealed record NetworkListenerEntry(string Endpoint, string Address, int Port, int? OwningProcessId = null, string? ProcessName = null);
 
 public sealed record SecurityEventObservation(
     string LogName,
@@ -152,7 +157,53 @@ public sealed record SecurityAlertSnapshot(
     int TotalCount,
     IReadOnlyList<SecurityAlert> Alerts,
     IReadOnlyList<string> Warnings,
-    IReadOnlyList<AlertHourCount>? Hourly = null);
+    IReadOnlyList<AlertHourCount>? Hourly = null,
+    IReadOnlyList<AlertSuppression>? Suppressions = null,
+    AlertRetentionSummary? Retention = null,
+    AlertRuleCoverageSummary? Coverage = null);
+
+/// <summary>
+/// The alert store's retention facts: what is kept, what is being evicted, and whether capacity is removing evidence
+/// ahead of the retention window. Shown so a missing old alert is explained rather than silently absent.
+/// </summary>
+public sealed record AlertRetentionSummary(
+    int Retained,
+    int Capacity,
+    DateTimeOffset? OldestRetainedUtc,
+    TimeSpan Window,
+    int EvictedLast7Days,
+    IReadOnlyList<string> Warnings);
+
+/// <summary>
+/// Which built-in event-ID rules can actually fire on this PC. A rule whose channel cannot be read looks exactly like a
+/// quiet one, so blind rules are counted and named instead of being left to look like calm.
+/// </summary>
+/// <param name="ObservedSinceUtc">When channel readability was first recorded; silence is only claimed after a window.</param>
+/// <param name="Entries">The rules that are not currently able to fire, worst first and bounded.</param>
+public sealed record AlertRuleCoverageSummary(
+    int Rules,
+    int CanFire,
+    int CannotFire,
+    int Silent,
+    int Unknown,
+    DateTimeOffset? ObservedSinceUtc,
+    IReadOnlyList<AlertRuleCoverageEntry> Entries);
+
+/// <summary>One built-in rule's verdict. RuleId is "&lt;channel&gt;:&lt;event id&gt;".</summary>
+public sealed record AlertRuleCoverageEntry(string RuleId, string Channel, int EventId, string State, string Reason);
+
+/// <summary>
+/// One active false-positive suppression, for the list that makes hidden evidence visible. <paramref name="AlertId"/> is
+/// a suppressed alert still governed by the rule, so the existing audited Re-arm transition can clear it; it is null
+/// when the rule currently has no suppressed alert to point at.
+/// </summary>
+public sealed record AlertSuppression(
+    string? AlertId,
+    string Title,
+    string LogName,
+    int Confirmations,
+    DateTimeOffset? ExpiresUtc,
+    int MatchesSinceGrant);
 
 /// <summary>Alerts per hour of event time across the whole store (not just the snapshot's newest rows), for Threat Pulse.</summary>
 public sealed record AlertHourCount(DateTimeOffset HourUtc, int Count, int Serious);

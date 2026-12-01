@@ -20,6 +20,8 @@ public enum ThreatFeedFormat
     LolbasJson,
     /// <summary>Gzip IPtoASN table (start, end, ASN, country, network name).</summary>
     Ip2AsnGzip,
+    /// <summary>Spamhaus ASN-DROP: one JSON object per line naming an autonomous system that should not be routed.</summary>
+    SpamhausAsnJson,
     /// <summary>
     /// Separated values (CSV, "value;description"): the indicator is field <see cref="ThreatFeedDefinition.Column"/>, the
     /// label optionally field <see cref="ThreatFeedDefinition.LabelColumn"/>. A header line simply fails validation once.
@@ -56,7 +58,9 @@ public sealed record ThreatFeedDefinition(
     int IndicatorLimit = 400_000,
     TimeSpan? MaximumSourceAge = null,
     bool Historical = false,
-    int CacheGeneration = 1)
+    int CacheGeneration = 1,
+    bool Retired = false,
+    string? AuthKeyService = null)
 {
     public string Host => new Uri(Url).Host;
 }
@@ -73,24 +77,18 @@ public static class ThreatFeedCatalog
         new("lolbas", "LOLBAS", "LOLBAS Project", ThreatFeedKinds.Lolbin, ThreatFeedFormat.LolbasJson,
             "https://lolbas-project.github.io/api/lolbas.json", 8 * MiB, TimeSpan.FromDays(3), "LOW", "T1218", "Living-off-the-land binary",
             "Built-in Windows programs that attackers misuse to download or run code. Shown as context, never as a verdict.", "GPL-3.0", "https://lolbas-project.github.io/"),
-        new("threatfox", "ThreatFox (recent)", "abuse.ch", ThreatFeedKinds.Mixed, ThreatFeedFormat.ThreatFoxJson,
-            "https://threatfox.abuse.ch/export/json/recent/", 48 * MiB, TimeSpan.FromHours(6), "HIGH", "T1071", "Malware indicator",
-            "Malware command servers, payload sites and sample hashes shared by researchers in the last 48 hours.", "CC0-1.0", "https://threatfox.abuse.ch/"),
         new("feodo", "Feodo Tracker botnet C2", "abuse.ch", ThreatFeedKinds.Ip, ThreatFeedFormat.FeodoCsv,
             "https://feodotracker.abuse.ch/downloads/ipblocklist.csv", 4 * MiB, TimeSpan.FromHours(6), "HIGH", "T1071", "Botnet command server",
             "Command servers for banking and loader botnets (Emotet, QakBot, Dridex and others).", "CC0-1.0", "https://feodotracker.abuse.ch/", MaximumSourceAge: TimeSpan.FromDays(30)),
-        new("urlhaus", "URLhaus malware hosts", "abuse.ch", ThreatFeedKinds.Domain, ThreatFeedFormat.HostsFile,
-            "https://urlhaus.abuse.ch/downloads/hostfile/", 16 * MiB, TimeSpan.FromHours(6), "MEDIUM", "T1189", "Malware distribution site",
-            "Websites currently serving malware downloads.", "CC0-1.0", "https://urlhaus.abuse.ch/", MaximumSourceAge: TimeSpan.FromDays(30)),
-        new("malwarebazaar", "MalwareBazaar (recent)", "abuse.ch", ThreatFeedKinds.Hash, ThreatFeedFormat.Lines,
-            "https://bazaar.abuse.ch/export/txt/sha256/recent/", 16 * MiB, TimeSpan.FromHours(6), "CRITICAL", "T1204", "Known malware sample",
-            "SHA-256 fingerprints of malware samples submitted in the last 48 hours.", "CC0-1.0", "https://bazaar.abuse.ch/", MaximumSourceAge: TimeSpan.FromDays(30)),
         new("spamhaus-drop", "Spamhaus DROP (IPv4)", "The Spamhaus Project", ThreatFeedKinds.Ip, ThreatFeedFormat.SpamhausJsonLines,
             "https://www.spamhaus.org/drop/drop_v4.json", 8 * MiB, TimeSpan.FromHours(24), "MEDIUM", "T1071", "Hijacked or criminal network",
             "Address ranges controlled by spammers and cyber-criminals (\"Don't Route Or Peer\").", "Spamhaus DROP terms (free use)", "https://www.spamhaus.org/blocklists/do-not-route-or-peer/", MaximumSourceAge: TimeSpan.FromDays(30)),
         new("spamhaus-drop-v6", "Spamhaus DROP (IPv6)", "The Spamhaus Project", ThreatFeedKinds.Ip, ThreatFeedFormat.SpamhausJsonLines,
             "https://www.spamhaus.org/drop/drop_v6.json", 4 * MiB, TimeSpan.FromHours(24), "MEDIUM", "T1071", "Hijacked or criminal network",
             "IPv6 ranges controlled by spammers and cyber-criminals.", "Spamhaus DROP terms (free use)", "https://www.spamhaus.org/blocklists/do-not-route-or-peer/", MaximumSourceAge: TimeSpan.FromDays(30)),
+        new("spamhaus-asn-drop", "Spamhaus ASN-DROP networks", "The Spamhaus Project", ThreatFeedKinds.Network, ThreatFeedFormat.SpamhausAsnJson,
+            "https://www.spamhaus.org/drop/asndrop.json", 4 * MiB, TimeSpan.FromHours(24), "MEDIUM", "T1583.003", "Network listed by Spamhaus ASN-DROP",
+            "Autonomous systems Spamhaus says should not be routed: bulletproof hosting and criminal infrastructure. Used to describe the network a connection reaches; it is not a statement about the program using it.", "Spamhaus DROP terms (free use)", "https://www.spamhaus.org/blocklists/asn-drop/", IndicatorLimit: 20_000),
         new("et-compromised", "Emerging Threats compromised hosts", "Proofpoint Emerging Threats", ThreatFeedKinds.Ip, ThreatFeedFormat.Lines,
             "https://rules.emergingthreats.net/blockrules/compromised-ips.txt", 8 * MiB, TimeSpan.FromHours(24), "MEDIUM", "T1071", "Known compromised host",
             "Machines observed attacking others because they were compromised.", "ET Open (BSD)", "https://rules.emergingthreats.net/"),
@@ -100,6 +98,9 @@ public static class ThreatFeedCatalog
         new("ipsum", "IPsum (3+ lists)", "Miroslav Stampar", ThreatFeedKinds.Ip, ThreatFeedFormat.Lines,
             "https://raw.githubusercontent.com/stamparm/ipsum/master/levels/3.txt", 8 * MiB, TimeSpan.FromHours(24), "LOW", "T1071", "Address on 3 or more blocklists",
             "Addresses listed by at least three blocklists. Upstream lists can overlap; listing count does not prove independent evidence.", "Unlicense", "https://github.com/stamparm/ipsum"),
+        new("mirage-honeypot", "OffSeq Mirage honeypot attackers", "OffSeq", ThreatFeedKinds.Ip, ThreatFeedFormat.Lines,
+            "https://feeds.offseq.com/mirage-feed/latest/ipv4-7d.txt", 4 * MiB, TimeSpan.FromHours(6), "MEDIUM", "T1595", "Honeypot-observed attacker",
+            "Addresses that attacked a distributed honeypot fleet in the last seven days, after the provider's own listing rules. One provider's observation: absence proves nothing, and presence does not identify who was behind the address.", "CC BY 4.0", "https://feeds.offseq.com/"),
         new("cins", "CINS Army", "Collective Intelligence Network Security", ThreatFeedKinds.Ip, ThreatFeedFormat.Lines,
             "https://cinsscore.com/list/ci-badguys.txt", 8 * MiB, TimeSpan.FromHours(24), "LOW", "T1071", "Poor-reputation address",
             "Addresses with consistently bad behaviour seen by Sentinel IPS sensors.", "Free use", "https://cinsscore.com/"),
@@ -215,9 +216,6 @@ public static class ThreatFeedCatalog
         new("threatview-domain", "Threatview domain reputation", "Threatview.io", ThreatFeedKinds.Domain, ThreatFeedFormat.Lines,
             "https://threatview.io/Downloads/DOMAIN-High-Confidence-Feed.txt", 32 * MiB, TimeSpan.FromDays(1), "LOW", "T1071", "Threatview-listed domain",
             "Threatview's domain dataset for local DNS correlation. Shared-service exclusions and contextual verdicts remain applied.", "Free community use (Threatview terms)", "https://threatview.io/", IndicatorLimit: 1_000_000),
-        new("threatview-md5", "Threatview malware MD5", "Threatview.io", ThreatFeedKinds.Hash, ThreatFeedFormat.Lines,
-            "https://threatview.io/Downloads/MD5-HASH-ALL.txt", 8 * MiB, TimeSpan.FromDays(1), "HIGH", "T1204", "Listed malware MD5 fingerprint",
-            "MD5 sample fingerprints matched to locally hashed files; MD5 is a legacy reputation identifier, not a signature or authenticity proof.", "Free community use (Threatview terms)", "https://threatview.io/"),
         new("threatview-sha", "Threatview malware SHA hashes", "Threatview.io", ThreatFeedKinds.Hash, ThreatFeedFormat.Lines,
             "https://threatview.io/Downloads/SHA-HASH-FEED.txt", 8 * MiB, TimeSpan.FromDays(1), "HIGH", "T1204", "Listed malware SHA fingerprint",
             "SHA-1 and SHA-256 sample fingerprints matched to locally hashed files. The hash type is retained in the index.", "Free community use (Threatview terms)", "https://threatview.io/"),
@@ -240,23 +238,27 @@ public static class ThreatFeedCatalog
         new("ip-origin", "IP origin (country and network)", "IPtoASN", ThreatFeedKinds.Geo, ThreatFeedFormat.Ip2AsnGzip,
             "https://iptoasn.com/data/ip2asn-combined.tsv.gz", 48 * MiB, TimeSpan.FromDays(7), "LOW", "", "",
             "Offline map of every routed address block to its country and network owner, so you can see roughly where connections come from without asking anyone.", "Public domain (PDDL)", "https://iptoasn.com/"),
-        // Phishing and malware delivery hosts (verified community feeds, no API key required).
+        // Key-gated and retired sources, kept for historical alert labels and parser fixtures. abuse.ch's ThreatFox,
+        // URLhaus and MalwareBazaar exports answer HTTP 410 without a free Auth-Key, so they stay inactive until a key is
+        // saved and then download normally. PhishTank redirects to an expiring signed CDN URL, which no key fixes, so it
+        // stays retired permanently. Feodo Tracker and phishing.army cover those categories without a key.
+        new("threatview-md5", "Threatview malware MD5", "Threatview.io", ThreatFeedKinds.Hash, ThreatFeedFormat.Lines,
+            "https://threatview.io/Downloads/MD5-HASH-ALL.txt", 8 * MiB, TimeSpan.FromDays(1), "HIGH", "T1204", "Listed malware MD5 fingerprint",
+            "Retired: the provider answered HTTP 200 with an empty file on 2026-11-23, and an empty response cannot be told apart from a truncation. The same provider's SHA-1/SHA-256 feed and the Mandiant and DigitalSide hash sources still cover MD5-adjacent evidence. Historical alerts keep this source name.", "Free community use (Threatview terms)", "https://threatview.io/", Retired: true),
+        new("threatfox", "ThreatFox (recent)", "abuse.ch", ThreatFeedKinds.Mixed, ThreatFeedFormat.ThreatFoxJson,
+            "https://threatfox.abuse.ch/export/json/recent/", 48 * MiB, TimeSpan.FromHours(6), "HIGH", "T1071", "Malware indicator",
+            "Skipped until a free abuse.ch Auth-Key is saved in Settings, then downloaded with it. Historical alerts keep this source name.", "CC0-1.0", "https://threatfox.abuse.ch/", Retired: true, AuthKeyService: ThreatFeedAuth.AbuseCh),
+        new("urlhaus", "URLhaus malware hosts", "abuse.ch", ThreatFeedKinds.Domain, ThreatFeedFormat.HostsFile,
+            "https://urlhaus.abuse.ch/downloads/hostfile/", 16 * MiB, TimeSpan.FromHours(6), "MEDIUM", "T1189", "Malware distribution site",
+            "Skipped until a free abuse.ch Auth-Key is saved in Settings, then downloaded with it. Historical alerts keep this source name.", "CC0-1.0", "https://urlhaus.abuse.ch/", Retired: true, AuthKeyService: ThreatFeedAuth.AbuseCh),
+        new("malwarebazaar", "MalwareBazaar (recent)", "abuse.ch", ThreatFeedKinds.Hash, ThreatFeedFormat.Lines,
+            "https://bazaar.abuse.ch/export/txt/sha256/recent/", 16 * MiB, TimeSpan.FromHours(6), "CRITICAL", "T1204", "Known malware sample",
+            "Skipped until a free abuse.ch Auth-Key is saved in Settings, then downloaded with it. Historical alerts keep this source name.", "CC0-1.0", "https://bazaar.abuse.ch/", Retired: true, AuthKeyService: ThreatFeedAuth.AbuseCh),
         new("phishtank", "PhishTank verified phishing URLs", "OpenDNS / Cisco", ThreatFeedKinds.Domain, ThreatFeedFormat.CsvUrl,
             "https://data.phishtank.com/data/online-valid.csv", 16 * MiB, TimeSpan.FromHours(6), "MEDIUM", "T1566", "Verified phishing host",
-            "Hosts extracted from user-verified phishing URLs. Shared hosting can contain unrelated legitimate sites; never blocked automatically.", "OpenDNS terms (free for non-commercial use)", "https://www.phishtank.com/", Separator: ',', Column: 1, IndicatorLimit: 1_000_000),
-        new("et-botcc", "Emerging Threats Open botnet C2 blocklist", "Proofpoint Emerging Threats", ThreatFeedKinds.Ip, ThreatFeedFormat.Lines,
-            "https://rules.emergingthreats.net/blockrules/botcc.txt", 4 * MiB, TimeSpan.FromHours(6), "HIGH", "T1071", "Botnet command server IP",
-            "IPs of command servers for banking and loader botnets (Emotet, QakBot, Dridex and others).", "Emerging Threats Open (free)", "https://rules.emergingthreats.net/", MaximumSourceAge: TimeSpan.FromDays(30)),
-        new("et-dshield", "Emerging Threats DShield blocklist", "Proofpoint Emerging Threats", ThreatFeedKinds.Ip, ThreatFeedFormat.Lines,
-            "https://rules.emergingthreats.net/blockrules/dshield.txt", 4 * MiB, TimeSpan.FromHours(6), "HIGH", "T1071", "DShield attacking IP",
-            "IPs from the SANS DShield top attackers list, distributed by Emerging Threats.", "Emerging Threats Open (free)", "https://rules.emergingthreats.net/", MaximumSourceAge: TimeSpan.FromDays(30)),
-        new("et-ciarmy", "Emerging Threats CI Army blocklist", "Proofpoint Emerging Threats", ThreatFeedKinds.Ip, ThreatFeedFormat.Lines,
-            "https://rules.emergingthreats.net/blockrules/ciarmy.txt", 4 * MiB, TimeSpan.FromHours(6), "HIGH", "T1071", "CI Army bad IP",
-            "IPs from the Chinese Internet Army bad IP list, distributed by Emerging Threats.", "Emerging Threats Open (free)", "https://rules.emergingthreats.net/", MaximumSourceAge: TimeSpan.FromDays(30)),
-        new("et-tor", "Emerging Threats Tor exit nodes", "Proofpoint Emerging Threats", ThreatFeedKinds.Ip, ThreatFeedFormat.Lines,
-            "https://rules.emergingthreats.net/blockrules/tor.txt", 2 * MiB, TimeSpan.FromHours(6), "LOW", "T1090.003", "Tor exit relay (ET)",
-            "Tor exit relay IPs distributed by Emerging Threats. Tor is legitimate, but malware also uses it to hide where it connects.", "Emerging Threats Open (free)", "https://rules.emergingthreats.net/", MaximumSourceAge: TimeSpan.FromDays(30)),
+            "Retired: the download redirects to an expiring signed CDN URL. Historical alerts keep this source name.", "OpenDNS terms (free for non-commercial use)", "https://www.phishtank.com/", Separator: ',', Column: 1, IndicatorLimit: 1_000_000, Retired: true),
         // TweetFeed community blocklists (CC0, no API key, rolling 30-day window).
+        // Emerging Threats blocklists moved or retired their /blockrules files; Feodo, CINS and Tor already cover those categories.
         new("tweetfeed-domains", "TweetFeed malicious domains", "TweetFeed.live", ThreatFeedKinds.Domain, ThreatFeedFormat.Lines,
             "https://api.tweetfeed.live/v1/blocklist/domains.txt", 16 * MiB, TimeSpan.FromHours(6), "MEDIUM", "T1071", "Community-reported malicious domain",
             "Malicious domains reported by the infosec community on X/Twitter. Rolling 30-day window; entries drop off 30 days after last report.", "CC0-1.0", "https://tweetfeed.live/"),

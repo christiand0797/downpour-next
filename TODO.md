@@ -1,13 +1,182 @@
 # Downpour Next TODO
 
+## 2026-12-01 audit: release line merged, visuals line preserved
+
+- [x] DN-103 whole-project audit: reconciled `main` with the published `v0.1.44` release line (82 previously orphaned commits, releases 0.1.24-0.1.44), preserving the dashboard/visuals/weather work.
+- [x] Renumbered the visuals tasks that collided with shipped DN-045..049 to DN-099..DN-103; queue and agent registry updated.
+- [x] Release integrity: confirmed `v0.1.44` is GitHub Latest and that its tag is now an ancestor of `main`; capability catalog unioned to 45 routes.
+- [x] Fixed the conflict in `ThreatFeedExpansionTests` by restoring the live-feed download test that `main` had reduced to a comment.
+- [x] Merged tree verified: Debug build 0 errors, 1,564 tests pass (the published line had 1,563); 10 Skia obsolete-API warnings remain.
+- [ ] Publish a successor release from the merged tree only after the full build, tests and release gates pass.
+- [ ] Resolve the remaining open acceptance items from 0.1.44 (signed release, clean-machine recovery, targeted driver install, protected-log broker, real in-app update).
+
+## 2026-11-23 0.1.41: a rollback that cannot restore says so (buffy)
+
+- [x] Restore-failure branch (DN-090): the `NotRestored` path is now forced the way a real failed update reaches it — both files replaced, the restart step throws while the first replacement is held open with `FileShare.None`, the rollback restores the second and is refused the first. The report is 2 replaced / 1 restored / `a.txt`, and the file keeps the new bytes. `StagedUpdateApplyReport.Describe()` replaced the dialog's "restored where possible" and is shared with the journal record, so the person and the journal read one sentence. 1,547 Debug tests pass (2 new); `docs/UPDATE_ROLLBACK.md`.
+- [x] Published v0.1.41 (`4644746b`): ships the counted, named restore failure and the shared dialog/journal sentence; 1,547 Release tests, 1,077 package entries, every packaged route (179 YARA rules) and window smoke passed; ZIP 306,599,535 bytes sha256 `0f1e2e2f…`, SBOM `10bcd97d…`, notes `docs/RELEASE_0.1.41.md`.
+- [ ] A real in-app update: apply a published build over an installed older build through the helper end to end.
+- [ ] View the update failure dialog (needs a forced failure in a disposable install).
+- [x] Alert retention made truthful and visible (DN-088) shipped in v0.1.40.
+
+
+## 2026-11-22 0.1.40: retention says what it counts (buffy)
+
+- [x] Alert retention made truthful and visible (DN-088): the retention read now passes its per-day eviction rows to `StoreRetentionAccounting.Assess`, so `EvictedLast7Days` and the "were evicted in the last seven days" warning can no longer disagree. Settings → Storage & cache shows an **Alert history** row with retained/capacity, the oldest retained alert, the seven-day eviction total and the store's warnings, plus an explicit service-offline state. 1,545 Debug tests pass (1 new); `docs/ALERT_RETENTION.md`.
+- [x] Published v0.1.40 (`b2e28ab`): ships the retention fix and the Alert history row; 1,545 Release tests, 1,077 package entries, every packaged route (179 YARA rules) and window smoke passed; ZIP 306,598,917 bytes sha256 `ec0b2ab8…`, SBOM `44411b79…`, notes `docs/RELEASE_0.1.40.md`.
+- [ ] Visual check of the Alert history row, including the amber warning and service-offline states (this machine's store has no evictions).
+- [x] Staged update applier (DN-086) shipped in v0.1.39.
+
+
+## 2026-11-22 0.1.39: update rollback proof (buffy)
+
+- [x] Staged update applier (DN-086): the helper's apply-and-rollback moved into `StagedUpdateApplier` (Core), which validates every path and staged file before touching anything, backs up each destination, moves new bytes in through a temporary name, runs the restart inside the protected region, and restores every touched file in reverse on failure. The journal detail now reports counts instead of "where possible". 1,544 Debug tests pass (6 new), including a destination held open with `FileShare.None`; `docs/UPDATE_ROLLBACK.md`.
+- [x] Published v0.1.39 (`62028ba5`): ships the testable apply/rollback; 1,544 Release tests, 1,077 package entries, every packaged route (179 YARA rules) and window smoke passed; ZIP 306,595,059 bytes sha256 `5b9e1239…`, SBOM `58867cdb…`, notes `docs/RELEASE_0.1.39.md`.
+- [ ] A real in-app update: apply a published build over an installed older build through the helper end to end.
+- [x] The `NotRestored` branch (restore itself failing) is implemented and now tested in 0.1.41 (DN-090).
+- [x] Portable preferences (DN-084) shipped in v0.1.38.
+
+
+## 2026-11-22 0.1.38: portable preferences (buffy)
+
+- [x] Portable preferences wired (DN-084): Settings → Storage & cache exports the eight appearance and alert switches as a passphrase-encrypted `.dpnb` file and imports them behind a confirmation listing every change. The plaintext is the new bounded `PortablePreferences` document (8 KiB, 32 entries, letter-only names, booleans only) and the container is the existing PBKDF2/AES-GCM bundle. Suppressions, cases, feed credentials, machine/account detail and the two setup acknowledgements are excluded; a foreign schema, unknown name, wrong passphrase or bad value refuses the whole document and changes nothing. 1,538 Debug tests pass (7 new); `docs/PORTABLE_SETTINGS.md`.
+- [x] Published v0.1.38 (`7f0a88a0`): ships portable preferences; 1,538 Release tests, 1,077 package entries, every packaged route (179 YARA rules) and window smoke passed; ZIP 306,576,286 bytes sha256 `04761b06…`, SBOM `f1f26bc6…`, notes `docs/RELEASE_0.1.38.md`. Every foundation from both rounds now has a call site.
+- [ ] Click through Export/Import, the passphrase dialog and a real round trip on a second Windows account or PC (compiled and unit-tested only).
+- [ ] Suppressions and selected cases are still not portable: that needs a service-side export/import path and a decision about carrying someone else's review decisions.
+- [x] Weekly summary (DN-082) shipped in v0.1.37.
+
+
+## 2026-11-21 0.1.37: weekly summary (buffy)
+
+- [x] Weekly summary wired (DN-082): the service reads one SQL aggregate per fact from the alert store and writes `weekly-<ISO year>-W<week>.md` into the reports folder at start + 2 minutes and every 6 hours. The digest takes nullable counts, so autostart changes and resolved findings (which the store does not hold) appear under **Not recorded** instead of a false zero, and the quiet-week sentence needs every quiet fact to be known. Nothing is written until channel readability has been recorded for seven days. Atomic, current-user-only, 40 lines / 32 KiB, never overwrites another week. Settings opens the folder. 1,531 Debug tests pass (10 new); `docs/WEEKLY_DIGEST.md`.
+- [x] Published v0.1.37 (`5eb0797a`): ships the weekly summary; 1,531 Release tests, 1,077 package entries, every packaged route (179 YARA rules) and window smoke passed; ZIP 306,550,418 bytes sha256 `f49c1dfd…`, SBOM `bc63bbf9…`, notes `docs/RELEASE_0.1.37.md`. The packaged service created the reports folder and left it empty (seven-day gate).
+- [ ] First real report: this machine's store has watched for less than seven days, so the worker defers. Check the file content and the Settings row once a week has passed.
+- [ ] The output folder is fixed; a user-selectable path is not implemented.
+- [x] Port cross-view (DN-080) shipped in v0.1.36.
+
+## 2026-11-21 0.1.36: TCP listener cross-view (buffy)
+
+- [x] Port cross-view (DN-080): the Network capture compares the managed listener list with the native owner table, reports one to ten one-sided endpoints as a consistency anomaly (never tampering), and stays silent above ten or when either table is empty. Read-only, nothing persisted. 1,522 Debug tests pass (5 new); `docs/PORT_CROSSVIEW.md`.
+- [x] Published v0.1.36 (`7d1d83d9`): ships the TCP listener cross-view; 1,522 Release tests, 1,077 package entries, every packaged route (179 YARA rules) and window smoke passed; ZIP 306,526,663 bytes sha256 `3b679a9d…`, SBOM `803638f8…`, notes `docs/RELEASE_0.1.36.md`.
+- [ ] Check the Network page warning at a narrow width, and whether this machine's two views disagree (not inspected).
+- [x] First-run setup card (DN-078) shipped in v0.1.35.
+- [ ] Visual check of the Setup card at a narrow width, and the first-run sequence on a fresh store (this machine is past its observation window).
+
+## 2026-11-21 0.1.35: first-run guidance (buffy)
+
+- [x] First-run setup card (DN-078): the Dashboard derives the next setup step from the feed snapshot, the alert store's observation start and two local acknowledgements, and shows one step at a time. A 24-hour observation window decides the baseline; an unanswered service is not a failure and a failed first download is worded as a real failure (`FEEDS BLOCKED`) instead of the expected quiet start. The acknowledgements record that the explanation was seen, not that elevation exists. 1,517 Debug tests pass (9 new); `docs/ONBOARDING.md`.
+- [x] Published v0.1.35 (`34956daa`): ships the first-run Setup card; 1,517 Release tests, 1,077 package entries, every packaged route (179 YARA rules) and window smoke passed; ZIP 306,526,378 bytes sha256 `d0a69223…`, SBOM `20529888…`, notes `docs/RELEASE_0.1.35.md`.
+- [ ] Visual check of the Setup card at a narrow width, and the first-run sequence on a fresh store (this machine is past its observation window).
+- [ ] The failed-download branch has only been proved by the derivation tests, not against a real broken feed.
+- [x] IDN/lookalike DNS context (DN-076) shipped in v0.1.34.
+- [ ] Visual check of the IDN panel at a narrow width, and a real cached IDN name on screen (the empty state is the likely one on this machine).
+
+## 2026-11-21 0.1.34: IDN lookalikes on DNS (buffy)
+
+- [x] IDN/lookalike resolver-cache context (DN-076): every cached name gets a bounded `DomainConfusables.Describe` assessment; a non-ASCII, mixed-script or brand-resembling name carries an optional lookalike block, and the DNS page shows the decoded form with a `BRAND`/`MIXED`/`IDN` badge. Context only: nothing is blocked, resolved or alerted, the DGA score is unchanged and nothing new is persisted. Hostile or oversized names return null instead of failing the capture. 1,508 Debug tests pass (9 new); `docs/DNS_CONFUSABLES.md`.
+- [x] Published v0.1.34 (`2a26a47`): ships the IDN/lookalike DNS panel; 1,508 Release tests, 1,077 package entries, every packaged route (179 YARA rules) and window smoke passed; ZIP 306,519,738 bytes sha256 `c0bac04b…`, SBOM `bd4ef099…`, notes `docs/RELEASE_0.1.34.md`.
+- [ ] Visual check of the IDN panel at a narrow width, and a real cached IDN name on screen (the empty state is the likely one on this machine).
+- [ ] The protected-brand list is fixed in Core; no registry feed backs it.
+
+## 2026-11-21 0.1.33: update staging journal (buffy)
+
+- [x] Update staging journal wired (DN-074): the desktop records downloaded → verified → staged and the standalone helper refuses to apply unless the newest journal record is `staged` for that exact version, then records applied or rolled back. The journal is atomic, bounded (32 records / 64 KiB) and holds no paths or host data. Damaged journals fail closed. 1,499 Debug tests pass (4 new); `docs/UPDATE_JOURNAL.md`.
+- [ ] Exercise a real in-app update with the journal: 0.1.32 → 0.1.33 was applied by the older helper, so the first enforcing helper is the one shipped in 0.1.33.
+- [x] Published v0.1.33 (`0736bc6`): ships the update staging journal; 1,499 Release tests, 1,077 package entries, every packaged route (179 YARA rules) and window smoke passed; ZIP 306,499,568 bytes sha256 `ce58c1a8…`, SBOM `bc0b1df7…`, notes `docs/RELEASE_0.1.33.md`.
+- [ ] Failure-injection for a locked package file is still required before calling update rollback proven.
+
+## 2026-11-20 0.1.32: alert replay gate (buffy)
+
+- [x] Alert replay gate wired (DN-072): `AlertProjection` moved alert identity into Core, `AlertReplayRunner` replays a 12-record synthetic corpus (10 expected alerts) through the current catalog without touching the event log or network, and `run-gates.ps1` fails on any missing, unexpected or severity-changed alert. Tampered-corpus run exited 1; restored run exited 0; full Debug suite 1,495 passed. The corpus is scanned for host paths, addresses and user data. Docs `docs/ALERT_REPLAY.md`.
+- [ ] Update the corpus only with reviewed rule/identity changes; it does not cover Sigma/AMSI, feed parsers or the service-install signature re-grade.
+- [x] Published v0.1.32 (`408fe2f`): ships the replay gate with no runtime change; 1,495 Release tests, 1,077 package entries, every packaged route (179 YARA rules) and window smoke passed; ZIP 306,482,886 bytes sha256 `b88d9df3…`, SBOM `11fd7b8c…`, notes `docs/RELEASE_0.1.32.md`.
+
+## 2026-11-20 0.1.31: per-process mitigations (buffy)
+
+- [x] Per-process exploit mitigations wired (DN-070): the sensor reads CFG/ACG/CIG/non-Microsoft DLL blocking/DEP/ASLR with `GetProcessMitigationPolicy`, keeps one row per image name (worst instance, instance count), orders high-value images first, and counts processes that refuse the query instead of treating them as exposed. Hardening shows the six most exposed images with score and missing controls; DEP needs full query rights so only complete readings are reported. 1,490 tests pass (6 new); panel not inspected by hand.
+- [x] Published v0.1.31 (`4104b98`): ships the per-process mitigation panel; 1,490 Release tests, 1,077 package entries, every route and window smoke passed; ZIP 306,454,701 bytes sha256 `b48c46bc…`, SBOM `32b4a97a…`, notes `docs/RELEASE_0.1.31.md`.
+
+## 2026-11-20 0.1.25: visible trust work (buffy)
+
+- [ ] Per-process mitigation panel visual check (Hardening route): score colours, six-row cap, refusal wording at a narrow width.
+- [x] Published v0.1.30 (`ceaf758`): ships rule coverage (which built-in rules cannot fire here and why); ZIP 306,423,711 bytes sha256 `4f80b4f5…`, SBOM `9102a7f3…`; 1,484 tests, packaged route smoke (every route, 179 YARA rules) and window smoke passed; notes `docs/RELEASE_0.1.30.md`.
+- [x] Rule coverage wired (shipped in 0.1.30, DN-068): each event capture records whether every allow-listed channel could be read; the alert store keeps that and the moment coverage started, and the snapshot now splits the 35 built-in rules into can-fire, cannot-fire (with the channel or field that blocks it), silent and unknown. Alerts shows a coverage panel naming blocked rules; a fresh store never calls a readable rule silent, because silence needs a full 30-day window. 1,484 tests pass; panel not inspected.
+- [x] Version bumped to 0.1.25 for the five slices after the v0.1.24 tag: route wiring, suppression expiry, key-gated abuse.ch feeds, fifteen foundations.
+- [x] Release notes written in `docs/RELEASE_0.1.25.md`, explicitly listing the foundations as not wired.
+- [x] Suppressions list wired after 0.1.25 (unreleased, DN-051): the snapshot carries up to 20 active suppressions with confirmed count, hidden-match count, expiry and a suppressed alert id; Alerts shows them in a third panel with Re-arm; validation bounds every field; confirmation now counts the alerts it hides. 1,457 tests pass.
+- [x] Listener process attribution (unreleased, DN-066): listeners now carry an owning pid and, when the account can open the process, its image name; the Network page shows a PROCESS column. The owner table is read for both address families with at most 128 name lookups per capture. 1,481 tests pass; layout not inspected.
+- [x] Published v0.1.28 (`55bd049`): ships the bounded TCP listener inventory and the listener/destination "new since page open" digests; ZIP 306,397,953 bytes `4ed8cff0…`, SBOM `bef0e4a9…`; 1,479 tests, packaged route smoke (all routes, 179 YARA rules) and window smoke passed; release notes `docs/RELEASE_0.1.28.md`.
+- [x] Route smoke launch fixed (DN-065): a hidden-window desktop start is withdrawn to the tray by minimize-to-tray, leaving no main window; the harness now launches visibly and keeps every assertion. Three runs failed on `MainWindowHandle 0` before the fix.
+- [x] Network destination digest (shipped in 0.1.28, DN-063): the Network page counts remote endpoints first seen after its baseline snapshot and shows "N NEW DESTINATIONS". Baseline seeds on first success, so pre-existing connections are not labelled new. In-memory only. 1,479 tests pass.
+- [x] Network page listener inventory (unreleased, DN-062): the service snapshot now carries a bounded TCP listener list (64) with total count; the page shows endpoint, scope (ANY/LOOPBACK/INTERFACE) and port, plus a "new since page open" digest. Client validation and pipe integration coverage added. 1,479 tests pass. Not yet inspected visually.
+- [x] AMSI test timing hardened (unreleased, DN-061): 30 s waits replace 5 s waits in the active-scan test; no assertion changed. 1,479 tests pass.
+- [x] Published v0.1.27 (`e6074d0`): service and driver cross-view consistency checks plus a desktop crash fix for empty inventory pipe payloads; ZIP `8e72a8a8…`, SBOM `c6a0cc1d…`; 1,479 tests, packaged route smoke (all routes, 179 YARA rules) and window smoke passed. Continuation procedure in `docs/CONTINUATION.md`.
+- [x] Driver cross-view check (unreleased, DN-059): running driver services (WMI fallback) are compared with `Services` registry keys; 1–10 missing keys raise the same neutral consistency warning. Quiet on this machine. 1,479 tests pass.
+- [x] Service cross-view consistency check (unreleased, DN-058): SCM versus registry service lists are compared; 1–10 one-sided entries raise an advisory warning naming up to three, worded as a consistency anomaly. Quiet on this machine. 1,478 tests pass.
+- [x] Published v0.1.26 from tag `v0.1.26` (`19cbc77`): ZIP `56d35d7b…`, SBOM `aaea9757…`; 1,477 Release tests, route smoke and window smoke passed. Includes suppressions list, both foundation rounds, cursors, retention, clock integrity and alert explanations.
+- [x] Cleared-log cursor reset (unreleased, DN-056): a channel whose newest record id is lower than its stored cursor is treated as re-baselined (numbering restarted), the stale cursor is deleted, and the next capture starts fresh. Lost-window wording now says "rolled out or cleared". 1,477 tests pass; service smoke clean.
+- [x] "Why this fired" explanation wired (unreleased, DN-055): `AlertExplanation.ForAlert` explains a stored alert from its metadata (rule, channel/provider/event, record, occurrences, missing evidence, verdict boundary) and states plainly that no confidence score is inferred; clicking an Alerts row shows it in a panel. 1,477 tests pass. Panel compiled but not viewed; `DetectionExplanation` itself is still unused because alert records do not carry field lists.
+- [x] Clock integrity partly wired (unreleased, DN-054): the service stores its last wall-clock reading in `service_clock` every five minutes, reloads it on start, and a backwards jump becomes an Alerts warning. Boot-time cross-check remains unused because uptime comes from the same clock. 1,476 tests pass.
+- [x] Event-log cursors and retention accounting wired (unreleased, DN-053): `event_cursors` stores one monotonic cursor per channel, saved only after a successful ingest; the service compares it with the log's oldest record and turns a rolled-out window into an Alerts warning. `alert_evictions` records pruned alerts per day, and every snapshot carries an `AlertRetentionSummary` whose warnings show in Alerts. 1,475 tests pass; service starts and refreshes without exception.
+- [x] Fifteen second-round foundations (unreleased, DN-052): event-log cursors and catch-up, egress novelty baseline, clock integrity, cross-view inventory diff, rule coverage/silence, per-process mitigation posture, metered feed scheduling, replay diff, retention accounting, detection explanations, onboarding steps, update staging journal, encrypted portable bundle, IDN confusables, weekly digest. Core only, 16 new tests; nothing wired. See `docs/FOLLOWUP_FOUNDATIONS_2.md`. 1,473 tests pass.
+- [x] Published v0.1.25 from tag `a7726c2` as Latest: local portable rebuilt (1,455 tests, five publishes), ZIP verified entry-by-entry, window smoke and all 43 packaged routes passed, all three GitHub asset digests match local files. ZIP 306,118,731 bytes SHA-256 `c75a3a7d13ebf2de0659c44b70354dfe1d717ad09397ba120fc3878e085c931d`.
+## 2026-11-20 fifteen follow-ups started as tested foundations (buffy)
+
+- [x] 1 Release trust: `ReleaseTrustPolicy` (invalid is always refused, unsigned only on channels that do not require signing) and `tools/release/sign-release.ps1` (RSA-3072 minimum, self-test passes). Updater wiring still waits for the offline key.
+- [x] 2 Detection value: `DetectionValueLedger` counts reviewed outcomes per source and per rule, with an insufficient-sample verdict instead of guessing.
+- [x] 3 Suppression lifecycle: `SuppressionPolicy` adds scope, 90-day default expiry, match counting and warnings when a suppression hides a CRITICAL match.
+- [x] 3 wired: the alert store gained additive `expires_at_utc`/`matches_since_grant` columns; an expired suppression stops hiding new matches, every hidden match is counted, re-arm clears expiry, and the Alerts page shows active/expired suppression notices without mislabelling them as a storage outage. Still open: per-subject scope and an explicit renewal action (re-arm works).
+- [x] 4 Supply-chain self-check: `ComponentVulnerabilityMatcher` matches shipped SBOM components against advisory ranges using the existing version comparison.
+- [x] 5 Tamper-evidence: `TrustedContentIntegrity` (unexpected rule files are violations) and `AuditAnchorPolicy` (truncation/rewrite detection against an external anchor).
+- [x] 6 Durable change ledger: `ChangeLedger` keeps a bounded, serializable, deduplicated history so "what changed" survives restarts.
+- [x] 7 Durable provenance: `AlertProvenance`/`AlertProvenancePolicy`; missing provenance is Unknown, never Current.
+- [x] 8 Diagnostics bundle: `DiagnosticsBundle` redacts profile paths, auth headers and long tokens, with per-section and total bounds.
+- [x] 9 Blind-spot diagnosis: `BlindSpotDiagnosis` ranks blind before degraded and drops ready checks.
+- [x] 10 Operator metrics: `AlertOperationsMetrics` (median acknowledge, p95 open age, noisiest rules); acknowledgement timestamps are not persisted yet, so callers must supply them.
+- [x] 11 ARM64 honesty: `ScannerArchitectureSupport` reports native, managed fallback or unavailable per architecture; none of these is a claim that an arm64 build exists.
+- [x] 12 Least privilege: `ServiceIdentityPolicy` refuses Everyone/Authenticated Users/Users/Guests ACL SIDs and lists installed-mode requirements.
+- [x] 13 Rescue kit: `RescueKitPlan` builds a read-only plan and refuses any step that changes the system.
+- [x] 14 Refresh budgets: `RefreshBudget` computes per-route p95 against a budget and a bounded quiet-mode factor.
+- [x] 15 Verifiable case packs: `CasePackRedaction` preview (user content and secrets always excluded) and `CasePackSignature` over the release verifier.
+- [x] 1,453 tests pass (17 new); Debug build clean. Details and remaining wiring in `docs/FOLLOWUP_FOUNDATIONS.md`.
+## 2026-11-19 0.1.24: verified feeds and trust foundations (buffy)
+
+- [x] 58 active sources; six TweetFeed lists live; four dead sources retired (ThreatFox/URLhaus/MalwareBazaar 410, PhishTank signed redirect).
+- [x] Foundation modules with tests: manifest signature verification, install integrity, feed update guard, change digest, evidence graph, behaviour baseline, encrypted-DNS detection, alert grouping, threat pack, retention policy, rule-quality budgets, index performance gate.
+- [x] Self-hosted release-gate workflow and `tools/ci/run-gates.ps1`; authenticated feed header support (`Auth-Key`).
+- [x] 1,433 tests pass; release build and package verified; v0.1.24 published from `6b76f65` as Latest (ZIP SHA-256 `56a22707f733c13dc5c8002c66be070c60a324442e1d35e48fe45d07c06eb812`).
+- [x] Grouped repeated findings in Alerts: same source and subject collapse into one row with count, severity and span; a Filter button narrows the list to that exact finding. Individual triage state is unchanged.
+- [x] Evidence graph in the investigation timeline: case-scoped nodes for the finding, its evidence/related alerts, techniques, providers and indicators, with evidence edges ranked first. Nothing is persisted.
+- [x] Change digest in Persistence review: added and removed listed autostart, task and driver items against the previous scan of the view (the service baseline only reports additions and modifications).
+- [ ] Persisted destination history across service restarts (the Network page digests new remote destinations per page lifetime only; no persistence claim).
+- [ ] Sign releases: key custody, signed manifest, updater enforcement (see `docs/RELEASE_TRUST.md`).
+- [x] Settings accepts a free abuse.ch Auth-Key (DPAPI, feed-only so lookups never see it). ThreatFox, URLhaus and MalwareBazaar activate, download with the `Auth-Key` header and appear with their real state; without a key they are never requested and the snapshot says why. PhishTank stays retired because no key fixes its expiring redirect. Verified with a fake key against a recording handler; a real key is not exercised in CI.
+- [ ] Run the self-hosted workflow after registering a runner; hosted Actions remains billing-blocked.
+
+## 2026-11-19 feed truthfulness slice (buffy)
+
+- [x] Validate every catalog endpoint live; retire `threatfox`, `urlhaus`, `malwarebazaar` (HTTP 410 without a free abuse.ch Auth-Key) and `phishtank` (302 to an expiring signed CDN URL). Retired entries stay catalogued for historical labels and are never downloaded.
+- [x] Add six live TweetFeed CC0 blocklists (domains, corroborated domains, IPs, corroborated IPs, URLs, SHA-256); catalog is 58 active sources.
+- [x] Add Spamhaus ASN-DROP as a network-owner source: every connection now carries whether its autonomous system is listed as bulletproof or criminal hosting, worded as a property of routing and never as a program verdict. OffSeq Mirage (CC BY 4.0) honeypot addresses added; Threatview MD5 retired after HTTP 200 with 0 bytes; catalog is 59 active sources. Rejected sources and the remaining gaps are in [`docs/RESEARCH_2026-11-23.md`](docs/RESEARCH_2026-11-23.md).
+- [x] Make the DNS novelty baseline bounded and deterministic: least-recently-resolved eviction instead of an arbitrary subset (which let the same DGA name re-alert), first-seen and last-seen dates per hash, and a first-sighting count on the DNS page that says it is local, not registration age.
+- [x] Local account inventory: every local user and Administrators membership in the persistence baseline, with T1136.001 findings for a new account or privilege change, read-only and unelevated.
+- [ ] Global newly observed domains (first seen today in certificate transparency or SANS ISC) remain the highest-value missing signal; blocked on a licence decision because the public ISC data is CC BY-NC-SA.
+- [x] Fix a fuzz-found `Uri.TryCreate` crash (`IndexOutOfRangeException`) in `UrlHost`.
+- [x] 1,404 tests pass; opt-in live download/parse passes for all 57 downloadable feeds.
+- [ ] Optional: add a free abuse.ch `Auth-Key` setting and authenticated fetch to restore ThreatFox, URLhaus and MalwareBazaar.
+
+## 2026-11-19 completed slice (DN-045)
+
+- [x] Parse NVD range fields and evaluate real affected versions (inclusive/exclusive bounds, exact versions, pre-release ordering).
+- [x] Extend the IPv4/IPv6 privacy filter for reserved and special-purpose space.
+- [x] Tighten DGA scoring for non-routable, service-record and punycode names; whole-label dictionary matching.
+- [x] Add ordered cross-source correlations (account creation->group change, Defender detection->service install, failed-logon burst->RDP auth).
+- [x] Release build clean; 1,397 tests passed.
+
 ## 2026-10-18 active milestone
 
-- [x] DN-041: threat-feed expansion — 11 new feeds (PhishTank CSV-URL, ET Botnet C2/DShield/CI Army/Tor with 30-day age policies, TweetFeed community domains/IPs/URLs/SHA-256 + corroborated subsets), CsvUrl parser format, expanded snapshot bounds (feeds <= 128). Committed as 7f67186.
-- [x] DN-042: WindowsUpdateSearchBatch rejects incomplete/failed WUA searches before offers are read or installed; fail-closed behavior verified by existing tests. Committed as 7f67186.
-- [x] Cooling fan-control tab — per-channel motherboard/GPU fan control via LibreHardwareMonitor + PawnIO driver, BIOS/manual/curve modes, fail-safe speed, elevation required, wired into navigation and capabilities.json. Committed as 7f67186.
-- [x] Visuals expansion: 16 new Skia themes (36 total) in `VisualThemesMore.cs` / `VisualThemesMore2.cs`, theme accent colours, saturation grade, always-on chromatic fringe, accent beat flash, extra dust plus bokeh layer; picker/docs/capabilities updated; Debug build 0 errors and 1387 tests pass; committed on main with this change.
-- [x] Visuals fullscreen fixes: the overlay now opens on the display holding the main window (Dell) instead of the primary, the frame timer keeps ticking/invalidating the fullscreen canvas so the show no longer freezes, Esc restores focus, and closing Downpour closes the overlay (no zombie process). Verified live with distinct screen captures and a close-while-fullscreen run; Debug build 0 errors and 1387 tests pass. Commits ac8d884, 3283416, 4bb33bf, b82aecf.
-- [ ] Validate and publish v0.1.23 from exact committed source; retain v0.1.22 as Latest until all release gates pass.
+- [ ] DN-041: finish publication-age policy, full HaGeZi coverage, compact index and complete paged local browsing; verify actual full payload, source attribution and resource use.
+- [ ] DN-042: reject incomplete WUA installer searches before claiming no updates or installing a partial set.
+- [x] Validate and publish v0.1.23 from exact committed source (`4dc86b7`) as Latest; 1,397 tests, window and 43-route smoke passed, ZIP/SBOM/SHA256SUMS digests verified. ZIP SHA-256 `4327397a1d31772e9e6c19acd3800ce850f1388e5d12a2bf9538b4e51dbd2c33`.
 - [ ] Add durable source provenance to persisted central alerts so expired evidence from earlier service sessions can be re-evaluated without guessing identities.
 - [ ] Direct-operation follow-ups: protected-log access through a typed UAC broker; exact-offer driver installation and cancellable WUA search; SMB1 optional-feature servicing with native DISM. Implement denial, audit, timeout and rollback behavior before enabling privileged operations.
 
@@ -17,9 +186,8 @@
 - [x] Add ten useful source data paths and verify real downloads against the production parser/local index.
 - [x] Complete feed type/budget/verdict regressions; 1,308 Debug and clean Release tests; final five-app package, 43 native routes, YARA and integrity acceptance.
 - [x] Publish v0.1.22 at 8fc67d3 as Latest; remote tag and all three asset digests verified; failed candidate evidence preserved.
-- [x] DN-041 next: durable source provenance for persisted central alerts — SecurityAlert contract gains SourceId/Name/PublishedAt/ExpiresAt/FreshnessState; alert store schema v3; SecurityFindingMapper and ThreatDatabaseService wire provenance through; UpdateSourceProvenanceAsync for re-evaluation. Committed as 58caa7f.
-- [x] DN-042 remaining: cancellable WUA search — WindowsUpdateSearchBatch.AddResult accepts CancellationToken; WindowsUpdateInstaller.Run/RunSta thread cancellation through search/download/install; Fixer timeout linked to CancellationTokenSource. Committed as 62f1cb8.
-- [ ] DN-042 remaining: targeted driver install, privileged rescan and recovery acceptance.
+- [ ] DN-041 next: published timestamps/expiry, dependency-aware source provenance, multi-million-record storage and measured incremental coverage; no arbitrary source-count ceiling.
+- [ ] DN-042 remaining: targeted driver install, cancellable WUA search, privileged rescan and recovery acceptance.
 
 
 ## 2026-10-09 active milestone
@@ -508,7 +676,7 @@ This checklist tracks current implementation state; the detailed order, dependen
 - [x] Publish v0.1.16 to the configured GitHub repository, verify asset digest, smoke-test desktop/service/scanner, and record release evidence (remote tag/latest/digests match).
 - [x] Replace the CIS route's generated protection metrics with real measured alert/source status and bounded explicit package-integrity checks (e8ce959; 893 working-tree tests; full adaptive/deception parity remains).
 - [x] Package and publish v0.1.17 with measured CIS and verify actual whole-package integrity and remote asset hashes (e8ce959; 870 clean Release tests; all remote assets match).
+- [x] Publish v0.1.29 from `c942195` with listener process attribution and verify tag, Latest, and all three asset digests (1,481 Release tests; package, full route smoke and window smoke passed).
 - [ ] Continue complete v29 parity: real detection/correlation and sensors, admin elevation, recovery-safe actions, driver lifecycle, operational AEGIS/advanced workflows, installer/signing/accessibility. Demonstration metrics do not count as protection. Host-isolation draft remains gated by the four merge blockers in `docs/AGENT_COORDINATION.md`.
 
 Resume from the newest SHARED_CONTEXT checkpoint; do not treat historical completion claims or route presence as full functional parity.
-- [x] Dashboard now has a **START VISUALS** button that opens the Visuals tab and starts the show, and the Visuals tab grew twelve game-inspired scenes (Slab City, Night Garage, Heat Pursuit, Canyon Run, Festival Run, Crash Lab, Loop Track, Wasteland, Palm Sunset, Drift Smoke, Voxel World, Rally Stage); all 48 themes render and animate in a headless harness and the shortcut was verified with UIA.

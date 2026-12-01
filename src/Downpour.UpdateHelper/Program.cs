@@ -22,8 +22,16 @@ internal static class Program
         {
             var logPath = WriteErrorLog(exception);
             var detail = exception.Message.Length > 1200 ? exception.Message[..1200] : exception.Message;
-            var message = "Downpour could not complete the update. Existing package files were restored where possible. " +
-                $"Details: {exception.GetType().Name}: {detail}" +
+            // The applier already tried every restore; the report says how many worked and names the ones that did not,
+            // so the dialog never falls back to "restored where possible". An exception thrown before Apply means no
+            // installed file was touched at all.
+            var report = (exception as StagedUpdateApplyException)?.Report;
+            var recovery = report?.Describe() ?? "No package file was replaced; the installed build is untouched.";
+            var message = $"Downpour could not complete the update. {recovery}" +
+                (report is { NotRestored.Count: > 0 }
+                    ? " Extract the portable package again before relying on this installation."
+                    : "") +
+                $" Details: {exception.GetType().Name}: {detail}" +
                 (logPath is null ? "" : $"\n\nLog: {logPath}") +
                 "\n\nIf the app does not reopen, launch Downpour.Desktop.exe from its portable folder.";
             MessageBoxW(IntPtr.Zero, message, "Downpour update", 0x10);
@@ -83,56 +91,50 @@ internal static class Program
         }
         if (!manifest.Files.ContainsKey("Downpour.Desktop.exe") || !manifest.Files.ContainsKey("service/Downpour.Service.exe"))
             throw new InvalidDataException("The staged update is missing required executables.");
+        RequireStagedJournal(releaseVersion.ToString(3));
 
         Directory.CreateDirectory(backup);
         EnsureNoReparsePath(root, backup);
-        var changed = new List<(string Destination, string? Backup)>();
         try
         {
-            foreach (var relative in manifest.Files.Keys)
+            StagedUpdateApplier.Apply(root, stage, backup, manifest.Files.Keys.ToArray(), () =>
             {
-                var localRelative = relative.Replace('/', Path.DirectorySeparatorChar);
-                var destination = Path.GetFullPath(Path.Combine(root, localRelative));
-                if (!UpdatePathPolicy.IsStrictChildPath(root, destination))
-                    throw new InvalidDataException("The staged update escaped the application folder.");
-                var stagedFile = Path.Combine(stage, localRelative);
-                var backupFile = Path.Combine(backup, localRelative);
-                EnsureNoReparsePath(root, destination);
-                Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-                EnsureNoReparsePath(root, destination);
-                string? backupPath = null;
-                if (File.Exists(destination))
-                {
-                    Directory.CreateDirectory(Path.GetDirectoryName(backupFile)!);
-                    EnsureNoReparsePath(root, backupFile);
-                    File.Copy(destination, backupFile, overwrite: false);
-                    backupPath = backupFile;
-                }
-                changed.Add((destination, backupPath));
-                var temporary = destination + ".downpour-update-" + Guid.NewGuid().ToString("N");
-                File.Copy(stagedFile, temporary, overwrite: false);
-                File.Move(temporary, destination, overwrite: true);
-            }
-
-            var restarted = Process.Start(new ProcessStartInfo(executable) { UseShellExecute = false, WorkingDirectory = root });
-            if (restarted is null) throw new InvalidOperationException("The updated Downpour app could not be restarted.");
-            restarted.Dispose();
+                var restarted = Process.Start(new ProcessStartInfo(executable) { UseShellExecute = false, WorkingDirectory = root });
+                if (restarted is null) throw new InvalidOperationException("The updated Downpour app could not be restarted.");
+                restarted.Dispose();
+            });
             TryDeleteDirectory(stateRoot);
+            TryRecordJournal(UpdateState.Applied, $"Applied {manifest.Tag} and restarted Downpour.");
         }
-        catch
+        catch (Exception exception)
         {
-            for (var index = changed.Count - 1; index >= 0; index--)
-            {
-                var (destination, backupFile) = changed[index];
-                try
-                {
-                    if (backupFile is not null && File.Exists(backupFile)) File.Copy(backupFile, destination, overwrite: true);
-                    else if (File.Exists(destination)) File.Delete(destination);
-                }
-                catch { }
-            }
+            // The applier has already restored what it could; the journal records the count rather than "where possible".
+            var report = (exception as StagedUpdateApplyException)?.Report;
+            TryRecordJournal(UpdateState.RolledBack, report is null
+                ? "Apply failed before any installed file was replaced; nothing needed to be restored."
+                : report.Describe());
             throw;
         }
+    }
+
+    /// <summary>Refuses to apply a package the journal does not call staged; a corrupt journal fails closed.</summary>
+    private static void RequireStagedJournal(string version)
+    {
+        try
+        {
+            UpdateJournalStore.RequireStaged(UpdateJournalStore.Load(UpdateJournalStore.DefaultPath), version);
+        }
+        catch (Exception exception) when (exception is InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            throw new InvalidDataException("The staged update has no matching journal record. Check for updates again to restage it.", exception);
+        }
+    }
+
+    private static void TryRecordJournal(UpdateState state, string detail)
+    {
+        try { UpdateJournalStore.Advance(UpdateJournalStore.DefaultPath, state, DateTimeOffset.UtcNow, detail); }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException
+            or InvalidOperationException or ArgumentException) { }
     }
 
     private static void EnsureNoReparsePoints(string root, string state, string stage)

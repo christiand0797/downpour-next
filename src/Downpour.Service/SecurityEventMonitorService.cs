@@ -1,4 +1,5 @@
 using Downpour.Contracts;
+using Downpour.Core;
 
 namespace Downpour.Service;
 
@@ -13,6 +14,9 @@ public sealed class SecurityEventMonitorService(
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(15);
     private bool _alertStoreReady;
+    private IReadOnlyDictionary<string, EventCursor> _cursors = new Dictionary<string, EventCursor>(StringComparer.OrdinalIgnoreCase);
+    private DateTimeOffset? _lastClockReading;
+    private DateTimeOffset _clockSavedAt;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -21,9 +25,22 @@ public sealed class SecurityEventMonitorService(
         while (!stoppingToken.IsCancellationRequested)
         {
             SecurityEventSnapshot? snapshot = null;
+            EventLogCapture? capture = null;
             try
             {
-                snapshot = await Task.Run(provider.Capture, stoppingToken);
+                var previous = _cursors;
+                capture = await Task.Run(() => provider.CaptureWithCursors(previous), stoppingToken);
+                snapshot = capture.Snapshot;
+                // A backwards wall clock can revive expired evidence and reorder history, so it is said out loud.
+                var clockNow = DateTimeOffset.UtcNow;
+                var finding = ClockIntegrity.Evaluate(new ClockEvidence(
+                    clockNow, _lastClockReading, TimeSpan.FromMilliseconds(Environment.TickCount64), BootUtc: null));
+                if (finding.Verdict is ClockVerdict.BackwardJump or ClockVerdict.MonotonicMismatch)
+                    snapshot = snapshot with
+                    {
+                        Warnings = snapshot.Warnings.Concat([$"System clock: {finding.Detail}"]).Take(64).ToArray()
+                    };
+                _lastClockReading = clockNow;
                 snapshot = snapshot with
                 {
                     Warnings = snapshot.Warnings.Concat(pushStatus.GetWarnings()).Distinct(StringComparer.Ordinal).Take(64).ToArray()
@@ -51,6 +68,28 @@ public sealed class SecurityEventMonitorService(
                     try
                     {
                         await alerts.IngestAsync(snapshot, stoppingToken);
+                        // Readability decides whether a quiet rule is quiet or blind, so it is stored with the alerts.
+                        if (capture?.Channels is { Count: > 0 } channelHealth)
+                            await alerts.SaveChannelHealthAsync(channelHealth, stoppingToken);
+                        if (capture is { Resets.Count: > 0 } cleared)
+                        {
+                            foreach (var logName in cleared.Resets)
+                            {
+                                await alerts.DeleteEventCursorAsync(logName, stoppingToken);
+                                _cursors = _cursors.Where(pair => !string.Equals(pair.Key, logName, StringComparison.OrdinalIgnoreCase))
+                                    .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
+                            }
+                        }
+                        if (capture is { Cursors.Count: > 0 } advanced)
+                        {
+                            await alerts.SaveEventCursorsAsync(advanced.Cursors, stoppingToken);
+                            _cursors = advanced.Cursors.ToDictionary(cursor => cursor.LogName, StringComparer.OrdinalIgnoreCase);
+                        }
+                        if (_lastClockReading is { } clockReading && clockReading - _clockSavedAt > TimeSpan.FromMinutes(5))
+                        {
+                            await alerts.SaveClockReadingAsync(clockReading, stoppingToken);
+                            _clockSavedAt = clockReading;
+                        }
                         await PublishAlertSnapshotAsync(snapshot, stoppingToken);
                     }
                     catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -85,6 +124,9 @@ public sealed class SecurityEventMonitorService(
         try
         {
             await alerts.InitializeAsync(token);
+            _cursors = await alerts.ReadEventCursorsAsync(token);
+            _lastClockReading = await alerts.ReadClockReadingAsync(token);
+            _clockSavedAt = _lastClockReading ?? DateTimeOffset.MinValue;
             var initial = await alerts.ReadSnapshotAsync(token);
             alertSnapshots.Publish(initial with { Warnings = ["Waiting for the first Windows event monitor refresh."] });
             _alertStoreReady = true;
@@ -105,7 +147,8 @@ public sealed class SecurityEventMonitorService(
         var warnings = source.Warnings.ToList();
         if (source.SourcesQueried < 7)
             warnings.Add($"Only {source.SourcesQueried} of 7 allow-listed event channels were readable during the latest refresh.");
-        alertSnapshots.Publish(current with { Warnings = warnings.Take(32).ToArray() });
+        if (current.Retention is { } retention) warnings.AddRange(retention.Warnings);
+        alertSnapshots.Publish(current with { Warnings = warnings.Distinct(StringComparer.Ordinal).Take(32).ToArray() });
     }
 
     private async Task PublishAlertWarningAsync(string warning, CancellationToken token)
