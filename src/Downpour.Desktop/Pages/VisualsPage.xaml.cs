@@ -141,13 +141,17 @@ public sealed partial class VisualsPage : Page
         {
             if (!_session.Running) return;
             _session.Tick();
-            Surface.Invalidate();
+            // While the dedicated fullscreen window is open it is the visible surface; the page canvas
+            // behind it must not keep compositing a second copy of the show.
+            if (_isFullscreen) _fullscreenWindow?.Invalidate();
+            else Surface.Invalidate();
         };
         return timer;
     }
 
     private void StopVisuals(string message)
     {
+        _fullscreenWindow?.Close();
         _frameTimer?.Stop();
         _session.Stop();
         StagePlaceholder.Visibility = Visibility.Visible;
@@ -205,7 +209,6 @@ public sealed partial class VisualsPage : Page
         if (_isFullscreen || !_session.Running) return;
 
         _isFullscreen = true;
-        _frameTimer?.Stop();
 
         var fullscreenWindow = new VisualsFullscreenWindow();
         _fullscreenWindow = fullscreenWindow;
@@ -214,13 +217,14 @@ public sealed partial class VisualsPage : Page
         {
             _isFullscreen = false;
             _fullscreenWindow = null;
-            _frameTimer?.Start();
+            Surface.Invalidate();
             SetStatus("Live", "Visuals running");
         };
 
         fullscreenWindow.AttachAndShow(
             e => _session.DrawFullscreen(e.Surface.Canvas, e.Info, e.Info.Width, e.Info.Height),
-            _session.Title + " · " + _session.SourceLabel);
+            _session.Title + " · " + _session.SourceLabel,
+            FullscreenBounds());
 
         SetStatus("Fullscreen", "Press F11 or Esc to exit");
     }
@@ -230,8 +234,24 @@ public sealed partial class VisualsPage : Page
         if (!_isFullscreen) return;
         _fullscreenWindow?.Close();
         _fullscreenWindow = null;
-        _frameTimer?.Start();
+        Surface.Invalidate();
         SetStatus("Live", "Visuals running");
+    }
+
+    /// <summary>The work area of the display that currently holds the main window.</summary>
+    private static Windows.Graphics.RectInt32 FullscreenBounds()
+    {
+        try
+        {
+            var windowId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(App.MainWindowHandle);
+            return Microsoft.UI.Windowing.DisplayArea
+                .GetFromWindowId(windowId, Microsoft.UI.Windowing.DisplayAreaFallback.Primary)
+                .WorkArea;
+        }
+        catch
+        {
+            return Microsoft.UI.Windowing.DisplayArea.Primary.WorkArea;
+        }
     }
 
     private VisualsFullscreenWindow? _fullscreenWindow;

@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Windowing;
 using SkiaSharp;
 using SkiaSharp.Views.Windows;
+using Windows.Graphics;
 
 namespace Downpour_Desktop.Pages;
 
@@ -46,7 +47,7 @@ public sealed class VisualsFullscreenWindow : Window
     /// <summary>
     /// Install the paint handler and then show the window fullscreen.
     /// </summary>
-    public void AttachAndShow(Action<SKPaintSurfaceEventArgs> onPaint, string titleBarLabel)
+    public void AttachAndShow(Action<SKPaintSurfaceEventArgs> onPaint, string titleBarLabel, RectInt32 bounds)
     {
         _canvas.PaintSurface += (sender, e) =>
         {
@@ -55,6 +56,10 @@ public sealed class VisualsFullscreenWindow : Window
         };
 
         TitleBarLabel = titleBarLabel;
+
+        // Place the window on the display that owns the main window before it is shown, so it does not
+        // flash on (or stay on) the primary display when Downpour is running on another monitor.
+        try { AppWindow.MoveAndResize(bounds); } catch { /* the Activated handler retries below */ }
 
         Activated += (_, args) =>
         {
@@ -73,6 +78,7 @@ public sealed class VisualsFullscreenWindow : Window
                 presenter.IsMaximizable = false;
                 presenter.IsMinimizable = false;
                 AppWindow.SetPresenter(presenter);
+                AppWindow.MoveAndResize(bounds);
                 presenter.Maximize();
             }
             catch
@@ -92,6 +98,9 @@ public sealed class VisualsFullscreenWindow : Window
 
         Activate();
     }
+
+    /// <summary>Ask the hosted canvas to paint the next frame.</summary>
+    public void Invalidate() => _canvas.Invalidate();
 
     public string TitleBarLabel
     {

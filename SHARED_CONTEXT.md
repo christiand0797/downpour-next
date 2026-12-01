@@ -1375,3 +1375,20 @@ Owner request: "enhance all visuals add many many more etc".
 - Verified: `dotnet build Downpour.slnx -c Debug` -> 0 errors; `dotnet test Downpour.slnx -c Debug` ->
   1387 passed, 0 failed; the app was then driven with UI Automation, selecting new themes from the picker and
   cycling the show, with the window alive and no new crash-log entry.
+
+## Checkpoint 2026-12-01: fullscreen follows the app's monitor and keeps animating
+
+Owner reports after moving Downpour to the Dell monitor: F11 fullscreen opened on the primary display, and the
+picture froze once fullscreen.
+
+- `VisualsPage.EnterFullscreen` now asks `DisplayArea.GetFromWindowId(...)` for the **main window** and passes
+  that display's work area into `VisualsFullscreenWindow`, which moves/resizes there before it is shown and again
+  before maximizing. The overlay therefore opens on the display holding Downpour (Dell in the reported case)
+  instead of whichever display Windows picked.
+- The 60 fps `DispatcherQueueTimer` is no longer stopped on entering fullscreen. Each tick calls
+  `_session.Tick()` and then invalidates the fullscreen canvas while the overlay is open (or the page canvas when
+  it is not), so the picture keeps animating. Leaving fullscreen or closing it invalidates the page canvas again,
+  and stopping the session closes the overlay.
+- Verified on this machine: app moved to the Dell (`\.\DISPLAY8`, 2400x1350 at 2400,0), visuals started, F11.
+  UIA reports the overlay at 2396,-4 2408x1358 title `GALAXY · ... loopback`; three screen captures 1.4 s apart
+  have different hashes (animating); no new crash-log entry; Debug build 0 errors.
