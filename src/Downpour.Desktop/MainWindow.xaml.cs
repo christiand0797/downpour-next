@@ -445,6 +445,23 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>Navigates to a route by id (used when a notification is clicked).</summary>
+    /// <summary>
+    /// Moves the maximized shell onto the requested display (1-based, in DisplayArea order) before a route is shown.
+    /// A bad index leaves the window where Windows placed it; placement is never worth failing startup over.
+    /// </summary>
+    internal void PlaceOnDisplay(int oneBasedIndex)
+    {
+        try
+        {
+            var areas = Microsoft.UI.Windowing.DisplayArea.FindAll();
+            if (oneBasedIndex < 1 || oneBasedIndex > areas.Count) return;
+            AppWindow.MoveAndResize(areas[oneBasedIndex - 1].WorkArea);
+            if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter) presenter.Maximize();
+            UpdateMaximizedInset();
+        }
+        catch { /* the window keeps the display Windows chose */ }
+    }
+
     /// <summary>Keeps the first window inside the usable screen area (above the taskbar), centered.</summary>
     private void FitToWorkArea()
     {

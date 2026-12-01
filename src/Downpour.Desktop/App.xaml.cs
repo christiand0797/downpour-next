@@ -26,6 +26,17 @@ public partial class App : Application
     /// <summary>True when the app was launched straight into the Visuals route, so the show can start itself.</summary>
     internal static bool AutoStartVisuals { get; private set; }
 
+    /// <summary>True once, when the launch also asked for the borderless Visuals overlay.</summary>
+    internal static bool AutoStartVisualsFullscreen { get; private set; }
+
+    /// <summary>Reads and clears the one-shot overlay request so leaving and returning to the tab does not reopen it.</summary>
+    internal static bool ConsumeAutoStartVisualsFullscreen()
+    {
+        var requested = AutoStartVisualsFullscreen;
+        AutoStartVisualsFullscreen = false;
+        return requested;
+    }
+
 
     internal static string SensorServiceStatusHint { get; private set; } =
         "The desktop app is running; sensor-service startup has not completed.";
@@ -162,11 +173,13 @@ public partial class App : Application
         _ = _sensorService.EnsureRunningAsync();
         // A shortcut may open a registered route. ShowRoute resolves only catalogued pages;
         // arguments never become commands, paths, or service operations.
-        var launchArguments = Environment.GetCommandLineArgs();
-        if (launchArguments.Length == 3 && launchArguments[1] == "--open-route" && launchArguments[2].Length <= 64)
+        var launch = Downpour.Core.DesktopLaunchOptions.Parse(Environment.GetCommandLineArgs());
+        if (launch.RouteId is { } route)
         {
-            AutoStartVisuals = launchArguments[2].Equals("visuals", StringComparison.OrdinalIgnoreCase);
-            NavigateToRoute(launchArguments[2]);
+            AutoStartVisuals = route.Equals("visuals", StringComparison.OrdinalIgnoreCase);
+            AutoStartVisualsFullscreen = launch.VisualsFullscreen;
+            if (launch.DisplayIndex is { } display) (_window as MainWindow)?.PlaceOnDisplay(display);
+            NavigateToRoute(route);
         }
     }
 }

@@ -2070,7 +2070,7 @@
     {
       "id": "DN-104",
       "title": "Restore or correct the documented release-channel tooling",
-      "status": "queued",
+      "status": "in_progress",
       "priority": "high",
       "files": [
         "tools/release/Cut-Release.ps1",
@@ -2086,7 +2086,7 @@
         "No release is published from an unverified script",
         "Nightly registration and pruning behavior is documented with a dry-run check"
       ],
-      "notes": "Found during DN-103 audit: tools/release contains only sign-release.ps1; the release-channel commands supplied with this chat's project instructions are absent from the repository. AGENTS.md itself has no release-channel section."
+      "notes": "Claimed 2026-12-01: implementing the five named scripts from the existing Build-Portable.ps1, tools/ci gates and sign-release.ps1 foundations. Verification will run the nightly pipeline locally with -NoPublish, exercise both preflight refusals and a scheduled-task register/unregister, and leave online publish unexercised until the owner authorizes a release."
     }
   ]
 }

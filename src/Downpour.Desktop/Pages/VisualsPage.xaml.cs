@@ -63,6 +63,7 @@ public sealed partial class VisualsPage : Page
         if ((App.AutoStartVisuals || requested) && !_session.Running)
         {
             StartVisuals();
+            if (_session.Running && App.ConsumeAutoStartVisualsFullscreen()) EnterFullscreen();
             return;
         }
         if (_resumeOnReturn && !_session.Running) StartVisuals();
