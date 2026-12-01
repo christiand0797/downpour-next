@@ -1412,8 +1412,8 @@ picture froze once fullscreen.
 - The Dashboard header has a **START VISUALS** button next to the rain-mode button. It calls
   `App.NavigateToRoute("visuals", true)`; `VisualsPage.OnNavigatedTo` reads the flag from `e.Parameter` (and still
   honours the command-line `AutoStartVisuals`). There is no pending static request, so a failed navigation cannot
-  start the show later. Commits `ef612c1`, `e8ded40` and `aa543c7` are pushed; the navigation-parameter/picker
-  refactor is the latest commit.
+  start the show later. Commits `ef612c1`, `e8ded40`, `aa543c7` and `0621624` are pushed; `0621624` is the latest
+  code commit (the handoff note is the docs commit on top).
 - `Visuals/VisualThemesGames.cs` adds twelve original scene studies inspired by the games in the library, drawn only
   from Skia primitives (no game art/logos): Slab City (lowriders), Night Garage (tuner bay), Heat Pursuit (pursuit
   lights), Canyon Run, Festival Run (stage/lasers/crowd), Crash Lab (wireframe crash lab), Loop Track (orange loops),

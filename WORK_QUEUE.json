@@ -940,7 +940,7 @@
         "The new scenes use no copyrighted game assets, logos or trademarks",
         "Theme titles are original; game references live only in documentation"
       ],
-      "notes": "Dashboard START VISUALS navigates with a start flag consumed from the page parameter; the picker is derived from VisualShow.Catalog (49 entries: shuffle + 48 themes). New themes: slab-city, night-garage, heat-pursuit, canyon, festival-run, crash-lab, loop-track, wasteland, palm-sunset, drift-smoke, voxel-world, rally-stage. Audit fixes: capabilities.json lists 48 scenes, AGENT_REGISTRY updated, original titles, shared glow, filled Heat Pursuit lanes, visible Festival Run crowd, richer Crash Lab/Wasteland, navigation success signalling. Debug build 0 errors; 1387 tests pass; 48/48 render; 238/240 transitions; median scene cost 2.3-8.2 ms; UIA Status=Live."
+      "notes": "Dashboard START VISUALS navigates with a start flag consumed from the page parameter; the picker is derived from VisualShow.Catalog (49 entries: shuffle + 48 themes). New themes: slab-city, night-garage, heat-pursuit, canyon, festival-run, crash-lab, loop-track, wasteland, palm-sunset, drift-smoke, voxel-world, rally-stage. Audit fixes: capabilities.json lists 48 scenes, AGENT_REGISTRY updated, original titles, shared glow, filled Heat Pursuit lanes, visible Festival Run crowd, richer Crash Lab/Wasteland, navigation success signalling. Debug build 0 errors; 1387 tests pass; 48/48 render; 238/240 transitions; median scene cost 2.3-8.2 ms; UIA Status=Live; latest commit 0621624."
     }
   ]
 }
