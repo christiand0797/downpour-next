@@ -221,10 +221,10 @@
     {
       "id": "buffy-visuals",
       "role": "agent",
-      "taskId": "DN-112",
-      "status": "idle",
-      "heartbeatUtc": "2026-12-02T19:43:02Z",
-      "notes": "DN-112 verified locally and handed off idle: shared pre-tinted bokeh, constant key light, anamorphic streak, segmented glitch, stereo dust, accent sparks and HUD refinements, plus richer mandala and constellation families. Solution build clean; 1,585/1,585 tests; catalog-rendered=100 with zero errors. Build output (08:02:41) is newer than the last source edit (07:59:27), and the enhanced build is still running fullscreen on the Dell (PID 35040, 1926x1086 at 1917,-3, responding). Source is committed as a9ae0ae and pushed to main; DN-109 through DN-112 are completed in WORK_QUEUE.json."
+      "taskId": "DN-114",
+      "status": "active",
+      "heartbeatUtc": "2026-12-02T23:38:53Z",
+      "notes": "DN-114: N/P and the arrow keys change the Visuals theme in the tab and the fullscreen overlay. ThemeCycle.StepSelection in Core owns the shuffle start and wrapping (twelve tests); the shell routes keys through IRouteShortcuts and VisualsShortcuts. Two audit passes fixed shuffle pinning, duplicated key ownership, the wrap boundary no-op and a stale docs sentence. Debug build 0 warnings/0 errors; 1,595/1,595 tests. Real key presses not exercised."
     }
   ]
 }

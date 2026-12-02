@@ -34,7 +34,7 @@
 
             <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
                 <ComboBox x:Name="ThemePicker" MinWidth="196" VerticalAlignment="Center" SelectionChanged="ThemePicker_SelectionChanged" />
-                <Button x:Name="SkipButton" Content="Next theme" Click="Skip_Click" IsEnabled="False" />
+                <Button x:Name="NextThemeButton" Content="Next theme" Click="NextTheme_Click" />
                 <Button x:Name="StartButton" Content="Start visuals" Click="Start_Click" Style="{StaticResource AccentButtonStyle}" />
             </StackPanel>
         </Grid>

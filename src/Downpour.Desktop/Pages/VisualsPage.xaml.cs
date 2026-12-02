@@ -52,10 +52,8 @@ public sealed partial class VisualsPage : Page, IRouteShortcuts
     {
         InitializeComponent();
         NavigationCacheMode = NavigationCacheMode.Required;
-        _suppressThemeStatus = true;
         ThemePicker.ItemsSource = Choices.Select(choice => choice.Label).ToList();
         ThemePicker.SelectedIndex = 0;
-        _suppressThemeStatus = false;
     }
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
@@ -93,12 +91,13 @@ public sealed partial class VisualsPage : Page, IRouteShortcuts
         StartVisuals();
     }
 
-    private void Skip_Click(object sender, RoutedEventArgs e) => _session.Skip();
+    private void NextTheme_Click(object sender, RoutedEventArgs e) => StepTheme(ThemeCycle.Next);
 
     private void ThemePicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_session.Running) _session.SetThemes(SelectedThemes());
-        if (_suppressThemeStatus) return;
+        // The constructor sets the initial selection before the page is loaded; that is not a user choice.
+        if (!IsLoaded) return;
         int index = ThemePicker.SelectedIndex;
         if (index < 0 || index >= Choices.Length) return;
         SetStatus(_isFullscreen ? "Fullscreen" : _session.Running ? "Live" : "Stopped",
@@ -119,7 +118,6 @@ public sealed partial class VisualsPage : Page, IRouteShortcuts
             _frameTimer ??= CreateFrameTimer();
             _frameTimer.Start();
             StartButton.Content = "Stop visuals";
-            SkipButton.IsEnabled = true;
             Surface.Invalidate();
             SetStatus("Live", message);
         }
@@ -152,7 +150,6 @@ public sealed partial class VisualsPage : Page, IRouteShortcuts
         _fullscreenWindow?.Close();
         StagePlaceholder.Visibility = Visibility.Visible;
         StartButton.Content = "Start visuals";
-        SkipButton.IsEnabled = false;
         SetStatus("Stopped", message);
     }
 
@@ -221,12 +218,10 @@ public sealed partial class VisualsPage : Page, IRouteShortcuts
     /// </summary>
     private void StepTheme(int step)
     {
-        if (Choices.Length == 0) return;
-        int index = ThemePicker.SelectedIndex;
         int shown = ThemeIndex(_session.CurrentThemeName);
-        if (index == 0 && _session.Running && shown > 0) index = shown;
-        int target = ThemeCycle.Step(index, Choices.Length, step);
-        if (target == ThemePicker.SelectedIndex) return;
+        int target = ThemeCycle.StepSelection(
+            ThemePicker.SelectedIndex, Choices.Length - 1, shown > 0 ? shown : null, step);
+        if (target <= 0 || target >= Choices.Length) return;
         // SelectionChanged applies the choice to a running session and presents it once.
         ThemePicker.SelectedIndex = target;
     }
@@ -350,7 +345,6 @@ public sealed partial class VisualsPage : Page, IRouteShortcuts
 
     private VisualsFullscreenWindow? _fullscreenWindow;
     private long _lastFullscreenToggle;
-    private bool _suppressThemeStatus;
     private const int FullscreenToggleDebounceMilliseconds = 400;
 
 }

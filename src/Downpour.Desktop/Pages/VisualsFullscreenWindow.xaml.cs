@@ -40,10 +40,11 @@ public sealed class VisualsFullscreenWindow : Window
             // Ignore the keypress that opened this window (and its auto-repeat): focus moves to this
             // canvas while the opening key is still down, so a repeat would otherwise act immediately.
             if (e.KeyStatus.WasKeyDown) return;
-            if (Environment.TickCount64 - _shownAtTicks < 600) return;
 
             if (e.Key is Windows.System.VirtualKey.F11 or Windows.System.VirtualKey.Escape)
             {
+                // Ignore the press that opened this window; N/P below are never blocked by it.
+                if (Environment.TickCount64 - _shownAtTicks < 600) return;
                 e.Handled = true;
                 Close();
                 return;

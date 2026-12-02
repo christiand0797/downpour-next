@@ -68,8 +68,6 @@ internal sealed class NativeVisualsSession : IDisposable
         _show.Resize(VisualLayout.Width, VisualLayout.Height);
     }
 
-    public void Skip() => _show?.Skip();
-
     /// <summary>Advance audio analysis and the theme timer. Call from the UI thread before <see cref="Draw"/>.</summary>
     public void Tick()
     {

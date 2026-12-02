@@ -148,7 +148,8 @@ fires on a still scene.
   Downpour** in the same Dashboard header (committed as a9ae0ae; not in v0.1.44), starts the show and
   opens the borderless overlay immediately, with no second click; Esc or F11 returns to the page. Also **Start visuals** / **Stop visuals** in the tab; **Next theme**;
   theme picker ("All themes · shuffle" by default). **N** / **P**, or the right / left arrow keys, move the
-  selection by one theme and wrap at both ends of the list, in the tab and inside the fullscreen overlay;
+  selection by one theme and wrap across the 100 themes (shuffle stays a picker choice) in the tab and
+  inside the fullscreen overlay; **Next theme** does the same as N and works while the show is stopped;
   Ctrl/Alt are left to other shortcuts, and an open picker or a text field keeps the keys for itself. On
   shuffle, the first press pins the theme after (or before) the one on screen, so stepping continues from what
   you are watching instead of starting at the top of the list.

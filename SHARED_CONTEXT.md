@@ -2,26 +2,24 @@
 
 ## Current state (2026-12-02)
 
-- **Latest published release:** v0.1.44 (GitHub Latest, 2026-11-28). `main` now contains that tag through merge
-  `444d9b4`, so the shipped security/feed/onboarding work is no longer orphaned. The merge keeps the shipped Dashboard
-  weather, first-run setup, Visuals line and **START VISUALS** shortcut. The working tree adds the expanded theme pack
-  (to 100), Kuro, monitor choices, low-latency audio, the sharp 960/native-HUD path and **FULLSCREEN VISUALS** (DN-108
-  through DN-111); `HEAD` remains `d4b329b` and none of those are in the published v0.1.44 package.
-- **Build:** latest clean 2026-12-02 run: `dotnet build Downpour.slnx -c Debug` -> 0 warnings, 0 errors; `dotnet test ... --no-build` -> 1,585 passed. A later concurrent audit run hit the known load-sensitive `ThreatDatabaseResilienceTests.SlowButSteadyDownloadsFinishAndStalledOnesFail` timeout (1,584/1,585); it passed alone immediately. Treat a single timeout as environmental only after a focused rerun.
-  The ten obsolete Skia warnings were removed by compositing through an `SKSurface` snapshot with `SKSamplingOptions`.
-  Privileged actions now fail closed when their audit intent cannot be written.
-- **Version:** `Directory.Build.props` remains 0.1.44, the last published version. Bump it only when cutting the next
-  release from this merged tree.
-- **Release tooling:** `tools/release` now contains `Cut-Release.ps1`, `Invoke-Nightly.ps1`,
-  `Register-NightlyTask.ps1`, `Package-Portable.ps1`, `Test-Portable.ps1` and `sign-release.ps1`; DN-104 is complete.
-  The elevated route/window/visuals smoke, Task Scheduler registration and the online GitHub publish path remain
-  unexercised because they need the owner's UAC approval/network session.
-- **Audit:** DN-103 is complete after three independent passes. The release-history merge, task-ID collisions (visuals tasks are
-  DN-099..DN-103, with later work DN-108..DN-111), stale README/handoff claims, fail-open action audit and obsolete driver-package duplicates
-  were corrected. The packaged gate now uses tracked `tools/ci/smoke-package.ps1` and passes it the resolved package;
-  emergency isolation recovery is documented in `SECURITY.md`. Signing, clean-machine recovery and real in-app update
-  acceptance remain open. DN-104 (named release-channel scripts) is complete; its elevated smoke, task registration
-  and online publish acceptance are still outstanding.
+- **Latest published release:** v0.1.44 (GitHub Latest). `main` now carries DN-108 through DN-114; none of that work is
+  in the published package. HEAD includes the 100-theme pack, Kuro, display choices, the 20 ms low-latency audio path,
+  the sharp 960 x 540 scene with a native-resolution HUD, **FULLSCREEN VISUALS**, the complete HUD control theme
+  (DN-113, `1b2a9cd`) and the N/P theme shortcuts (DN-114).
+- **Build:** latest clean 2026-12-02 run: `dotnet build Downpour.slnx -c Debug -m:1` -> 0 warnings, 0 errors;
+  `dotnet test Downpour.slnx -c Debug --no-build` -> 1,595/1,595. The suite stays load-sensitive: a single
+  `ThreatDatabaseResilienceTests` timeout counts as environmental only after a focused rerun.
+- **Version:** `Directory.Build.props` remains 0.1.44. `Cut-Release.ps1 -Version 0.1.45 -DryRun` planned cleanly, but the
+  real cut could not start: elevation was approved twice and the elevated process never launched (tried from a one-line
+  command and a script file). Nothing was written; there is no `v0.1.45` tag or release note. The owner must run the cut
+  from an administrator shell.
+- **Release tooling:** unchanged. `tools/release` owns the stable and nightly paths; the elevated smoke, Task Scheduler
+  registration and online publish path still need the owner's UAC approval and network session.
+- **Audit:** DN-103 remains the last whole-project audit. The Visuals shortcut work (DN-114) has had two independent
+  audit passes: the first found shuffle pinning the top of the catalogue and duplicated key ownership; the second found
+  the wrap boundary no-op (N on the last theme while shuffling) and a stale FULLSCREEN VISUALS sentence. All findings
+  were fixed, and the selection rule is now a pure function with twelve tests. Signing, clean-machine recovery and real
+  in-app update acceptance remain open.
 
 ## 2026-11-27 build checkpoint (opencode-build-agent)
 

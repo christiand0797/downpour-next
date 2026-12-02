@@ -1,9 +1,11 @@
 namespace Downpour.Core;
 
 /// <summary>
-/// Moves a Visuals theme selection by one entry and wraps at both ends. Index 0 is the shuffle entry and
-/// every other index is a theme, so the picker and the keyboard shortcuts ({N} / {P}) share one rule and a
-/// theme change never lands outside the list or needs a special case for the ends.
+/// The Visuals theme selection rule shared by the picker, the N/P shortcuts and the Next theme button. Index 0 is
+/// the shuffle entry and indexes 1..themeCount are the catalogue themes. Stepping never selects shuffle; it wraps
+/// across the catalogue, and while the picker is shuffling it starts from the theme on screen so the next press
+/// continues from what the viewer is watching. The selection is resolved in one place so the boundary cases can be
+/// tested without a window.
 /// </summary>
 public static class ThemeCycle
 {
@@ -14,15 +16,29 @@ public static class ThemeCycle
     public const int Previous = -1;
 
     /// <summary>
-    /// Returns the index <paramref name="step"/> entries away from <paramref name="index"/>, wrapping in both
-    /// directions. An empty list has no selection, so it stays at 0; an unset or out-of-range index starts
-    /// from the first entry, and any step size (including a negative one beyond one full turn) is reduced.
+    /// Returns the next picker index (always 1..themeCount, never 0), wrapping at both ends of the catalogue.
+    /// A named selection steps from itself; shuffle steps from the on-screen theme when it is known and otherwise
+    /// lands on the first theme for Next and the last theme for Previous. An empty catalogue has no selection and
+    /// returns 0.
     /// </summary>
-    public static int Step(int index, int count, int step)
+    /// <param name="selectedIndex">The picker index; 0 means shuffle.</param>
+    /// <param name="themeCount">The number of named themes in the catalogue.</param>
+    /// <param name="shownThemeIndex">The 1-based catalogue index of the theme on screen, or null when none is known.</param>
+    /// <param name="step">1 for the next theme, -1 for the previous one.</param>
+    public static int StepSelection(int selectedIndex, int themeCount, int? shownThemeIndex, int step)
     {
-        if (count <= 0) return 0;
-        if (index < 0 || index >= count) index = 0;
-        int moved = (index + step) % count;
-        return moved < 0 ? moved + count : moved;
+        if (themeCount <= 0) return 0;
+        if (selectedIndex is >= 1 && selectedIndex <= themeCount)
+            return Wrap(selectedIndex, themeCount, step);
+        if (shownThemeIndex is int shown && shown >= 1 && shown <= themeCount)
+            return Wrap(shown, themeCount, step);
+        return step >= 0 ? 1 : themeCount;
+    }
+
+    private static int Wrap(int index, int count, int step)
+    {
+        int offset = (index - 1 + step) % count;
+        if (offset < 0) offset += count;
+        return offset + 1;
     }
 }
