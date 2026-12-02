@@ -24,6 +24,9 @@ internal sealed class NativeVisualsSession : IDisposable
     public bool Running { get; private set; }
     public bool Demo { get; private set; }
     public string Title => _show?.CurrentTitle ?? "VISUALS";
+
+    /// <summary>The catalogue name of the theme on screen, so a shuffle can step from what the viewer sees.</summary>
+    public string? CurrentThemeName => _show?.CurrentName;
     public string SourceLabel => Demo || _source is null ? "demo track" : _source.Label;
 
     /// <summary>Start capture and the show. Returns false with a reason when even the demo cannot run.</summary>

@@ -2297,7 +2297,7 @@
         "Ctrl/Alt, an open picker and focused text fields keep their keys; auto-repeat advances one theme per press",
         "Build and full test suite pass"
       ],
-      "notes": "N/P and the arrow keys were never implemented: only F11/Esc were handled and the page subscribed PreviewKeyDown twice. ThemeCycle in Core now owns the wrap rule with ten tests; the page, the shell (when the nav pane holds focus) and the fullscreen overlay all route the keys, while Ctrl/Alt, an open picker and text fields keep theirs. Debug build 0 warnings/0 errors; suite 1,595/1,595. Not exercised with real key presses on the desktop."
+      "notes": "First audit pass: N/P step from the on-screen theme while shuffling; the shell owns the keys through IRouteShortcuts and VisualsShortcuts, removing the duplicated switches. N/P and the arrow keys were never implemented: only F11/Esc were handled and the page subscribed PreviewKeyDown twice. ThemeCycle in Core now owns the wrap rule with ten tests; the page, the shell (when the nav pane holds focus) and the fullscreen overlay all route the keys, while Ctrl/Alt, an open picker and text fields keep theirs. Debug build 0 warnings/0 errors; suite 1,595/1,595. Not exercised with real key presses on the desktop."
 
     }
   ]

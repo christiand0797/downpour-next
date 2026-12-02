@@ -17,7 +17,7 @@ namespace Downpour_Desktop.Pages;
 /// <summary>
 /// Visuals: a native, audio-reactive display drawn straight onto the tab with Skia.
 /// </summary>
-public sealed partial class VisualsPage : Page
+public sealed partial class VisualsPage : Page, IRouteShortcuts
 {
     private static readonly (string Label, string? Theme)[] Choices = BuildChoices();
 
@@ -52,9 +52,10 @@ public sealed partial class VisualsPage : Page
     {
         InitializeComponent();
         NavigationCacheMode = NavigationCacheMode.Required;
+        _suppressThemeStatus = true;
         ThemePicker.ItemsSource = Choices.Select(choice => choice.Label).ToList();
         ThemePicker.SelectedIndex = 0;
-        // The page XAML already routes PreviewKeyDown here; subscribing again would run every key twice.
+        _suppressThemeStatus = false;
     }
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
@@ -97,6 +98,11 @@ public sealed partial class VisualsPage : Page
     private void ThemePicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_session.Running) _session.SetThemes(SelectedThemes());
+        if (_suppressThemeStatus) return;
+        int index = ThemePicker.SelectedIndex;
+        if (index < 0 || index >= Choices.Length) return;
+        SetStatus(_isFullscreen ? "Fullscreen" : _session.Running ? "Live" : "Stopped",
+            "Theme · " + Choices[index].Label);
     }
 
     private void StartVisuals()
@@ -170,47 +176,38 @@ public sealed partial class VisualsPage : Page
         DetailText.Text = detail;
     }
 
-    private void VisualsPage_PreviewKeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
+    /// <summary>
+    /// Handles the Visuals shortcuts while this page is the active route. The shell forwards keys here so
+    /// F11/Esc and theme stepping also work when the navigation pane or the title bar owns focus.
+    /// </summary>
+    public bool HandleShortcutKey(Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
     {
         if (e.Key == Windows.System.VirtualKey.F11)
         {
-            if (!_session.Running || e.KeyStatus.WasKeyDown) return;
+            if (!_session.Running) return false;
+            if (e.KeyStatus.WasKeyDown) return true;
 
             // WinUI can deliver one physical F11 press twice (the second after the fullscreen window
             // takes focus), which would toggle straight back. Debounce the toggle.
             var now = Environment.TickCount64;
-            if (now - _lastFullscreenToggle < FullscreenToggleDebounceMilliseconds) return;
+            if (now - _lastFullscreenToggle < FullscreenToggleDebounceMilliseconds) return true;
             _lastFullscreenToggle = now;
-            e.Handled = true;
 
             if (_isFullscreen)
                 LeaveFullscreen();
             else
                 EnterFullscreen();
-            return;
+            return true;
         }
 
         if (e.Key == Windows.System.VirtualKey.Escape)
         {
-            if (_isFullscreen) LeaveFullscreen();
-            return;
+            if (!_isFullscreen) return false;
+            LeaveFullscreen();
+            return true;
         }
 
-        if (HandleThemeKey(e)) e.Handled = true;
-    }
-
-    /// <summary>
-    /// Applies N/P or the arrow keys to the theme selection. Returns true when the key changed the theme,
-    /// so the page and the shell can both route it without stepping twice.
-    /// </summary>
-    internal bool HandleThemeKey(Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
-    {
-        int step = e.Key switch
-        {
-            Windows.System.VirtualKey.N or Windows.System.VirtualKey.Right => ThemeCycle.Next,
-            Windows.System.VirtualKey.P or Windows.System.VirtualKey.Left => ThemeCycle.Previous,
-            _ => 0,
-        };
+        int step = VisualsShortcuts.ThemeStep(e.Key);
         // Auto-repeat would race through the whole catalogue; one theme per physical press.
         if (step == 0 || e.KeyStatus.WasKeyDown || ThemeKeyBlocked()) return false;
         StepTheme(step);
@@ -218,34 +215,33 @@ public sealed partial class VisualsPage : Page
     }
 
     /// <summary>
-    /// Moves the theme selection by <paramref name="step"/> and applies it. Choosing a theme while the
-    /// show runs restarts it on that theme; choosing one while it is stopped prepares the next start.
+    /// Moves the theme selection by <paramref name="step"/> and applies it. On shuffle the step continues from
+    /// the theme actually on screen instead of jumping to the top of the list; while the show runs the choice
+    /// pins that theme, and while it is stopped the choice prepares the next start.
     /// </summary>
     private void StepTheme(int step)
     {
         if (Choices.Length == 0) return;
-        int index = ThemeCycle.Step(ThemePicker.SelectedIndex, Choices.Length, step);
-        if (index == ThemePicker.SelectedIndex) return;
-        // SelectionChanged applies the choice to a running session.
-        ThemePicker.SelectedIndex = index;
-        SetStatus(_isFullscreen ? "Fullscreen" : _session.Running ? "Live" : "Stopped",
-            "Theme · " + Choices[index].Label);
+        int index = ThemePicker.SelectedIndex;
+        int shown = ThemeIndex(_session.CurrentThemeName);
+        if (index == 0 && _session.Running && shown > 0) index = shown;
+        int target = ThemeCycle.Step(index, Choices.Length, step);
+        if (target == ThemePicker.SelectedIndex) return;
+        // SelectionChanged applies the choice to a running session and presents it once.
+        ThemePicker.SelectedIndex = target;
     }
+
+    private static int ThemeIndex(string? name) =>
+        name is null ? -1 : Array.FindIndex(Choices, choice => string.Equals(choice.Theme, name, StringComparison.Ordinal));
 
     /// <summary>True while another control should keep N/P and the arrow keys for itself.</summary>
     private bool ThemeKeyBlocked()
     {
-        // Ctrl/Alt belong to other shortcuts; an open picker and text fields use these keys themselves.
-        if (ModifierDown(Windows.System.VirtualKey.Control) || ModifierDown(Windows.System.VirtualKey.Menu)) return true;
-        if (ThemePicker.IsDropDownOpen) return true;
-        return XamlRoot is not null &&
-            Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(XamlRoot)
-                is TextBox or PasswordBox or AutoSuggestBox or RichEditBox;
+        if (VisualsShortcuts.ModifierDown(Windows.System.VirtualKey.Control) ||
+            VisualsShortcuts.ModifierDown(Windows.System.VirtualKey.Menu)) return true;
+        var focused = XamlRoot is null ? null : Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(XamlRoot);
+        return VisualsShortcuts.BlocksThemeKeys(ThemePicker.IsDropDownOpen, focused);
     }
-
-    private static bool ModifierDown(Windows.System.VirtualKey key) =>
-        (Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(key)
-            & Windows.UI.Core.CoreVirtualKeyStates.Down) != 0;
 
     private void EnterFullscreen()
     {
@@ -354,6 +350,7 @@ public sealed partial class VisualsPage : Page
 
     private VisualsFullscreenWindow? _fullscreenWindow;
     private long _lastFullscreenToggle;
+    private bool _suppressThemeStatus;
     private const int FullscreenToggleDebounceMilliseconds = 400;
 
 }

@@ -1,4 +1,4 @@
-using Downpour.Core;
+using Downpour_Desktop.Visuals;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Windowing;
@@ -49,13 +49,9 @@ public sealed class VisualsFullscreenWindow : Window
                 return;
             }
 
-            int step = e.Key switch
-            {
-                Windows.System.VirtualKey.N or Windows.System.VirtualKey.Right => ThemeCycle.Next,
-                Windows.System.VirtualKey.P or Windows.System.VirtualKey.Left => ThemeCycle.Previous,
-                _ => 0,
-            };
-            if (step == 0 || ModifierDown(Windows.System.VirtualKey.Control) || ModifierDown(Windows.System.VirtualKey.Menu)) return;
+            int step = VisualsShortcuts.ThemeStep(e.Key);
+            if (step == 0 || VisualsShortcuts.ModifierDown(Windows.System.VirtualKey.Control) ||
+                VisualsShortcuts.ModifierDown(Windows.System.VirtualKey.Menu)) return;
             e.Handled = true;
             ThemeStepRequested?.Invoke(step);
         };
@@ -121,10 +117,6 @@ public sealed class VisualsFullscreenWindow : Window
 
     /// <summary>Raised when N/P or the arrow keys ask the page to move the theme selection.</summary>
     public event Action<int>? ThemeStepRequested;
-
-    private static bool ModifierDown(Windows.System.VirtualKey key) =>
-        (Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(key)
-            & Windows.UI.Core.CoreVirtualKeyStates.Down) != 0;
 
     private void Place()
     {

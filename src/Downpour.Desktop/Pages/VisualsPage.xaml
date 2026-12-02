@@ -7,8 +7,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:skia="using:SkiaSharp.Views.Windows"
     mc:Ignorable="d"
-    Background="Transparent"
-    PreviewKeyDown="VisualsPage_PreviewKeyDown">
+    Background="Transparent">
 
     <Grid Padding="24,16,24,18" RowSpacing="12">
         <Grid.RowDefinitions>

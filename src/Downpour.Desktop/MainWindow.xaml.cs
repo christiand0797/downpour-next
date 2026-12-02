@@ -75,7 +75,7 @@ public sealed partial class MainWindow : Window
     private void ShellRoot_PreviewKeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
     {
         if (e.Handled) return;
-        if (NavFrame.Content is VisualsPage visuals && visuals.HandleThemeKey(e)) e.Handled = true;
+        if (NavFrame.Content is IRouteShortcuts route && route.HandleShortcutKey(e)) e.Handled = true;
     }
 
     private void InitializeStorm()

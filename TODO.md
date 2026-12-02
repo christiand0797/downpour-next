@@ -10,6 +10,10 @@
       is stopped. The overlay reports N/P through `ThemeStepRequested`; the shell routes the keys when the navigation
       pane holds focus; Ctrl/Alt, an open picker and focused text fields keep their keys, and auto-repeat is ignored.
 - [x] Verified: Debug solution build 0 warnings/0 errors; full suite 1,595/1,595 (ten new `ThemeCycle` wrap tests).
+- [x] First audit pass: while shuffling, N/P now step from the theme actually on screen instead of pinning the
+      first catalogue entry; the shell owns the keys through `IRouteShortcuts`, the key map, modifier check and
+      blocked-control rule live in one `VisualsShortcuts` helper, and the stale "uncommitted" FULLSCREEN VISUALS
+      sentence in `docs/VISUALS_TAB.md` was corrected.
       The keys were not exercised with real key presses on the desktop; the wrap rule is unit-tested and the wiring is
       compile-checked only.
 
