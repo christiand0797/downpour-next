@@ -2297,7 +2297,7 @@
         "Ctrl/Alt, an open picker and focused text fields keep their keys; auto-repeat advances one theme per press",
         "Build and full test suite pass"
       ],
-      "notes": "First audit pass: N/P step from the on-screen theme while shuffling; the shell owns the keys through IRouteShortcuts and VisualsShortcuts, removing the duplicated switches. N/P and the arrow keys were never implemented: only F11/Esc were handled and the page subscribed PreviewKeyDown twice. ThemeCycle in Core now owns the wrap rule with ten tests; the page, the shell (when the nav pane holds focus) and the fullscreen overlay all route the keys, while Ctrl/Alt, an open picker and text fields keep theirs. Debug build 0 warnings/0 errors; suite 1,595/1,595. Not exercised with real key presses on the desktop."
+      "notes": "N/P and the arrow keys change the Visuals theme in the tab and the fullscreen overlay. ThemeCycle.StepSelection in Core owns the shuffle start and both wrap boundaries (twelve tests); the shell routes keys through IRouteShortcuts and VisualsShortcuts; the Next theme button uses the same selection. Three audit passes fixed shuffle pinning, duplicated key ownership, the wrap boundary no-op and a stale docs sentence, then removed the unused VisualShow.Skip and kept the capture source in the theme status. Debug build 0 warnings/0 errors; 1,597/1,597 tests. Real key presses were not exercised."
 
     }
   ]

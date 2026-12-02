@@ -9,7 +9,10 @@
       fullscreen overlay; a theme change applies immediately while the show runs and prepares the next start while it
       is stopped. The overlay reports N/P through `ThemeStepRequested`; the shell routes the keys when the navigation
       pane holds focus; Ctrl/Alt, an open picker and focused text fields keep their keys, and auto-repeat is ignored.
-- [x] Verified: Debug solution build 0 warnings/0 errors; full suite 1,595/1,595 (ten new `ThemeCycle` wrap tests).
+- [x] Final audit pass: removed the now-unused `VisualShow.Skip`, kept the capture source in the theme status
+      line (`Theme · X · Following …`), and brought the handoff records to 1,597 tests and the real three-pass
+      audit history. The selection boundaries are covered by the twelve tests.
+- [x] Verified: Debug solution build 0 warnings/0 errors; full suite 1,597/1,597 (twelve new `ThemeCycle` selection tests).
 - [x] First audit pass: while shuffling, N/P now step from the theme actually on screen instead of pinning the
       first catalogue entry; the shell owns the keys through `IRouteShortcuts`, the key map, modifier check and
       blocked-control rule live in one `VisualsShortcuts` helper, and the stale "uncommitted" FULLSCREEN VISUALS

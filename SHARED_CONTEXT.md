@@ -7,7 +7,7 @@
   the sharp 960 x 540 scene with a native-resolution HUD, **FULLSCREEN VISUALS**, the complete HUD control theme
   (DN-113, `1b2a9cd`) and the N/P theme shortcuts (DN-114).
 - **Build:** latest clean 2026-12-02 run: `dotnet build Downpour.slnx -c Debug -m:1` -> 0 warnings, 0 errors;
-  `dotnet test Downpour.slnx -c Debug --no-build` -> 1,595/1,595. The suite stays load-sensitive: a single
+  `dotnet test Downpour.slnx -c Debug --no-build` -> 1,597/1,597. The suite stays load-sensitive: a single
   `ThreatDatabaseResilienceTests` timeout counts as environmental only after a focused rerun.
 - **Version:** `Directory.Build.props` remains 0.1.44. `Cut-Release.ps1 -Version 0.1.45 -DryRun` planned cleanly, but the
   real cut could not start: elevation was approved twice and the elevated process never launched (tried from a one-line
@@ -15,10 +15,11 @@
   from an administrator shell.
 - **Release tooling:** unchanged. `tools/release` owns the stable and nightly paths; the elevated smoke, Task Scheduler
   registration and online publish path still need the owner's UAC approval and network session.
-- **Audit:** DN-103 remains the last whole-project audit. The Visuals shortcut work (DN-114) has had two independent
+- **Audit:** DN-103 remains the last whole-project audit. The Visuals shortcut work (DN-114) has had three independent
   audit passes: the first found shuffle pinning the top of the catalogue and duplicated key ownership; the second found
   the wrap boundary no-op (N on the last theme while shuffling) and a stale FULLSCREEN VISUALS sentence. All findings
-  were fixed, and the selection rule is now a pure function with twelve tests. Signing, clean-machine recovery and real
+  were fixed, the selection rule is a pure function with twelve tests, and the final pass removed the
+  unused `VisualShow.Skip` and kept the capture source in the theme status line. Signing, clean-machine recovery and real
   in-app update acceptance remain open.
 
 ## 2026-11-27 build checkpoint (opencode-build-agent)

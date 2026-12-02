@@ -100,8 +100,10 @@ public sealed partial class VisualsPage : Page, IRouteShortcuts
         if (!IsLoaded) return;
         int index = ThemePicker.SelectedIndex;
         if (index < 0 || index >= Choices.Length) return;
-        SetStatus(_isFullscreen ? "Fullscreen" : _session.Running ? "Live" : "Stopped",
-            "Theme · " + Choices[index].Label);
+        string detail = "Theme · " + Choices[index].Label;
+        // Keep the capture source visible; the theme label must not hide which output is followed.
+        if (_session.Running) detail += " · " + _session.SourceLabel;
+        SetStatus(_isFullscreen ? "Fullscreen" : _session.Running ? "Live" : "Stopped", detail);
     }
 
     private void StartVisuals()

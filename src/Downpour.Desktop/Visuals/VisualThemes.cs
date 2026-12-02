@@ -1960,11 +1960,6 @@ internal sealed class VisualShow
         foreach (var theme in All) theme.Resize(width, height);
     }
 
-    public void Skip()
-    {
-        BeginNext();
-    }
-
     public void Tick(float dt)
     {
         if (Fading)
