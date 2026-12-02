@@ -9,7 +9,7 @@
         <StackPanel Padding="28,24,28,36" Spacing="18" MaxWidth="1200" HorizontalAlignment="Left">
             <StackPanel Spacing="5">
                 <TextBlock Text="ANALYSIS / TRUSTED SOURCES" Style="{StaticResource SubtitleTextBlockStyle}" />
-                <TextBlock Text="Threat Intelligence" Style="{StaticResource TitleTextBlockStyle}" />
+                <TextBlock Text="Threat Intelligence" Style="{StaticResource HudPageTitleStyle}" />
                 <TextBlock Text="Known exploited vulnerabilities from CISA. Feed entries are advisory intelligence; they do not trigger scans or system changes." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
             </StackPanel>
             <Border Padding="18" CornerRadius="12" Background="{StaticResource DownpourSurfaceBrush}" BorderBrush="{StaticResource DownpourStrokeBrush}" BorderThickness="1">

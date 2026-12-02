@@ -11,7 +11,7 @@
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel Spacing="4">
                     <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Foreground="{StaticResource HudCyanBrush}" Text="DOWNPOUR  /  MONITORING  /  DNS" />
-                    <TextBlock Style="{StaticResource TitleTextBlockStyle}" FontSize="30" Text="DNS Cache &amp; Domain Security" />
+                    <TextBlock Style="{StaticResource HudPageTitleStyle}" FontSize="30" Text="DNS Cache &amp; Domain Security" />
                     <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Native resolver cache surveillance with DGA entropy scoring and email authentication (SPF/DMARC/DKIM) verification. Read-only." TextWrapping="Wrap" />
                 </StackPanel>
                 <Button Grid.Column="1" x:Name="RefreshButton" Content="Re-check" Click="Refresh_Click" VerticalAlignment="Center" />

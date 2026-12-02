@@ -11,7 +11,7 @@
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <StackPanel Spacing="4">
                 <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Foreground="{StaticResource HudCyanBrush}" Text="DOWNPOUR  /  TRIAGE  /  LOCAL ALERTS" />
-                <TextBlock Style="{StaticResource TitleTextBlockStyle}" FontSize="30" Text="Alerts" />
+                <TextBlock Style="{StaticResource HudPageTitleStyle}" FontSize="30" Text="Alerts" />
                 <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Persistent findings from allow-listed Windows event IDs, linked to channel, provider, record, and rule." TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">

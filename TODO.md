@@ -1,5 +1,17 @@
 # Downpour Next TODO
 
+## 2026-12-02: HUD control coverage and one title scale (buffy)
+
+- [x] DN-113: Finished the remaining per-control coverage for DN-032. `HudTheme.xaml` now supplies the Fluent brush
+      keys that combo boxes, toggle buttons, toggle switches, sliders, scroll bars, check boxes, list and grid rows,
+      menus, tooltips, hyperlinks, expanders and navigation chrome read, including hover, pressed, checked and
+      disabled states, so a page no longer falls back to Fluent grey next to the HUD panels.
+- [x] Every page title that still used the stock WinUI title style now uses `HudPageTitleStyle`: Bahnschrift, the
+      30 px HUD scale, consistent tracking and wrapping, so no route opens with a second title scale.
+- [x] Verified: Debug solution build 0 warnings/0 errors; full suite 1,585/1,585; the theme parses with 337 unique
+      keys and no duplicates; all 45 page XAML files parse. The previous fullscreen instance was closed to unlock the
+      build output. The pages were not visually inspected on the display; the release smoke is the next check.
+
 ## 2026-12-02: Documentation and skill handoff (buffy)
 
 - [x] DN-111: Updated the user README, `SHARED_CONTEXT.md`, `docs/CONTINUATION.md`,

@@ -11,7 +11,7 @@
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel Spacing="4">
                     <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Foreground="{StaticResource HudCyanBrush}" Text="DOWNPOUR  /  PROTECTION  /  FIREWALL" />
-                    <TextBlock Style="{StaticResource TitleTextBlockStyle}" FontSize="30" Text="Firewall" />
+                    <TextBlock Style="{StaticResource HudPageTitleStyle}" FontSize="30" Text="Firewall" />
                     <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Windows Firewall profiles, rules, tamper indicators, recently blocked connections, and audited remote IP blocking/rule cleanup (DN-008 Phase 3)." TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">

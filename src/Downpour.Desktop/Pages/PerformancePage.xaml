@@ -14,7 +14,7 @@
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel Spacing="4">
                     <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Foreground="{StaticResource HudCyanBrush}" Text="DOWNPOUR  /  MONITORING  /  PERFORMANCE" />
-                    <TextBlock Style="{StaticResource TitleTextBlockStyle}" FontSize="30" Text="System performance" />
+                    <TextBlock Style="{StaticResource HudPageTitleStyle}" FontSize="30" Text="System performance" />
                     <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Live CPU, physical-memory, and commit pressure with storage, network, and process telemetry." TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Top">

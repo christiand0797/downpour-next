@@ -11,7 +11,7 @@
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <StackPanel Spacing="4">
                 <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Foreground="{StaticResource HudCyanBrush}" Text="DEVICE MONITORING  /  READ ONLY" />
-                <TextBlock Style="{StaticResource TitleTextBlockStyle}" FontSize="30" Text="Drivers" />
+                <TextBlock Style="{StaticResource HudPageTitleStyle}" FontSize="30" Text="Drivers" />
                 <TextBlock x:Name="InventoryStatus" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Connecting to the local sensor service…" TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">

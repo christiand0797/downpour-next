@@ -11,7 +11,7 @@
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <StackPanel Spacing="4">
                 <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Foreground="{StaticResource HudCyanBrush}" Text="DOWNPOUR  /  DETECTION  /  WINDOWS EVENTS" />
-                <TextBlock Style="{StaticResource TitleTextBlockStyle}" FontSize="30" Text="Event monitor" />
+                <TextBlock Style="{StaticResource HudPageTitleStyle}" FontSize="30" Text="Event monitor" />
                 <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Recent service, account, task, audit, logon, process, and PowerShell event metadata." TextWrapping="Wrap" />
             </StackPanel>
             <Button Grid.Column="1" Content="Refresh now" Click="Refresh_Click" VerticalAlignment="Center" />

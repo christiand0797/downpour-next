@@ -11,7 +11,7 @@
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel Spacing="4">
                     <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Foreground="{StaticResource HudCyanBrush}" Text="DOWNPOUR  /  MONITORING  /  WIRELESS" />
-                    <TextBlock Style="{StaticResource TitleTextBlockStyle}" FontSize="30" Text="Wi-Fi &amp; Wireless Posture" />
+                    <TextBlock Style="{StaticResource HudPageTitleStyle}" FontSize="30" Text="Wi-Fi &amp; Wireless Posture" />
                     <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Wireless network posture, access points, Evil Twin detection, and paired Bluetooth device inventory. Read-only." TextWrapping="Wrap" />
                 </StackPanel>
                 <Button Grid.Column="1" x:Name="RefreshButton" Content="Re-check" Click="Refresh_Click" VerticalAlignment="Center" />

@@ -15,7 +15,7 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Spacing="4">
                     <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Foreground="{StaticResource HudCyanBrush}" Text="DOWNPOUR  /  PROTECTION  /  PROJECT AEGIS" />
-                    <TextBlock Style="{StaticResource TitleTextBlockStyle}" FontSize="30" Text="Project AEGIS Defense Architecture" />
+                    <TextBlock Style="{StaticResource HudPageTitleStyle}" FontSize="30" Text="Project AEGIS Defense Architecture" />
                     <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Zero-Trust multi-layered security engine with local NLP phishing analysis and behavioral defenses." TextWrapping="Wrap" />
                 </StackPanel>
             </Grid>

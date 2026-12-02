@@ -6,7 +6,7 @@
         <StackPanel Padding="28,24,28,36" Spacing="18" MaxWidth="1080" HorizontalAlignment="Left">
             <StackPanel Spacing="5">
                 <TextBlock Text="DEFENSE / MEASURED REVIEW" Style="{StaticResource SubtitleTextBlockStyle}" />
-                <TextBlock Text="Cognitive Immune System" Style="{StaticResource TitleTextBlockStyle}" />
+                <TextBlock Text="Cognitive Immune System" Style="{StaticResource HudPageTitleStyle}" />
                 <TextBlock Text="Review actual local alerts, collection warnings, response policies, and package-file integrity. This page does not run autonomous remediation, forecast threats, or report simulated protection scores." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 <TextBlock x:Name="AssessmentStatus" Text="Awaiting service measurements" TextWrapping="Wrap" />
             </StackPanel>

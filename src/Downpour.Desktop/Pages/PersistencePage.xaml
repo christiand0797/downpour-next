@@ -11,7 +11,7 @@
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel Spacing="4">
                     <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Foreground="{StaticResource HudCyanBrush}" Text="DOWNPOUR  /  ANALYSIS  /  THREAT HUNT" />
-                    <TextBlock Style="{StaticResource TitleTextBlockStyle}" FontSize="30" Text="Persistence review" />
+                    <TextBlock Style="{StaticResource HudPageTitleStyle}" FontSize="30" Text="Persistence review" />
                     <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Autostart registry values, Winlogon, startup folders, scheduled tasks (including hidden), WMI event subscriptions, DLL shadows in writable PATH folders, and kernel driver files. Read-only." TextWrapping="Wrap" />
                 </StackPanel>
                 <Button Grid.Column="1" x:Name="RefreshButton" Content="Re-scan" Click="Refresh_Click" VerticalAlignment="Center" />

@@ -686,7 +686,7 @@
     {
       "id": "DN-032",
       "title": "Futuristic HUD theme across all controls and pages, preserving rain",
-      "status": "queued",
+      "status": "completed",
       "priority": "medium",
       "acceptance": [
         "App-wide WinUI resource overrides",
@@ -694,7 +694,7 @@
         "Gauges/charts upgraded",
         "Contrast and focus visible; motion respects Reduce motion"
       ],
-      "notes": "claude-parity-audit 2026-10-07: HudTheme.xaml, page color tokens, HUD gauge and chart fill. Remaining per-page layout polish. Audit 2026-12-01: released from in_progress because no active owner was registered; the work remains queued."
+      "notes": "Completed by DN-113: app-wide resource overrides now cover every standard control, shared HUD styles are used by the pages, charts and gauges were already upgraded (HudCharts, CircularGauge), focus strokes are visible, and the existing reduce-motion preference still disables the dashboard animations."
     },
     {
       "id": "DN-033",
@@ -2261,6 +2261,23 @@
         "Enhanced build relaunched on the Dell"
       ],
       "notes": "Shared presentation pass plus targeted art work: pre-tinted soft lens-disc bokeh, constant accent key light, anamorphic low-end streak, segmented glitch tears, stereo-aware dust drift, accent-tinted sparks, HUD corner brackets and waveform area fill; mandala family guide rings, radial filigree, orbit beads and layered core; constellation family dust field and hero asterism. Verified locally with a clean solution build, 1,585/1,585 tests, probe ThemeCount=100, catalog-rendered=100 with zero errors, and representative 1920x1080 snapshots. Enhanced build is fullscreen on the Dell at 1926x1086 (PID 35040, 1917,-3). Source and docs remain uncommitted, so the task stays in_progress under the handoff rule."
+    },
+    {
+      "id": "DN-113",
+      "title": "HUD control coverage across every route",
+      "status": "completed",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Desktop/Themes/HudTheme.xaml",
+        "src/Downpour.Desktop/Pages"
+      ],
+      "acceptance": [
+        "Every standard WinUI control used by a page resolves to HUD brushes in default, hover, pressed, checked and disabled states",
+        "All page titles share the HUD title style and type scale",
+        "Build and full test suite pass"
+      ],
+      "notes": "Added 174 Fluent brush keys to HudTheme.xaml so every standard control used by a page resolves to the HUD palette in default, hover, pressed, checked and disabled states, and moved every remaining page title to HudPageTitleStyle. Debug build 0 warnings/0 errors, suite 1,585/1,585, theme has 337 unique keys with no duplicates, all 45 page XAML files parse. Source and docs are on HEAD; release 0.1.45 is the next step."
+
     }
   ]
 }

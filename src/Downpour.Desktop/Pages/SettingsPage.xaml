@@ -9,7 +9,7 @@
         <StackPanel Padding="28,24,28,36" Spacing="18" MaxWidth="1080" HorizontalAlignment="Left">
             <StackPanel Spacing="5">
                 <TextBlock Text="OPERATIONS / APP PREFERENCES" Style="{StaticResource SubtitleTextBlockStyle}" />
-                <TextBlock Text="Settings" Style="{StaticResource TitleTextBlockStyle}" />
+                <TextBlock Text="Settings" Style="{StaticResource HudPageTitleStyle}" />
                 <TextBlock Text="A single place for Downpour preferences. Choices are stored locally for this Windows user." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
             </StackPanel>
             <Border Padding="18" CornerRadius="12" Background="{StaticResource DownpourSurfaceBrush}" BorderBrush="{StaticResource DownpourStrokeBrush}" BorderThickness="1">

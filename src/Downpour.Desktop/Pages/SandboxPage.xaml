@@ -15,7 +15,7 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Spacing="4">
                     <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Foreground="{StaticResource HudCyanBrush}" Text="DOWNPOUR  /  ANALYSIS  /  FILE SANDBOX &amp; ARTIFACT REVIEW" />
-                    <TextBlock Style="{StaticResource TitleTextBlockStyle}" FontSize="30" Text="Isolated File Sandbox &amp; Static Analysis" />
+                    <TextBlock Style="{StaticResource HudPageTitleStyle}" FontSize="30" Text="Isolated File Sandbox &amp; Static Analysis" />
                     <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Inspect suspicious binaries, scripts, and PE artifacts in a safe, non-destructive environment. Shannon entropy, PE structural review, W^X detection, and API pattern scoring." TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">

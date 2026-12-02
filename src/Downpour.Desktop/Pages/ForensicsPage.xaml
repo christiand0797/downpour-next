@@ -15,7 +15,7 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Spacing="4">
                     <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Foreground="{StaticResource HudCyanBrush}" Text="DOWNPOUR  /  FORENSICS  /  EVIDENCE COLLECTOR &amp; LEGAL REPORT GENERATOR" />
-                    <TextBlock Style="{StaticResource TitleTextBlockStyle}" FontSize="30" Text="Forensic Evidence Collector &amp; Legal Reports" />
+                    <TextBlock Style="{StaticResource HudPageTitleStyle}" FontSize="30" Text="Forensic Evidence Collector &amp; Legal Reports" />
                     <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Collect, cryptographically sign, and package host security compromise evidence for law enforcement (Police Report, FBI IC3, CERT). Strictly read-only." TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">

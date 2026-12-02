@@ -9,7 +9,7 @@
         <StackPanel Padding="32,28,32,40" Spacing="22" MaxWidth="1100" HorizontalAlignment="Left">
             <StackPanel Spacing="6">
                 <TextBlock x:Name="GroupLabel" Style="{StaticResource SubtitleTextBlockStyle}" />
-                <TextBlock x:Name="TitleLabel" Style="{StaticResource TitleTextBlockStyle}" />
+                <TextBlock x:Name="TitleLabel" Style="{StaticResource HudPageTitleStyle}" />
                 <TextBlock x:Name="DescriptionLabel" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
             </StackPanel>
             <Border Padding="22" CornerRadius="12" Background="{StaticResource DownpourSurfaceBrush}" BorderBrush="{StaticResource DownpourStrokeBrush}" BorderThickness="1">

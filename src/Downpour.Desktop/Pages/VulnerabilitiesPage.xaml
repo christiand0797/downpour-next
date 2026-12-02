@@ -13,7 +13,7 @@
         <StackPanel Padding="28,24,28,36" Spacing="16" MaxWidth="1280" HorizontalAlignment="Left">
             <StackPanel Spacing="5">
                 <TextBlock Text="ANALYSIS  /  LOCAL SOFTWARE REVIEW" Style="{StaticResource SubtitleTextBlockStyle}" />
-                <TextBlock Text="Vulnerabilities" Style="{StaticResource TitleTextBlockStyle}" />
+                <TextBlock Text="Vulnerabilities" Style="{StaticResource HudPageTitleStyle}" />
                 <TextBlock Text="Review installed application names against the CISA Known Exploited Vulnerabilities catalog. Enrich candidates with NVD CVE data for affected version analysis." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
             </StackPanel>
             <Border Padding="14" CornerRadius="10" Background="{StaticResource HudPanelBrush}" BorderBrush="{StaticResource HudEdgeBrush}" BorderThickness="1">

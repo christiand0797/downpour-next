@@ -9,7 +9,7 @@
         <StackPanel Padding="28,24,28,36" Spacing="18" MaxWidth="1120" HorizontalAlignment="Left">
             <StackPanel Spacing="5">
                 <TextBlock Text="ANALYSIS  /  STATIC FILE INSPECTION" Style="{StaticResource SubtitleTextBlockStyle}" />
-                <TextBlock Text="File Inspector" Style="{StaticResource TitleTextBlockStyle}" />
+                <TextBlock Text="File Inspector" Style="{StaticResource HudPageTitleStyle}" />
                 <TextBlock Text="Choose one local EXE, DLL, or SYS file to calculate its SHA-256 and inspect bounded PE header metadata. The file is read as data and never executed or uploaded." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
             </StackPanel>
             <Border Padding="14" CornerRadius="10" Background="{StaticResource HudPanelBrush}" BorderBrush="{StaticResource HudEdgeBrush}" BorderThickness="1">

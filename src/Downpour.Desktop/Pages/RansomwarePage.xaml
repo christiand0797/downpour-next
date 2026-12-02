@@ -15,7 +15,7 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Spacing="4">
                     <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Foreground="{StaticResource HudRedBrush}" Text="DOWNPOUR  /  PROTECTION  /  RANSOMWARE RESILIENCE &amp; CANARY WATCH" />
-                    <TextBlock Style="{StaticResource TitleTextBlockStyle}" FontSize="30" Text="Ransomware Early Warning &amp; File Resilience" />
+                    <TextBlock Style="{StaticResource HudPageTitleStyle}" FontSize="30" Text="Ransomware Early Warning &amp; File Resilience" />
                     <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Real-time decoy canary file monitoring, protected directory posture, Volume Shadow Copy (VSS) anti-recovery detection, and passive entropy disruption analysis." TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
