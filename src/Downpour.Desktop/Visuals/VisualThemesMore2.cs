@@ -343,7 +343,7 @@ internal sealed class TruchetVisual : VisualTheme
         {
             Shader = SKShader.CreateRadialGradient(
                 new SKPoint(width * 0.5f, height * 0.5f), width * 0.6f,
-                new[] { new SKColor(60, 140, 200, (byte)Math.Clamp(16 + frame.Level * 30, 0f, 255f)), new SKColor(0, 0, 0, 0) },
+                new[] { new SKColor(60, 140, 200, 16), new SKColor(0, 0, 0, 0) },
                 null, SKShaderTileMode.Clamp),
         };
         canvas.DrawRect(0, 0, width, height, glow);
@@ -625,8 +625,7 @@ internal sealed class BloomVisual : VisualTheme
         FillVertical(canvas, width, height, new SKColor(12, 8, 28), new SKColor(60, 22, 52));
         float t = (float)frame.Clock;
 
-        Glow(canvas, new SKPoint(width * 0.5f, height * 0.98f), height * 0.85f,
-            Rgb(0.94f, 0.6f, 0.5f, (byte)Math.Clamp(30 + frame.Bass * 60, 0f, 255f)));
+        Glow(canvas, new SKPoint(width * 0.5f, height * 0.98f), height * 0.85f, Rgb(0.94f, 0.6f, 0.5f, 30));
 
         // Ground.
         using (var ground = new SKPaint

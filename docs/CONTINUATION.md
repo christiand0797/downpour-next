@@ -16,6 +16,12 @@ Then pick the next unchecked item in `TODO.md` / the first open task in `WORK_QU
 time with the project's footer, push to `https://github.com/christiand0797/downpour-next.git`, and update
 `SHARED_CONTEXT.md`, `WORK_QUEUE.json`, `TODO.md` and `AGENT_REGISTRY.json` in the same commit.
 
+## Current checkpoint (2026-12-02)
+
+See the **Checkpoint 2026-12-02** section in `SHARED_CONTEXT.md` for the canonical DN-109/110/111 state, verification
+(including the known load-sensitive timeout), known fullscreen limits, and the untracked source files to include in a
+commit. `main` remains at `d4b329b`; the working tree is not committed.
+
 ## Release loop
 
 For a new version (the example cuts 0.1.38; substitute the version, the previous embedded hash and the commit):

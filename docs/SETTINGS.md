@@ -7,6 +7,13 @@ Implemented preferences:
 - Rain and sky effects: show/hide the animated storm canvas.
 - Reduce motion: pause continuous rain, stars, aurora, and lightning animation.
 - Automatic storm rotation: allow scene changes among drizzle, storm, thunderstorm, and hurricane; a dashboard mode selection holds the selected mode manually.
+- Displays: choose the display the Downpour window opens on, and the display the fullscreen Visuals overlay fills.
+  Both default to the previous behavior: the window keeps Windows' own placement, and fullscreen follows the main
+  window. Choices are stored as Windows monitor device names (for example `\.\DISPLAY2`), take effect the next time that window opens, and are
+  ignored (with the automatic behavior) when the saved monitor is no longer attached. An explicit `--display` launch
+  option still overrides either choice.
+
+Display choices are machine-specific and are never included in a portable preferences bundle.
 
 If Windows local settings are unavailable, the screen reports that choices will only last for the current run.
 

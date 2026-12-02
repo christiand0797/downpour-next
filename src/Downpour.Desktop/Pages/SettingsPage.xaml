@@ -35,7 +35,7 @@
                     </Grid>
                     <Grid ColumnSpacing="16">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                        <StackPanel Spacing="2"><TextBlock Text="Reduce motion" FontWeight="SemiBold" /><TextBlock Text="Pause continuous rain, star, aurora, and lightning animation while keeping the selected scene visible." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" /></StackPanel>
+                        <StackPanel Spacing="2"><TextBlock Text="Reduce motion" FontWeight="SemiBold" /><TextBlock Text="Pause continuous rain, star, aurora, and lightning animation while keeping the selected scene visible. The Visuals show has its own flash-free beat halo and is not affected by this setting." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" /></StackPanel>
                         <ToggleSwitch x:Name="ReduceMotionToggle" Grid.Column="1" IsOn="False" OnContent="On" OffContent="Off" />
                     </Grid>
                     <Grid ColumnSpacing="16">
@@ -44,6 +44,25 @@
                         <ToggleSwitch x:Name="AutoStormToggle" Grid.Column="1" IsOn="True" OnContent="On" OffContent="Off" />
                     </Grid>
                     <TextBlock x:Name="SaveState" Text="" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                </StackPanel>
+            </Border>
+            <Border Padding="18" CornerRadius="12" Background="{StaticResource DownpourSurfaceBrush}" BorderBrush="{StaticResource DownpourStrokeBrush}" BorderThickness="1">
+                <StackPanel Spacing="14">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Displays" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock Text="Choose which display the Downpour window opens on and which display the fullscreen Visuals overlay fills. Automatic keeps the current behavior: Windows places the window, and fullscreen follows it. A choice takes effect the next time that window opens; the window already on screen does not move." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="320" /></Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2"><TextBlock Text="Downpour window" FontWeight="SemiBold" /><TextBlock Text="Used at startup. A --display launch option from a shortcut still takes precedence." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" /></StackPanel>
+                        <ComboBox x:Name="AppMonitorPicker" Grid.Column="1" DisplayMemberPath="Label" HorizontalAlignment="Stretch" MaxDropDownHeight="320" AutomationProperties.Name="Downpour window display" />
+                    </Grid>
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="320" /></Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2"><TextBlock Text="Visuals fullscreen" FontWeight="SemiBold" /><TextBlock Text="Used when F11 or a START VISUALS shortcut opens the borderless overlay. A --display launch option still takes precedence." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" /></StackPanel>
+                        <ComboBox x:Name="VisualsMonitorPicker" Grid.Column="1" DisplayMemberPath="Label" HorizontalAlignment="Stretch" MaxDropDownHeight="320" AutomationProperties.Name="Visuals fullscreen display" />
+                    </Grid>
+                    <TextBlock x:Name="DisplayState" Text="" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
             <Border Padding="18" CornerRadius="12" Background="{StaticResource DownpourSurfaceBrush}" BorderBrush="{StaticResource DownpourStrokeBrush}" BorderThickness="1">

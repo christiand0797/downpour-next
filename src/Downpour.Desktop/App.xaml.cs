@@ -29,6 +29,9 @@ public partial class App : Application
     /// <summary>True once, when the launch also asked for the borderless Visuals overlay.</summary>
     internal static bool AutoStartVisualsFullscreen { get; private set; }
 
+    /// <summary>True when a launch shortcut supplied --display, which keeps precedence over the saved display choice.</summary>
+    internal static bool DisplayChosenOnLaunch { get; private set; }
+
     /// <summary>Reads and clears the one-shot overlay request so leaving and returning to the tab does not reopen it.</summary>
     internal static bool ConsumeAutoStartVisualsFullscreen()
     {
@@ -36,7 +39,6 @@ public partial class App : Application
         AutoStartVisualsFullscreen = false;
         return requested;
     }
-
 
     internal static string SensorServiceStatusHint { get; private set; } =
         "The desktop app is running; sensor-service startup has not completed.";
@@ -178,7 +180,11 @@ public partial class App : Application
         {
             AutoStartVisuals = route.Equals("visuals", StringComparison.OrdinalIgnoreCase);
             AutoStartVisualsFullscreen = launch.VisualsFullscreen;
-            if (launch.DisplayIndex is { } display) (_window as MainWindow)?.PlaceOnDisplay(display);
+            if (launch.DisplayIndex is { } display)
+            {
+                DisplayChosenOnLaunch = true;
+                (_window as MainWindow)?.PlaceOnDisplay(display);
+            }
             NavigateToRoute(route);
         }
     }

@@ -177,7 +177,7 @@ internal sealed class LoopbackAudioSource : IAudioSource
         if (activeRms < 0.004f && loudest is not null && loudest != _active &&
             loudestRms > MathF.Max(activeRms * 1.8f, 0.01f))
         {
-            if (++_switchFrames >= 12) // ~0.4 s at 30 fps
+            if (++_switchFrames >= 24) // ~0.4 s at 60 fps
             {
                 _active = loudest;
                 _switchFrames = 0;
@@ -248,7 +248,10 @@ internal sealed class LoopbackAudioSource : IAudioSource
         private const int RingSize = 16384;
         private const int ShareModeShared = 0;
         private const int StreamFlagsLoopback = 0x00020000;
-        private const long BufferDuration = 1_000_000; // 100 ms in 100-ns units: lower capture latency
+        // 100-ns units. Shared-mode loopback delivers packets at the engine period; a short requested buffer keeps
+        // that period (and therefore the age of the newest packet) at tens of milliseconds instead of a tenth of a
+        // second. Drivers that refuse 20 ms are retried at 50 ms and then the old 100 ms.
+        private static readonly long[] BufferDurations = [200_000, 500_000, 1_000_000];
 
         private readonly IMMDevice _device;
         private readonly object _gate = new();
@@ -293,14 +296,31 @@ internal sealed class LoopbackAudioSource : IAudioSource
                 try
                 {
                     if (!ReadFormat(formatPtr, out var formatError)) return Fail(formatError!);
-                    hr = client.Initialize(ShareModeShared, StreamFlagsLoopback, BufferDuration, 0, formatPtr, IntPtr.Zero);
+                    bool initialized = false;
+                    foreach (long duration in BufferDurations)
+                    {
+                        hr = client.Initialize(ShareModeShared, StreamFlagsLoopback, duration, 0, formatPtr, IntPtr.Zero);
+                        if (hr == 0)
+                        {
+                            initialized = true;
+                            break;
+                        }
+                        if (duration == BufferDurations[^1]) break;
+                        // A failed Initialize leaves this client unusable; use a fresh one for the next buffer size.
+                        if (Marshal.IsComObject(client)) Marshal.ReleaseComObject(client);
+                        _client = null;
+                        hr = _device.Activate(ref iid, 23 /* CLSCTX_ALL */, IntPtr.Zero, out clientObject);
+                        if (hr != 0 || clientObject is not IAudioClient replacement)
+                            return Fail($"audio client unavailable after low-latency init (0x{hr:X8})");
+                        client = replacement;
+                        _client = replacement;
+                    }
+                    if (!initialized) return Fail($"loopback initialize failed (0x{hr:X8})");
                 }
                 finally
                 {
                     Marshal.FreeCoTaskMem(formatPtr);
                 }
-
-                if (hr != 0) return Fail($"loopback initialize failed (0x{hr:X8})");
 
                 var captureIid = typeof(IAudioCaptureClient).GUID;
                 hr = client.GetService(ref captureIid, out var capturePtr);
@@ -312,7 +332,13 @@ internal sealed class LoopbackAudioSource : IAudioSource
                 if (hr != 0) return Fail($"capture start failed (0x{hr:X8})");
 
                 _running = true;
-                _thread = new Thread(CaptureLoop) { IsBackground = true, Name = $"DownpourVisualsAudio-{DisplayName}" };
+                _thread = new Thread(CaptureLoop)
+                {
+                    IsBackground = true,
+                    Name = $"DownpourVisualsAudio-{DisplayName}",
+                    // Keep the capture thread waking promptly while the UI thread is drawing a fullscreen frame.
+                    Priority = ThreadPriority.AboveNormal,
+                };
                 _thread.Start();
                 return true;
             }
@@ -361,7 +387,7 @@ internal sealed class LoopbackAudioSource : IAudioSource
                 {
                     if (capture.GetNextPacketSize(out var packetFrames) != 0 || packetFrames == 0)
                     {
-                        Thread.Sleep(4);
+                        Thread.Sleep(1);
                         continue;
                     }
                     while (packetFrames > 0 && _running)
@@ -379,7 +405,7 @@ internal sealed class LoopbackAudioSource : IAudioSource
                         }
                         if (capture.GetNextPacketSize(out packetFrames) != 0) break;
                     }
-                    Thread.Sleep(3);
+                    Thread.Sleep(1);
                 }
             }
             catch (Exception ex)
@@ -680,7 +706,11 @@ internal sealed class VisualAudioAnalyzer
     public VisualAudioAnalyzer(int sampleRate)
     {
         int rate = Math.Max(8000, sampleRate);
-        for (int i = 0; i < FftSize; i++) _window[i] = (float)(0.5 - 0.5 * Math.Cos(2 * Math.PI * i / (FftSize - 1)));
+        // A half-cosine that rises toward the newest sample. A symmetric Hann window puts its peak on audio that is
+        // already ~21 ms old and multiplies the newest few milliseconds by almost zero; on a live show that reads as
+        // visual lag. This window still resolves the same 43 ms spectrum but gives the freshest audio the most weight,
+        // so attacks reach the bands on the next frame while decays stay smooth.
+        for (int i = 0; i < FftSize; i++) _window[i] = (float)(0.5 - 0.5 * Math.Cos(Math.PI * i / (FftSize - 1)));
 
         double nyquist = rate / 2.0;
         double top = Math.Min(16000.0, nyquist * 0.95);
@@ -756,7 +786,7 @@ internal sealed class VisualAudioAnalyzer
 
         Fft(_re, _im);
 
-        float peakAlpha = 1f - MathF.Exp((float)(-dt / (samplePeak > _peak ? 0.004 : 0.35)));
+        float peakAlpha = 1f - MathF.Exp((float)(-dt / (samplePeak > _peak ? 0.0015 : 0.35)));
         _peak = Math.Clamp(_peak + (samplePeak - _peak) * peakAlpha, 0f, 1f);
 
         Span<float> norm = stackalloc float[VisualFrame.BandCount];
@@ -796,7 +826,7 @@ internal sealed class VisualAudioAnalyzer
         // move, while a loud band cannot flatten everything around it.
         float gainDecay = MathF.Exp((float)(-dt / 7.0));
         float floorAlpha = 1f - MathF.Exp((float)(-dt / 2.5));
-        float attack = 1f - MathF.Exp((float)(-dt / 0.010));
+        float attack = 1f - MathF.Exp((float)(-dt / 0.005));
         float release = 1f - MathF.Exp((float)(-dt / 0.20));
         for (int band = 0; band < VisualFrame.BandCount; band++)
         {
@@ -821,7 +851,7 @@ internal sealed class VisualAudioAnalyzer
 
         // Soft, monotonic level curve instead of a hard clip: mastered music sits near -14 dBFS RMS.
         float instant = 1f - MathF.Exp(-_rms * 9f);
-        float levelAlpha = 1f - MathF.Exp((float)(-dt / (instant > _level ? 0.025 : 0.24)));
+        float levelAlpha = 1f - MathF.Exp((float)(-dt / (instant > _level ? 0.010 : 0.24)));
         _level = Math.Clamp(_level + (instant - _level) * levelAlpha, 0f, 1f);
         float leftInstant = 1f - MathF.Exp(-(float)Math.Sqrt(leftSquares / Math.Max(1, copy)) * 9f);
         float rightInstant = 1f - MathF.Exp(-(float)Math.Sqrt(rightSquares / Math.Max(1, copy)) * 9f);
@@ -891,7 +921,7 @@ internal sealed class VisualAudioAnalyzer
             MaxBand(norm, _midEnd, _airStart),
             MaxBand(norm, _airStart, VisualFrame.BandCount),
         };
-        float regionAttack = 1f - MathF.Exp((float)(-dt / 0.025));
+        float regionAttack = 1f - MathF.Exp((float)(-dt / 0.008));
         float regionRelease = 1f - MathF.Exp((float)(-dt / 0.32));
         for (int region = 0; region < 5; region++)
         {

@@ -5,8 +5,8 @@ namespace Downpour_Desktop.Visuals;
 
 /// <summary>
 /// The one renderer for the Visuals tab: theme scene, beat-driven camera work, glitch slices, chromatic aberration,
-/// double bloom, particles and the Downpour HUD. Everything is composited at the 960 x 540 design resolution and
-/// presented with a single scaled blit, so the frame cost does not grow with the window size.
+/// double bloom, particles and the Downpour HUD. The scene is composited at the 960 x 540 design resolution and
+/// presented with one smooth blit; the fullscreen window paints that blit and the HUD at native window size.
 /// </summary>
 internal sealed class VisualPresentation
 {
@@ -57,6 +57,8 @@ internal sealed class VisualPresentation
     private double _burstStart = 1.0;
     private double _burstEnd;
     private double _nextBurst = 3.0;
+    private double _haloStart = -10.0;
+    private double _haloLast = -10.0;
 
     internal static bool EnableTrails = true;
     internal static bool EnableParticles = true;
@@ -64,14 +66,33 @@ internal sealed class VisualPresentation
     internal static bool EnableAberration = true;
     internal static bool EnableBloom = true;
 
+
     internal double LastSceneMs;
     internal double LastCompositeMs;
     internal double LastPresentMs;
 
     private readonly Particle[] _particles = new Particle[220];
     private bool _particlesSeeded;
+    private readonly VisualCat _cat = new();
+    private readonly Spark[] _sparks = new Spark[56];
+    private int _sparkCursor;
+    private double _lastSpark;
+    private double _sparkClock;
+
+    private struct Spark
+    {
+        public float X, Y, Vx, Vy, Age, Life, Hue;
+    }
     private readonly Bokeh[] _bokeh = new Bokeh[24];
     private bool _bokehSeeded;
+    private SKBitmap? _bokehSprite;
+    private readonly SKPaint _bokehPaint = new() { IsAntialias = true, BlendMode = SKBlendMode.Plus };
+    private readonly SKPaint _keyLightPaint = new() { IsAntialias = false, BlendMode = SKBlendMode.Plus };
+    private SKShader? _keyLightShader;
+    private SKBitmap? _bokehAccentSprite;
+    private SKBitmap? _bokehWarmSprite;
+    private SKColor _atmosphereAccent;
+    private bool _hasAtmosphere;
 
     private SKBitmap? _trail;
     private SKCanvas? _trailCanvas;
@@ -94,7 +115,6 @@ internal sealed class VisualPresentation
     private readonly SKPaint _screen = new() { BlendMode = SKBlendMode.Screen, IsAntialias = false };
     private readonly SKPaint _plusBitmap = new() { BlendMode = SKBlendMode.Plus, IsAntialias = false };
     private readonly SKPaint _graded = new() { IsAntialias = false, ColorFilter = GradeFilter };
-    private readonly SKPaint _flat = new() { IsAntialias = false, BlendMode = SKBlendMode.Plus };
     private readonly SKPaint _copy = new() { IsAntialias = false, BlendMode = SKBlendMode.Src };
 
     public void Render(
@@ -139,23 +159,23 @@ internal sealed class VisualPresentation
         if (EnableTrails)
         {
             _screen.Color = new SKColor(255, 255, 255, 74);
-            compose.DrawBitmap(_trail!, 0, 0, _screen);
+            compose.DrawBitmap(_trail!, whole, _screen);
         }
-
         compose.Save();
 
         // Camera: a slow roll, a beat push-in and a decaying handheld shake.
         float roll = MathF.Sin((float)clock * 0.13f) * 0.32f + ((float)_glitch.NextDouble() - 0.5f) * intensity * 0.8f;
-        compose.RotateDegrees(roll, DesignWidth * 0.5f, DesignHeight * 0.5f);
+        if (roll != 0f) compose.RotateDegrees(roll, DesignWidth * 0.5f, DesignHeight * 0.5f);
         float shake = 1.2f + intensity * 4.5f + kick * 4.5f;
-        compose.Translate(
-            ((float)_glitch.NextDouble() * 2f - 1f) * shake,
-            ((float)_glitch.NextDouble() * 2f - 1f) * shake * 0.55f);
-        float push = EnablePush ? 1f + frame.Pulse * 0.03f + frame.Bass * 0.012f + kick * 0.01f : 1f;
+        if (shake > 0f)
+            compose.Translate(
+                ((float)_glitch.NextDouble() * 2f - 1f) * shake,
+                ((float)_glitch.NextDouble() * 2f - 1f) * shake * 0.55f);
+        float push = !EnablePush ? 1f : 1f + frame.Pulse * 0.03f + frame.Bass * 0.012f + kick * 0.01f;
         compose.Translate(DesignWidth * 0.5f, DesignHeight * 0.5f);
         compose.Scale(push);
         compose.Translate(-DesignWidth * 0.5f, -DesignHeight * 0.5f);
-        compose.DrawBitmap(_scene!, 0, 0, _graded);
+        compose.DrawBitmap(_scene!, whole, _graded);
 
         // Glitch slices: horizontal strips of the scene displaced sideways.
         if (intensity > 0.32f)
@@ -165,75 +185,104 @@ internal sealed class VisualPresentation
             {
                 float y = (float)_glitch.NextDouble() * DesignHeight;
                 float band = 2f + (float)_glitch.NextDouble() * (6f + intensity * 46f);
+                float glitchWidth = DesignWidth * (0.28f + (float)_glitch.NextDouble() * 0.5f);
+                float glitchX = (float)_glitch.NextDouble() * (DesignWidth - glitchWidth);
                 float dx = ((float)_glitch.NextDouble() * 2f - 1f) * (4f + intensity * 80f);
                 compose.Save();
-                compose.ClipRect(SKRect.Create(0, y, DesignWidth, band));
+                compose.ClipRect(SKRect.Create(glitchX, y, glitchWidth, band));
                 compose.Translate(dx, 0);
-                compose.DrawBitmap(_scene!, 0, 0, _graded);
+                compose.DrawBitmap(_scene!, whole, _graded);
                 compose.Restore();
             }
         }
 
-        // Beat echo: two scaled ghosts pushing outward from the centre.
-        if (kick > 0.2f)
+        // Chromatic aberration: a lens fringe on the frame edges, not two full-screen copies. It is drawn
+        // inside the camera transform with narrow source/destination strips, so the fringe follows the same
+        // roll, shake and push as the scene instead of floating over an untransformed copy. The old full-frame
+        // version cost ~10 ms at 960 x 540; this stays around 1 ms and widens briefly on heavy hits.
+        // During a glitch burst the displaced slices are the effect; holding the fringe would leave an
+        // un-glitched copy at the edges, so the fringe yields to the slices instead.
+        if (EnableAberration && intensity <= 0.32f)
         {
-            for (int ghost = 1; ghost <= 1; ghost++)
-            {
-                compose.Save();
-                compose.Translate(DesignWidth * 0.5f, DesignHeight * 0.5f);
-                compose.Scale(1f + ghost * (0.012f + kick * 0.02f));
-                compose.Translate(-DesignWidth * 0.5f, -DesignHeight * 0.5f);
-                _plusBitmap.Color = new SKColor(255, 255, 255, (byte)(kick * 26 / ghost));
-                compose.DrawBitmap(_scene!, 0, 0, _plusBitmap);
-                compose.Restore();
-            }
-        }
+            float shift = 2.5f + intensity * 13f;
+            float band = 14f + intensity * 10f;
+            _plusBitmap.Color = new SKColor(255, 255, 255, 235);
 
-        compose.Restore(); // camera
-
-        // Beat flash: the theme's own accent colour washing over the frame on every kick.
-        if (kick > 0.04f)
-        {
-            _flat.Color = show.Shown.Accent.WithAlpha((byte)Math.Clamp(kick * 26f, 0f, 255f));
-            compose.DrawRect(whole, _flat);
-        }
-
-        // Chromatic aberration: always a thin lens fringe, growing into a tear on heavy hits.
-        if (EnableAberration)
-        {
-            float shift = 0.45f + intensity * 6f;
-            _plusBitmap.Color = new SKColor(255, 255, 255, 210);
             _plusBitmap.ColorFilter = RedFilter;
-            compose.Save();
-            compose.Translate(shift, 0);
-            compose.DrawBitmap(_scene!, 0, 0, _plusBitmap);
-            compose.Restore();
+            compose.DrawBitmap(_scene!,
+                SKRect.Create(0, 0, band, DesignHeight),
+                SKRect.Create(shift, 0, band, DesignHeight), _plusBitmap);
+
             _plusBitmap.ColorFilter = BlueFilter;
-            compose.Save();
-            compose.Translate(-shift, 0);
-            compose.DrawBitmap(_scene!, 0, 0, _plusBitmap);
-            compose.Restore();
+            compose.DrawBitmap(_scene!,
+                SKRect.Create(DesignWidth - band, 0, band, DesignHeight),
+                SKRect.Create(DesignWidth - band - shift, 0, band, DesignHeight), _plusBitmap);
             _plusBitmap.ColorFilter = null;
         }
 
-        // Double bloom: a tight halo plus a wide atmospheric wash.
-        if (EnableBloom && intensity > 0.16f)
+        compose.Restore(); // camera
+        // Double bloom: a tight halo plus a wide atmospheric wash at fixed strengths, so the frame never
+        // brightens and dims with the beat. The strength fades in with the track level (never a beat gate, so
+        // starting playback cannot step the whole frame brighter), and the wide pass is reduced from the small
+        // halo instead of rescanning the full scene.
+        float bloom = Math.Clamp((frame.Level - 0.02f) / 0.06f, 0f, 1f);
+        if (EnableBloom && bloom > 0f)
         {
             var nearRect = SKRect.Create(0, 0, _bloomNear!.Width, _bloomNear.Height);
             _bloomNearCanvas!.Clear(SKColors.Transparent);
             _bloomNearCanvas.DrawBitmap(_scene!, whole, nearRect, _blit);
-            _screen.Color = new SKColor(255, 255, 255, (byte)(28 + intensity * 52));
+            _screen.Color = new SKColor(255, 255, 255, (byte)(26 * bloom));
             compose.DrawBitmap(_bloomNear, nearRect, whole, _screen);
 
-            if (intensity > 0.4f)
-            {
-                var wideRect = SKRect.Create(0, 0, _bloomWide!.Width, _bloomWide.Height);
-                _bloomWideCanvas!.Clear(SKColors.Transparent);
-                _bloomWideCanvas.DrawBitmap(_scene!, whole, wideRect, _blit);
-                _screen.Color = new SKColor(255, 255, 255, (byte)(18 + intensity * 34));
-                compose.DrawBitmap(_bloomWide, wideRect, whole, _screen);
-            }
+            var wideRect = SKRect.Create(0, 0, _bloomWide!.Width, _bloomWide.Height);
+            _bloomWideCanvas!.Clear(SKColors.Transparent);
+            _bloomWideCanvas.DrawBitmap(_bloomNear, nearRect, wideRect, _blit);
+            _screen.Color = new SKColor(255, 255, 255, (byte)(14 * bloom));
+            compose.DrawBitmap(_bloomWide, wideRect, whole, _screen);
         }
+        // Beat halo: the safe replacement for the old full-frame beat flash. A soft ring expands from the centre
+        // and fades over about a second, so the beat still reads as motion while the exposure of the frame stays
+        // put. It is deliberately low-contrast, thin, slower than 3 Hz and fades monotonically — the properties a
+        // photosensitive viewer needs — and it is the one beat cue that is always on.
+        if (frame.Kick && clock - _haloLast >= 0.40)
+        {
+            _haloStart = clock;
+            _haloLast = clock;
+        }
+
+        float haloAge = (float)(clock - _haloStart);
+        if (haloAge >= 0f && haloAge <= 1.1f)
+        {
+            float u = haloAge / 1.1f;
+            float radius = 90f + u * (DesignHeight * 0.62f - 90f);
+            float fade = (1f - u) * (1f - u);
+            byte alpha = (byte)(fade * 68f);
+            SKColor accent = show.Shown.Accent;
+            using (var ring = new SKPaint
+                   {
+                       IsAntialias = true,
+                       Style = SKPaintStyle.Stroke,
+                       StrokeWidth = 1.5f + u * 6f,
+                       BlendMode = SKBlendMode.Plus,
+                       Color = accent.WithAlpha(alpha),
+                   })
+                compose.DrawCircle(DesignWidth * 0.5f, DesignHeight * 0.5f, radius, ring);
+            using (var echo = new SKPaint
+                   {
+                       IsAntialias = true,
+                       Style = SKPaintStyle.Stroke,
+                       StrokeWidth = 1f,
+                       BlendMode = SKBlendMode.Plus,
+                       Color = accent.WithAlpha((byte)(alpha * 0.45f)),
+                   })
+                compose.DrawCircle(DesignWidth * 0.5f, DesignHeight * 0.5f, radius * 0.82f, echo);
+        }
+
+        // A constant key light and a short anamorphic streak on strong low-end hits. Both are element-level
+        // atmosphere: the key light never follows the beat, and the streak is thin, dim and brief.
+        EnsureAtmosphere(show.Shown.Accent);
+        DrawKeyLight(compose);
+        DrawLensStreak(compose, frame, show.Shown.Accent);
 
         if (EnableParticles)
         {
@@ -241,7 +290,13 @@ internal sealed class VisualPresentation
             DrawBokeh(compose, frame);
         }
 
-        compose.DrawBitmap(_overlay!, 0, 0, _blit);
+        DrawSparks(compose, frame, show.Shown.Accent);
+
+        compose.DrawBitmap(_overlay!, whole, _blit);
+
+        // Kuro listens along from the corner. He is drawn in design space after the vignette so he stays readable,
+        // and everything he does is small, slow and element-level.
+        _cat.Draw(compose, frame, DesignWidth, DesignHeight, show.Shown.Accent);
 
         // Slow CRT sweep.
         float sweepY = (float)(clock * 0.07 % 1.0) * (DesignHeight + 140) - 70;
@@ -307,6 +362,26 @@ internal sealed class VisualPresentation
         _bloomNearCanvas = new SKCanvas(_bloomNear);
         _bloomWide = new SKBitmap(DesignWidth / 10, DesignHeight / 10, SKColorType.Bgra8888, SKAlphaType.Premul);
         _bloomWideCanvas = new SKCanvas(_bloomWide);
+
+        // A soft-edged lens disc rather than a flat translucent circle. Two tinted copies are baked per theme
+        // and reused by every theme, so the atmosphere reads as depth of field instead of dirt on the glass.
+        _bokehSprite = new SKBitmap(96, 96, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using (var bokehCanvas = new SKCanvas(_bokehSprite))
+        {
+            bokehCanvas.Clear(SKColors.Transparent);
+            using var shader = SKShader.CreateRadialGradient(
+                new SKPoint(48, 48), 47f,
+                new[]
+                {
+                    new SKColor(255, 255, 255, 64),
+                    new SKColor(255, 255, 255, 150),
+                    new SKColor(255, 255, 255, 190),
+                    new SKColor(255, 255, 255, 0),
+                },
+                new[] { 0f, 0.52f, 0.86f, 1f }, SKShaderTileMode.Clamp);
+            using var paint = new SKPaint { Shader = shader, IsAntialias = true };
+            bokehCanvas.DrawCircle(48, 48, 47, paint);
+        }
 
         _overlay = new SKBitmap(DesignWidth, DesignHeight, SKColorType.Bgra8888, SKAlphaType.Premul);
         using (var overlay = new SKCanvas(_overlay))
@@ -376,8 +451,9 @@ internal sealed class VisualPresentation
             float travel = (p.Y - t * lift * p.Speed * p.Depth) % (DesignHeight + 70f);
             if (travel < -35f) travel += DesignHeight + 70f;
             float x = p.X + MathF.Sin(t * p.Speed * 0.6f + p.Hue * 6.28f) * 46f * p.Depth;
-            x %= DesignWidth + 50f;
-            if (x < -24f) x += DesignWidth + 50f;
+            x += (frame.LevelLeft - frame.LevelRight) * 12f * (0.4f + p.Depth * 0.6f);
+            float wrap = DesignWidth + 50f;
+            x = (x % wrap + wrap) % wrap;
 
             byte alpha = (byte)Math.Clamp(10 + 110 * p.Depth * (0.5f + frame.Pulse * 0.5f), 0f, 255f);
             paint.Color = Hue(0.5f + p.Hue * 0.3f, 0.55f, 0.9f, alpha);
@@ -390,6 +466,134 @@ internal sealed class VisualPresentation
                     x + MathF.Sin(t + p.Hue * 4f) * 16f * p.Depth,
                     travel + (14f + frame.Bass * 20f) * p.Depth, paint);
             }
+        }
+    }
+
+    /// <summary>
+    /// A short anamorphic streak on strong low-end hits. It is element-level, thin and dim: the frame's overall
+    /// exposure does not step, but every theme gains a little lens character on the beat.
+    /// </summary>
+    private void DrawLensStreak(SKCanvas canvas, VisualFrame frame, SKColor accent)
+    {
+        float energy = Math.Clamp(frame.KickEnv * 0.9f + frame.Treble * 0.35f + frame.Air * 0.12f, 0f, 1f);
+        if (energy < 0.42f) return;
+
+        float y = DesignHeight * 0.48f + MathF.Sin((float)frame.Clock * 0.9f) * 3f;
+        float half = 100f + DesignWidth * 0.12f * energy;
+        byte alpha = (byte)(4f + energy * 22f);
+        using var shader = SKShader.CreateLinearGradient(
+            new SKPoint(DesignWidth * 0.5f - half, y), new SKPoint(DesignWidth * 0.5f + half, y),
+            new[]
+            {
+                SKColors.Transparent,
+                accent.WithAlpha((byte)(alpha * 0.42f)),
+                accent.WithAlpha(alpha),
+                accent.WithAlpha((byte)(alpha * 0.42f)),
+                SKColors.Transparent,
+            },
+            new[] { 0f, 0.22f, 0.5f, 0.78f, 1f }, SKShaderTileMode.Clamp);
+        using var paint = new SKPaint { Shader = shader, BlendMode = SKBlendMode.Plus, IsAntialias = true };
+        canvas.DrawRect(DesignWidth * 0.5f - half, y - 1.2f, half * 2f, 2.4f, paint);
+
+        paint.Color = accent.WithAlpha((byte)(alpha * 0.35f));
+        canvas.DrawRect(DesignWidth * 0.5f - half * 0.72f, y + 4.5f, half * 1.44f, 1f, paint);
+    }
+
+    /// <summary>
+    /// Rebuild the cached theme resources: a constant top key-light gradient and two tinted copies of the soft
+    /// bokeh mask. The renderer changes theme only every 42 seconds, so this is not a per-frame allocation.
+    /// </summary>
+    private void EnsureAtmosphere(SKColor accent)
+    {
+        if (_hasAtmosphere && accent == _atmosphereAccent) return;
+
+        _keyLightPaint.Shader = null;
+        _keyLightShader?.Dispose();
+        _bokehAccentSprite?.Dispose();
+        _bokehWarmSprite?.Dispose();
+
+        _keyLightShader = SKShader.CreateRadialGradient(
+            new SKPoint(DesignWidth * 0.5f, -DesignHeight * 0.28f), DesignHeight * 1.18f,
+            new[] { accent.WithAlpha(12), accent.WithAlpha(0) },
+            new[] { 0f, 1f }, SKShaderTileMode.Clamp);
+        _keyLightPaint.Shader = _keyLightShader;
+        _bokehAccentSprite = TintBokehSprite(accent);
+        _bokehWarmSprite = TintBokehSprite(Mix(accent, new SKColor(255, 190, 125), 0.32f));
+        _atmosphereAccent = accent;
+        _hasAtmosphere = true;
+    }
+
+    /// <summary>Bake the theme tint into a copy of the soft bokeh mask once per theme, not per disc per frame.</summary>
+    private SKBitmap TintBokehSprite(SKColor color)
+    {
+        var tinted = new SKBitmap(96, 96, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using var canvas = new SKCanvas(tinted);
+        canvas.Clear(SKColors.Transparent);
+        if (_bokehSprite is null) return tinted;
+        using var filter = SKColorFilter.CreateBlendMode(color.WithAlpha(255), SKBlendMode.SrcIn);
+        using var paint = new SKPaint { ColorFilter = filter };
+        canvas.DrawBitmap(_bokehSprite, 0, 0, paint);
+        return tinted;
+    }
+
+    /// <summary>
+    /// A constant, very low-alpha top key light shared by every scene. It gives the frame a consistent light
+    /// direction without following the beat and without changing the scene's own palette.
+    /// </summary>
+    private void DrawKeyLight(SKCanvas canvas)
+    {
+        if (_keyLightPaint.Shader is null) return;
+        canvas.DrawRect(0, 0, DesignWidth, DesignHeight, _keyLightPaint);
+    }
+
+    private void DrawSparks(SKCanvas canvas, VisualFrame frame, SKColor accent)
+    {
+        double now = frame.Clock;
+        float dt = _sparkClock <= 0d ? 1f / 60f : (float)Math.Clamp(now - _sparkClock, 0.0, 0.1);
+        _sparkClock = now;
+
+        if (frame.Kick && now - _lastSpark >= 0.5)
+        {
+            _lastSpark = now;
+            for (int i = 0; i < 12; i++)
+            {
+                ref var spark = ref _sparks[_sparkCursor];
+                _sparkCursor = (_sparkCursor + 1) % _sparks.Length;
+                spark.X = (float)_glitch.NextDouble() * DesignWidth;
+                spark.Y = DesignHeight * (0.22f + (float)_glitch.NextDouble() * 0.62f);
+                float angle = (float)(_glitch.NextDouble() * Math.PI * 2);
+                float speed = 24f + (float)_glitch.NextDouble() * 96f;
+                spark.Vx = MathF.Cos(angle) * speed;
+                spark.Vy = MathF.Sin(angle) * speed - 34f;
+                spark.Age = 0f;
+                spark.Life = 0.55f + (float)_glitch.NextDouble() * 0.75f;
+                spark.Hue = 0.5f + (float)_glitch.NextDouble() * 0.4f;
+            }
+        }
+
+        using var paint = new SKPaint
+        {
+            IsAntialias = true,
+            StrokeWidth = 1.4f,
+            StrokeCap = SKStrokeCap.Round,
+            BlendMode = SKBlendMode.Plus,
+        };
+        for (int i = 0; i < _sparks.Length; i++)
+        {
+            ref var spark = ref _sparks[i];
+            if (spark.Life <= 0f) continue;
+            spark.Age += dt;
+            if (spark.Age >= spark.Life)
+            {
+                spark.Life = 0f;
+                continue;
+            }
+            spark.X += spark.Vx * dt;
+            spark.Y += spark.Vy * dt;
+            spark.Vy += 42f * dt;
+            float t = spark.Age / spark.Life;
+            paint.Color = Mix(accent, Hue(spark.Hue, 0.5f, 1f, 255), 0.55f).WithAlpha((byte)((1f - t) * 165f));
+            canvas.DrawLine(spark.X, spark.Y, spark.X - spark.Vx * 0.025f, spark.Y - spark.Vy * 0.025f, paint);
         }
     }
 
@@ -406,6 +610,28 @@ internal sealed class VisualPresentation
         const float height = DesignHeight;
         using var paint = new SKPaint { IsAntialias = true };
         SKColor accent = show.Shown.Accent;
+
+        // Thin corner brackets give the frame a finished viewfinder edge without adding a full-frame border.
+        using (var bracket = new SKPaint
+               {
+                   IsAntialias = true,
+                   Style = SKPaintStyle.Stroke,
+                   StrokeWidth = 1.4f,
+                   StrokeCap = SKStrokeCap.Round,
+                   Color = accent.WithAlpha(86),
+               })
+        {
+            const float margin = 13f;
+            const float length = 22f;
+            canvas.DrawLine(margin, margin, margin + length, margin, bracket);
+            canvas.DrawLine(margin, margin, margin, margin + length, bracket);
+            canvas.DrawLine(width - margin, margin, width - margin - length, margin, bracket);
+            canvas.DrawLine(width - margin, margin, width - margin, margin + length, bracket);
+            canvas.DrawLine(margin, height - margin, margin + length, height - margin, bracket);
+            canvas.DrawLine(margin, height - margin, margin, height - margin - length, bracket);
+            canvas.DrawLine(width - margin, height - margin, width - margin - length, height - margin, bracket);
+            canvas.DrawLine(width - margin, height - margin, width - margin, height - margin - length, bracket);
+        }
 
         // ---- top left: identity and theme.
         float pulse = frame.Pulse;
@@ -469,6 +695,28 @@ internal sealed class VisualPresentation
         float waveH = 30;
         paint.Color = accent.WithAlpha(90);
         canvas.DrawText("WAVEFORM", waveX, waveY - 8, SKTextAlign.Left, TinyFont, paint);
+        using (var area = new SKPath())
+        {
+            area.MoveTo(waveX, waveY + waveH * 0.5f);
+            const int points = 128;
+            for (int i = 0; i < points; i++)
+            {
+                int index = i * (VisualFrame.WaveformPoints - 1) / (points - 1);
+                area.LineTo(
+                    waveX + i / (float)(points - 1) * waveW,
+                    waveY + waveH * 0.5f - frame.Waveform[index] * waveH * 0.5f);
+            }
+            area.LineTo(waveX + waveW, waveY + waveH * 0.5f);
+            area.Close();
+            using var areaPaint = new SKPaint
+            {
+                IsAntialias = true,
+                Style = SKPaintStyle.Fill,
+                BlendMode = SKBlendMode.Plus,
+                Color = accent.WithAlpha(18),
+            };
+            canvas.DrawPath(area, areaPaint);
+        }
         using (var ribbon = new SKPath())
         {
             const int points = 128;
@@ -532,7 +780,8 @@ internal sealed class VisualPresentation
             float value = frame.Bands[i];
             float barHeight = 2 + value * maxHeight;
             float x = x0 + i * (barWidth + gap);
-            level.Color = Hue(0.5f - value * 0.32f, 0.8f, 0.6f + value * 0.4f, (byte)(120 + value * 130));
+            SKColor spectral = Hue(0.5f - value * 0.32f, 0.8f, 0.6f + value * 0.4f, 255);
+            level.Color = spectral.WithAlpha((byte)(120 + value * 130));
             canvas.DrawRect(x, baseY - barHeight, barWidth, barHeight, level);
 
             float peak = frame.Peaks[i] * maxHeight;
@@ -543,7 +792,7 @@ internal sealed class VisualPresentation
             {
                 using var glow = SKShader.CreateLinearGradient(
                     new SKPoint(0, baseY), new SKPoint(0, baseY + barHeight * 0.4f),
-                    new[] { Hue(0.5f - value * 0.32f, 0.8f, 0.8f, 46), SKColors.Transparent },
+                    new[] { spectral.WithAlpha(46), SKColors.Transparent },
                     null, SKShaderTileMode.Clamp);
                 using var reflect = new SKPaint { Shader = glow };
                 canvas.DrawRect(x, baseY + 2, barWidth, barHeight * 0.4f, reflect);
@@ -618,15 +867,19 @@ internal sealed class VisualPresentation
         }
 
         float t = (float)frame.Clock;
-        using var paint = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Plus };
-        byte alpha = (byte)Math.Clamp(5 + frame.Pulse * 12 + frame.Level * 9, 0f, 255f);
-        paint.Color = new SKColor(150, 205, 255, alpha);
+        byte alpha = (byte)Math.Clamp(3 + frame.Pulse * 7 + frame.Level * 5, 0f, 255f);
+        float pan = (frame.LevelLeft - frame.LevelRight) * 20f;
+        if (_bokehAccentSprite is null || _bokehWarmSprite is null) return;
+        _bokehPaint.ColorFilter = null;
         for (int i = 0; i < _bokeh.Length; i++)
         {
             ref var b = ref _bokeh[i];
-            float x = b.X + MathF.Sin(t * b.Speed + b.Phase) * 52f;
+            float x = b.X + MathF.Sin(t * b.Speed + b.Phase) * 52f + pan;
             float y = b.Y + MathF.Cos(t * b.Speed * 0.8f + b.Phase) * 30f;
-            canvas.DrawCircle(x, y, b.R * (1f + frame.Bass * 0.1f), paint);
+            float radius = b.R * (0.78f + frame.Bass * 0.08f);
+            _bokehPaint.Color = new SKColor(255, 255, 255, alpha);
+            canvas.DrawBitmap(i % 3 == 0 ? _bokehWarmSprite : _bokehAccentSprite,
+                SKRect.Create(x - radius, y - radius, radius * 2f, radius * 2f), _bokehPaint);
         }
     }
 
@@ -648,6 +901,16 @@ internal sealed class VisualPresentation
         public float Size;
         public float Hue;
         public bool Streak;
+    }
+
+    private static SKColor Mix(SKColor a, SKColor b, float amount)
+    {
+        float t = Math.Clamp(amount, 0f, 1f);
+        return new SKColor(
+            (byte)(a.Red + (b.Red - a.Red) * t),
+            (byte)(a.Green + (b.Green - a.Green) * t),
+            (byte)(a.Blue + (b.Blue - a.Blue) * t),
+            (byte)(a.Alpha + (b.Alpha - a.Alpha) * t));
     }
 
     private static SKColor Hue(float hue, float saturation, float value, byte alpha)

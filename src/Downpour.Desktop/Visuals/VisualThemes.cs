@@ -28,7 +28,7 @@ internal abstract class VisualTheme
     public abstract string Name { get; }
     public abstract string Title { get; }
 
-    /// <summary>The colour this scene contributes to the HUD, the beat flash and the edge glow.</summary>
+    /// <summary>The colour this scene contributes to the HUD.</summary>
     public virtual SKColor Accent => new(95, 225, 255);
 
     protected float Width { get; private set; } = VisualLayout.Width;
@@ -152,7 +152,6 @@ internal sealed class NightCityVisual : VisualTheme
     private readonly List<(float X, float Y, float Speed, bool Warm, float Len)> _cars = new();
     private readonly List<(float X, float Height, float Phase)> _lamps = new();
     private readonly SKPicture?[] _layers = new SKPicture?[3];
-    private double _lightningStart = -10;
 
     private sealed class Building
     {
@@ -284,17 +283,6 @@ internal sealed class NightCityVisual : VisualTheme
         float t = (float)frame.Clock;
         float horizon = height * 0.9f;
 
-        // Lightning: a rare double-flash that lifts the whole sky.
-        if (t >= _lightningStart + 9.0 + (_lightningStart > 0 ? 3.0 : 0.0))
-        {
-            _lightningStart = t + 9 + _rng.NextSingle() * 14;
-        }
-        if (t >= _lightningStart && t <= _lightningStart + 0.5)
-        {
-            float flash = MathF.Exp(-(t - (float)_lightningStart) * 14f) * 70f;
-            canvas.DrawRect(0, 0, width, height, Fill(new SKColor(180, 190, 255, (byte)flash)));
-        }
-
         foreach (var (sx, sy, phase, size, warm) in _stars)
         {
             byte alpha = (byte)(70 + 150 * MathF.Abs(MathF.Sin(t * 0.55f + phase)));
@@ -321,9 +309,8 @@ internal sealed class NightCityVisual : VisualTheme
         var halo = Stroke(new SKColor(180, 190, 255, (byte)(26 + frame.Treble * 40)), 1.2f);
         canvas.DrawCircle(moon, 40 + frame.Treble * 16, halo);
 
-        // Horizon haze: city light dome.
-        Glow(canvas, new SKPoint(width * 0.45f, horizon), width * 0.7f,
-            new SKColor(120, 60, 160, (byte)(34 + frame.Level * 40)));
+        // Horizon haze: city light dome at a fixed exposure, never pulsing with the level.
+        Glow(canvas, new SKPoint(width * 0.45f, horizon), width * 0.7f, new SKColor(120, 60, 160, 34));
 
         for (int layer = 0; layer < 3; layer++)
         {
@@ -424,8 +411,6 @@ internal sealed class NightCityVisual : VisualTheme
             }
         }
 
-        if (frame.Pulse > 0.15f)
-            canvas.DrawRect(0, 0, width, height, Fill(new SKColor(190, 160, 255, (byte)(frame.Pulse * 12))));
     }
 }
 
@@ -554,9 +539,6 @@ internal sealed class NeonVisual : VisualTheme
             canvas.DrawCircle(x, y, 0.9f + (i % 3) * 0.5f, Fill(new SKColor(255, 180, 240, alpha)));
         }
 
-        if (frame.Pulse > 0.1f)
-            Glow(canvas, new SKPoint(width * 0.5f, height * 0.5f), 260 * frame.Pulse,
-                new SKColor(255, 120, 220, (byte)(frame.Pulse * 70)));
     }
 }
 
@@ -744,8 +726,6 @@ internal sealed class EqualizerVisual : VisualTheme
         DrawMeter(canvas, 14, height * 0.24f, 8, height * 0.5f, frame.LevelLeft, "L");
         DrawMeter(canvas, width - 22, height * 0.24f, 8, height * 0.5f, frame.LevelRight, "R");
 
-        if (frame.Pulse > 0.1f)
-            canvas.DrawRect(0, 0, width, height, Fill(new SKColor(90, 220, 255, (byte)(frame.Pulse * 12))));
     }
 
     private void DrawMeter(SKCanvas canvas, float x, float y, float w, float h, float value, string label)
@@ -924,7 +904,7 @@ internal sealed class AquariumVisual : VisualTheme
         // Surface shimmer at the top of the tank.
         using (var surface = SKShader.CreateLinearGradient(
                    new SKPoint(0, 0), new SKPoint(0, height * 0.16f),
-                   new[] { new SKColor(150, 235, 255, (byte)(50 + frame.Treble * 70)), SKColors.Transparent },
+                   new[] { new SKColor(150, 235, 255, 50), SKColors.Transparent },
                    null, SKShaderTileMode.Clamp))
         using (var paint = new SKPaint { Shader = surface, BlendMode = SKBlendMode.Plus })
             canvas.DrawRect(0, 0, width, height * 0.16f, paint);
@@ -1465,7 +1445,7 @@ internal sealed class AlienVisual : VisualTheme
             float sway = MathF.Sin(t * 1.1f + phase);
             float baseY = horizon + 34;
             canvas.DrawLine(fx, baseY, fx + sway * 12, baseY - fh, Stroke(Rgb(hue, 0.75f, 0.55f, 190), 2.2f));
-            var tip = Rgb(hue, 0.4f, 0.55f + frame.Treble * 0.45f);
+            var tip = Rgb(hue, 0.4f, 0.7f);
             float tipX = fx + sway * 12;
             float tipY = baseY - fh;
             Glow(canvas, new SKPoint(tipX, tipY), 26 + frame.Pulse * 20, tip.WithAlpha(70));
@@ -1485,7 +1465,7 @@ internal sealed class AlienVisual : VisualTheme
             using var paint = new SKPaint
             {
                 Shader = SKShader.CreateLinearGradient(new SKPoint(0, 0), new SKPoint(0, horizon),
-                    new[] { new SKColor(140, 255, 200, (byte)(54 + frame.Treble * 70)), SKColors.Transparent },
+                    new[] { new SKColor(140, 255, 200, 54), SKColors.Transparent },
                     null, SKShaderTileMode.Clamp),
                 BlendMode = SKBlendMode.Plus,
             };
@@ -1495,7 +1475,7 @@ internal sealed class AlienVisual : VisualTheme
         Glow(canvas, new SKPoint(monolithX, height * 0.12f), 70, new SKColor(150, 255, 220, 70));
         canvas.DrawRect(monolithX - 9, horizon - 54, 18, 54, Fill(new SKColor(10, 24, 26, 235)));
         canvas.DrawRect(monolithX - 5, horizon - 46, 10, 30,
-            Fill(new SKColor(150, 255, 220, (byte)(90 + frame.Pulse * 150))));
+            Fill(new SKColor(150, 255, 220, 120)));
 
         foreach (var (px, py, speed) in _spores)
         {
@@ -1506,8 +1486,6 @@ internal sealed class AlienVisual : VisualTheme
             canvas.DrawCircle(x, y, 1.4f, Fill(new SKColor(160, 255, 210, alpha)));
         }
 
-        if (frame.Pulse > 0.15f)
-            canvas.DrawRect(0, 0, width, height, Fill(new SKColor(120, 255, 200, (byte)(frame.Pulse * 10))));
     }
 }
 
@@ -1590,11 +1568,6 @@ internal sealed class TunnelVisual : VisualTheme
         }
         SpectrumRing(canvas, new SKPoint(cx, cy), 14 + frame.Bass * 22, frame, 0.74f, 120, 1.4f);
 
-        if (frame.Pulse > 0.1f)
-        {
-            canvas.DrawCircle(cx, cy, 8 + frame.Pulse * 30, Fill(new SKColor(255, 255, 255, (byte)(190 * frame.Pulse))));
-            Glow(canvas, new SKPoint(cx, cy), 140 * frame.Pulse, new SKColor(200, 160, 255, (byte)(frame.Pulse * 90)));
-        }
     }
 }
 
@@ -1722,8 +1695,6 @@ internal sealed class AuroraVisual : VisualTheme
             }
         }
 
-        if (frame.Pulse > 0.2f)
-            canvas.DrawRect(0, 0, width, height, Fill(new SKColor(120, 255, 220, (byte)(frame.Pulse * 10))));
     }
 
     private void DrawCurtains(SKCanvas canvas, VisualFrame frame, float width, float height, float opacity)
@@ -1827,17 +1798,6 @@ internal sealed class DataRainVisual : VisualTheme
             }
         }
 
-        // Horizontal glitch rows on the beat.
-        if (frame.Pulse > 0.3f)
-        {
-            for (int i = 0; i < 3; i++)
-            {
-                float y = (i * 137 + (int)(t * 61)) % height;
-                canvas.DrawRect(0, y, width, 2 + frame.Pulse * 4,
-                    Fill(new SKColor(140, 255, 200, (byte)(frame.Pulse * 60))));
-            }
-        }
-
         // Slow scan sweep.
         float sweep = (t * 0.12f % 1f) * height;
         using (var scan = SKShader.CreateLinearGradient(
@@ -1902,6 +1862,62 @@ internal sealed class VisualShow
         new DriftSmokeVisual(),
         new VoxelWorldVisual(),
         new RallyStageVisual(),
+
+        // Expansion pack (VisualThemesPack.cs, VisualThemesPack2.cs): the catalogue reaches one hundred themes.
+        new WiggleRingVisual(),
+        new HexRingsVisual(),
+        new SpectrumHudVisual(),
+        new NeuralStormVisual(),
+        new BassReactorVisual(),
+        new GlitchCoreVisual(),
+        new DatamoshVisual(),
+        new SignalLossVisual(),
+        new VhsDreamVisual(),
+        new MyceliumVisual(),
+        new SynapseVisual(),
+        new CoralReefVisual(),
+        new ZenGardenVisual(),
+        new InkFlowVisual(),
+        new FiberOpticVisual(),
+        new MagnetarVisual(),
+        new QuasarVisual(),
+        new PulsarVisual(),
+        new GravityWellVisual(),
+        new SatelliteVisual(),
+        new MeteorShowerVisual(),
+        new DuneSeaVisual(),
+        new MonolithVisual(),
+        new TesseractVisual(),
+        new FractalTreeVisual(),
+        new SolarFlareVisual(),
+        new AbyssVisual(),
+
+        // Five families of five: one renderer each, five distinct looks.
+        new MandalaVisual("mandala", "MANDALA", 12, 0.08f, 0.18f),
+        new MandalaVisual("rosette", "ROSETTE", 8, 0.55f, 0.24f),
+        new MandalaVisual("dreamcatcher", "DREAMCATCHER", 16, 0.78f, 0.12f),
+        new MandalaVisual("lotus", "LOTUS", 10, 0.92f, 0.20f),
+        new MandalaVisual("sri-yantra", "SRI YANTRA", 6, 0.12f, 0.10f),
+        new ConstellationVisual("orion", "ORION", 0.60f, 1.3f, 150f),
+        new ConstellationVisual("andromeda", "ANDROMEDA", 0.78f, 3.7f, 170f),
+        new ConstellationVisual("pleiades", "PLEIADES", 0.55f, 5.1f, 110f),
+        new ConstellationVisual("cygnus", "CYGNUS", 0.95f, 7.9f, 140f),
+        new ConstellationVisual("lyra", "LYRA", 0.42f, 9.3f, 130f),
+        new RibbonVisual("silk", "SILK", 0.86f, 0.55f, 6),
+        new RibbonVisual("lagoon", "LAGOON", 0.50f, 0.40f, 5),
+        new RibbonVisual("veil", "LIGHT VEIL", 0.70f, 0.70f, 7),
+        new RibbonVisual("undertow", "UNDERTOW", 0.55f, 0.90f, 4),
+        new RibbonVisual("currents", "CURRENTS", 0.08f, 0.50f, 8),
+        new PixelVisual("pixel-rain", "PIXEL RAIN", 0.50f, 14, 40f),
+        new PixelVisual("8bit-sky", "8-BIT SKY", 0.75f, 20, 24f),
+        new PixelVisual("mosaic", "MOSAIC", 0.12f, 26, 12f),
+        new PixelVisual("block-wave", "BLOCK WAVE", 0.60f, 18, 60f),
+        new PixelVisual("arcade", "ARCADE", 0.90f, 12, 34f),
+        new OrbitVisual("atom", "ATOM", 0.55f, 4, 1.1f),
+        new OrbitVisual("orbits", "ORBITS", 0.72f, 6, 0.8f),
+        new OrbitVisual("gyroscope", "GYROSCOPE", 0.12f, 7, 1.8f),
+        new OrbitVisual("solaris", "SOLARIS", 0.08f, 9, 0.55f),
+        new OrbitVisual("electron", "ELECTRON", 0.50f, 3, 2.4f),
     };
 
     internal static IReadOnlyList<VisualTheme> Catalog => All;

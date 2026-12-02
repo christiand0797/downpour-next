@@ -55,6 +55,7 @@ public sealed partial class MainWindow : Window
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
         AppWindow.SetIcon("Assets/AppIcon.ico");
         FitToWorkArea();
+        ApplySavedWindowMonitor();
         AppWindow.Changed += AppWindow_Changed;
         UpdateMaximizedInset();
         InitializeStorm();
@@ -453,13 +454,32 @@ public sealed partial class MainWindow : Window
     {
         try
         {
-            var areas = Microsoft.UI.Windowing.DisplayArea.FindAll();
-            if (oneBasedIndex < 1 || oneBasedIndex > areas.Count) return;
-            AppWindow.MoveAndResize(areas[oneBasedIndex - 1].WorkArea);
+            var monitors = MonitorLayout.All();
+            if (oneBasedIndex < 1 || oneBasedIndex > monitors.Count) return;
+            var monitor = monitors[oneBasedIndex - 1];
+            AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(monitor.X, monitor.Y, monitor.Width, monitor.Height));
             if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter) presenter.Maximize();
             UpdateMaximizedInset();
         }
         catch { /* the window keeps the display Windows chose */ }
+    }
+
+    /// <summary>
+    /// Moves the shell onto the display saved in Settings before the first maximize. No saved id keeps Windows' own
+    /// placement (the shipped behavior), and a monitor that is no longer attached also keeps it.
+    /// </summary>
+    private void ApplySavedWindowMonitor()
+    {
+        var saved = AppPreferences.WindowMonitorId;
+        if (saved.Length == 0) return;
+        try
+        {
+            var monitor = DisplayChoices.Monitor(saved);
+            if (monitor is not null)
+                AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(
+                    monitor.X, monitor.Y, monitor.Width, monitor.Height));
+        }
+        catch { /* display enumeration must never block startup */ }
     }
 
     /// <summary>Keeps the first window inside the usable screen area (above the taskbar), centered.</summary>
@@ -498,6 +518,7 @@ public sealed partial class MainWindow : Window
         if (_closed) return false;
         var capability = _capabilities.FirstOrDefault(candidate => candidate.RouteId.Equals(routeId, StringComparison.OrdinalIgnoreCase));
         if (capability is null) return false;
+        if (string.Equals(_currentRouteId, capability.RouteId, StringComparison.OrdinalIgnoreCase)) return false;
         Navigate(capability, parameter);
         return true;
     }

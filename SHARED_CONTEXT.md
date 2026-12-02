@@ -1,23 +1,27 @@
 # Downpour Next shared context
 
-## Current state (2026-12-01)
+## Current state (2026-12-02)
 
 - **Latest published release:** v0.1.44 (GitHub Latest, 2026-11-28). `main` now contains that tag through merge
-  `444d9b4`, so the shipped security/feed/onboarding work is no longer orphaned. The merge also keeps the newer
-  Dashboard weather, first-run setup, 48-scene Visuals tab, fullscreen fixes and the Dashboard **START VISUALS** shortcut.
-- **Build:** `dotnet build Downpour.slnx -c Debug` -> 0 warnings, 0 errors; `dotnet test ... --no-build` -> 1,567 passed.
+  `444d9b4`, so the shipped security/feed/onboarding work is no longer orphaned. The merge keeps the shipped Dashboard
+  weather, first-run setup, Visuals line and **START VISUALS** shortcut. The working tree adds the expanded theme pack
+  (to 100), Kuro, monitor choices, low-latency audio, the sharp 960/native-HUD path and **FULLSCREEN VISUALS** (DN-108
+  through DN-111); `HEAD` remains `d4b329b` and none of those are in the published v0.1.44 package.
+- **Build:** latest clean 2026-12-02 run: `dotnet build Downpour.slnx -c Debug` -> 0 warnings, 0 errors; `dotnet test ... --no-build` -> 1,585 passed. A later concurrent audit run hit the known load-sensitive `ThreatDatabaseResilienceTests.SlowButSteadyDownloadsFinishAndStalledOnesFail` timeout (1,584/1,585); it passed alone immediately. Treat a single timeout as environmental only after a focused rerun.
   The ten obsolete Skia warnings were removed by compositing through an `SKSurface` snapshot with `SKSamplingOptions`.
   Privileged actions now fail closed when their audit intent cannot be written.
 - **Version:** `Directory.Build.props` remains 0.1.44, the last published version. Bump it only when cutting the next
   release from this merged tree.
-- **Release tooling gap:** this chat's project instructions name `Cut-Release.ps1`, `Invoke-Nightly.ps1`,
-  `Register-NightlyTask.ps1`, `Package-Portable.ps1` and `Test-Portable.ps1`, but `tools/release` contains only
-  `sign-release.ps1`. DN-104 tracks implementing or correcting those instructions before the next release.
-- **Audit:** DN-103 is complete after three independent passes. The release-history merge, task-ID collisions (visuals
-  tasks are DN-099..DN-103), stale README/handoff claims, fail-open action audit and obsolete driver-package duplicates
+- **Release tooling:** `tools/release` now contains `Cut-Release.ps1`, `Invoke-Nightly.ps1`,
+  `Register-NightlyTask.ps1`, `Package-Portable.ps1`, `Test-Portable.ps1` and `sign-release.ps1`; DN-104 is complete.
+  The elevated route/window/visuals smoke, Task Scheduler registration and the online GitHub publish path remain
+  unexercised because they need the owner's UAC approval/network session.
+- **Audit:** DN-103 is complete after three independent passes. The release-history merge, task-ID collisions (visuals tasks are
+  DN-099..DN-103, with later work DN-108..DN-111), stale README/handoff claims, fail-open action audit and obsolete driver-package duplicates
   were corrected. The packaged gate now uses tracked `tools/ci/smoke-package.ps1` and passes it the resolved package;
   emergency isolation recovery is documented in `SECURITY.md`. Signing, clean-machine recovery and real in-app update
-  acceptance remain open. DN-104 (named release-channel scripts) remains queued.
+  acceptance remain open. DN-104 (named release-channel scripts) is complete; its elevated smoke, task registration
+  and online publish acceptance are still outstanding.
 
 ## 2026-11-27 build checkpoint (opencode-build-agent)
 
@@ -1597,9 +1601,9 @@ Owner request: "enhance all visuals add many many more etc".
   (bubbles, lissajous, radial EQ, swarm, truchet, prism, clockwork, night bloom); all are registered in
   `VisualShow.All` and in the tab's theme picker. Each theme can expose its own `Accent` colour.
 - Shared presentation upgrades in `VisualPresentation` (they apply to every scene, old and new): a saturation
-  colour grade on the scene blit, an always-on chromatic lens fringe that widens with the beat, a theme-accent
-  beat flash, 220 parallax dust motes (up from 168), a 24-disc out-of-focus bokeh layer, and a HUD whose accent
-  colour now follows the current theme instead of always being cyan.
+  colour grade on the scene blit, an edge-only chromatic lens fringe that widens with the beat and yields to
+  glitch slices, no full-frame beat flash (the safe halo replaces it), 220 parallax dust motes (up from 168), a
+  24-disc out-of-focus bokeh layer, and a HUD whose accent colour follows the current theme.
 - `VisualsPage.xaml` copy, `capabilities.json`, `docs/VISUALS_TAB.md`, `TODO.md`, `WORK_QUEUE.json` and
   `AGENT_REGISTRY.json` were updated with the new count and files.
 - Verified: `dotnet build Downpour.slnx -c Debug` -> 0 errors; `dotnet test Downpour.slnx -c Debug` ->
@@ -1636,6 +1640,31 @@ picture froze once fullscreen.
   (`Live`, `Fullscreen=false`); closing the main window while fullscreen exits the process (verified within 8 s);
   no new crash-log entry. `dotnet build Downpour.slnx -c Debug` -> 0 errors;
   `dotnet test Downpour.slnx -c Debug --no-build` -> 1387 passed. Frame cost was not re-measured.
+
+## Checkpoint 2026-12-02: sharp fullscreen, bass instruments and Dashboard quick start
+
+- **Sharp path restored.** `VisualPresentation` composites at 960 x 540 again after the rejected 720 x 405 experiment;
+  the fullscreen window keeps one native-size `SKXamlCanvas` (no fixed 960 Viewbox), so the HUD is rasterized at the
+  window size. Chromatic aberration is now two narrow source/destination strips inside the camera transform, not two
+  full-frame copies; it yields on glitch bursts. `CompositeWidth/Height/Scale` scaffolding was removed.
+- **Bass visuals.** `VisualThemesPack.cs` now draws Wiggle Ring as a gyroscopic reactor (counter-rotating cages, plasma
+  iris, spectrum spikes, hex kick shockwaves, sentinels) and Bass Reactor with segmented containment arcs, vents,
+  shockwaves and a tri-blade core. `VisualAudio.cs` keeps the DN-108 20 ms loopback request, 1 ms polling, AboveNormal
+  capture thread and fast attacks.
+- **Dashboard quick start.** `FULLSCREEN VISUALS` sits beside `Update Downpour`. It passes
+  `VisualsOpenRequest(Start: true, Fullscreen: true)` through `NavigateToRoute`; `VisualsPage.OnNavigatedTo` starts the
+  session and enters the overlay. The request is owned by the navigation action; no global one-shot state is armed by
+  this button. The CLI `--open-route visuals --visuals-fullscreen` path still consumes
+  `AutoStartVisualsFullscreen` once. `MainWindow.ShowRoute` returns false for an already-current route.
+- **Verification.** Full Debug build 0 warnings/0 errors; latest clean suite 1,585/1,585. One concurrent audit run later
+  hit the known load-sensitive ThreatDatabaseResilience timeout and passed alone. UIA invoked the Dashboard button and the
+  overlay opened as `WIGGLE RING · Speakers (4- DX3 Pro+) loopback` at `-3,-3 1926x1086`; closing it leaves the main
+  window on the Visuals tab. Existing START VISUALS and the CLI fullscreen route were re-checked by the auditor.
+- **Known limit.** Automated background fullscreen measurements are compositor-capped near 30 fps; active-window
+  60 fps was not instrumented. Do not turn that cap into a performance claim. The 960 scene is intentionally
+  upscaled once; the HUD is native-size.
+- **Uncommitted files to carry into a commit:** `VisualThemesPack.cs`, `VisualThemesPack2.cs`, `VisualCat.cs`,
+  `DisplayChoices.cs` and `MonitorLayout.cs` are untracked. Do not commit only the tracked diff.
 
 ## Checkpoint 2026-12-01: Dashboard visuals shortcut and 12 game-inspired themes
 

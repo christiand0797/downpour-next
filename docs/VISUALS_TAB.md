@@ -5,7 +5,7 @@ same process handles Windows audio, and no Python, console window or helper exec
 
 ## What it does
 
-- Forty-eight themes, each built from layered, animated elements and shuffled/crossfaded every 42 s:
+- One hundred themes, each built from layered, animated elements and shuffled/crossfaded every 42 s:
   - The original twenty: night city, neon drift, plasma, retro LED equalizer, oscilloscope, aquarium, shark tank, alien
     world, neon tunnel, aurora, data rain, hyperspace, synth grid, vectorscope, ember field, kaleidoscope, ripples,
     galaxy, spectrogram, circuit board.
@@ -24,7 +24,22 @@ same process handles Windows audio, and no Python, console window or helper exec
     wireframe chassis and shockwaves), Loop Track (orange loops with a comet car), Wasteland (mesas, dust devils and
     cracked earth), Palm Sunset (a striped sun, palms and a neon grid), Drift Smoke (a sideways coupe, skid arcs and
     tire smoke), Voxel World (blocky hills and floating cubes) and Rally Stage (headlights through a night forest).
-  Every theme exposes an accent colour used by the HUD, the beat flash and the edge glow.
+  - Fifty-two more in `VisualThemesPack.cs` and `VisualThemesPack2.cs`, which take the catalogue to one hundred:
+    - Scene studies: a gyroscopic Wiggle Ring with three counter-rotating orbital cages, a plasma iris, spectrum
+      spikes, hexagonal kick shockwaves and orbital sentinels; nested rotating hexagons over a vortex (Hex Rings); a
+      full FFT HUD with mirrored bars, a waveform and readouts (Spectrum HUD); a branching lightning tree (Neural
+      Storm); a Bass Reactor whose segmented containment arcs, vents, shockwaves and tri-blade core answer the low end; plus
+      Glitch Core, Datamosh, Signal Loss, VHS Dream, Mycelium, Synapse, Coral Reef, Zen Garden, Ink Flow, Fiber
+      Optic, Magnetar, Quasar, Pulsar, Gravity Well, Satellite, Meteor Shower, Dune Sea, Monolith, Tesseract,
+      Fractal Tree, Solar Flare and Abyss.
+    - Five families of five, each with its own palette and geometry: Mandala / Rosette / Dreamcatcher / Lotus / Sri
+      Yantra, Orion / Andromeda / Pleiades / Cygnus / Lyra, Silk / Lagoon / Light Veil / Undertow / Currents, Pixel
+      Rain / 8-Bit Sky / Mosaic / Block Wave / Arcade, and Atom / Orbits / Gyroscope / Solaris / Electron. The five
+      family renderers share code but differ in petal counts, star seeds, ribbon counts, pixel sizes and orbit
+      counts, so they do not read as recolours. The mandala family adds concentric guide rings, radial filigree,
+      an orbit bead row and a layered core; the constellation family adds a dust field and a five-star hero
+      asterism.
+  Every theme exposes an accent colour used by the HUD.
 
 ### Game-inspired scenes
 
@@ -49,12 +64,32 @@ assets. They were designed as homages to games in this machine's library:
   L/R correlation and per-channel levels; 64 log-spaced bands with adaptive per-band gain, spectral centroid and
   flatness, five region envelopes (sub, bass, mid, treble, air), spectral-flux beat detection, kick/snare/hat
   classification, tempo estimate and 256-point left/right waveforms.
-- Beat-driven compositor: a colour grade, camera roll and push-in, sliced scene offsets, scaled echo ghosts, an
-  always-on chromatic lens fringe that widens on hits, a theme-accent beat flash, tight plus wide bloom, 220 parallax
-  dust motes plus a 24-disc out-of-focus bokeh layer, cached film grain, a CRT sweep and scanlines/vignette, all
-  composed in the 960 x 540 design space and letterboxed to the panel.
+- Beat-driven compositor: a colour grade, camera roll and push-in, segmented glitch tears, an edge-only chromatic lens
+  fringe that widens on hits, a fixed tight plus wide bloom, 220 parallax dust motes plus a soft lens-disc bokeh layer,
+  a low-alpha top key light, a thin anamorphic streak on strong low end, cached film grain, a CRT sweep and
+  scanlines/vignette, all composed in the 960 x 540 design space and letterboxed to the panel. Bokeh discs use a
+  pre-rendered soft sprite tinted by the theme accent (some warm), and dust drifts toward the louder stereo side. Both
+  are element-level atmosphere, not frame flashes. Nothing brightens the whole frame with the beat: there is no beat
+  flash, no echo ghost and no kick-driven glow, and no theme fires a whole-frame flash, strobe or zoom pulse, so the picture stays at a
+  steady exposure. Beat-driven *element* motion inside a scene (a pulse running along a trace, embers swelling,
+  petals opening, particles spreading) stays, because that is the show, not a flash.
 - HUD: theme ordinal and hold progress, source and mode, fps with scene/composite/present milliseconds, BPM, flux,
-  brightness, peak and clip, a waveform ribbon, kick/snare/hat/beat LEDs and a 64-band spectrum with peak caps.
+  brightness, peak and clip, a waveform ribbon with an accent area fill, kick/snare/hat/beat LEDs and a 64-band
+  spectrum with peak caps. Thin accent corner brackets frame the viewport; the spectrum keeps its meter hue ramp
+  so it reads as a measurement rather than decoration.
+- New beat effects on top of the existing compositor: a slow beat halo (a thin accent ring expanding from the centre
+  over about a second, started at most 2.5 times a second and faded monotonically) and a dozen tiny beat sparks. The
+  glitch slices, RGB lens tear, camera move, bloom, trails, sparks and grain all stay at full strength.
+- Kuro, the black cat from the Sakura Sentinel dashboard scene, sits small above the waveform in the left corner
+  (`VisualCat.cs`), about the size he is on the dashboard and drawn from behind the way he sits in the dashboard
+  scene. He faces the show with the viewer, with no face turned to the person watching, so nothing about him stares.
+  He now behaves like the reference cats rather than a mascot: he sits and breathes; loafs with his paws tucked and
+  his tail wrapped around him; washes a shoulder with a dipping head; stretches when he gets up; flicks an ear;
+  lifts his tail when the bass hits; and every 13-30 seconds turns his head over his shoulder for less than two
+  seconds - one amber eye, a pale chin, a few whiskers - then looks back at the picture. His hind paws show pale
+  sock tips and pink toe beans, and his tail has a pale tip. Same black fur, accent rim light, cyan HUD collar and
+  tag as the dashboard cat. Everything he does is small element-level motion in the corner, so he never flashes or
+  changes the exposure of the frame.
 - Reacts to speaker output through WASAPI loopback (never a microphone). It reads levels only and stores no audio.
 - Draws only: no system changes, no network, no telemetry.
 
@@ -69,24 +104,52 @@ Switching is deliberately sticky: the show only leaves an output that has gone s
 so a quiet passage cannot hand the show to a noisy line. The HUD names the captured output, the frame rate, the tempo
 and the seconds until the next theme. If no loopback can be opened the show runs on a generated demo track.
 
+Capture latency is part of the show: each tap asks for a 20 ms shared-mode buffer, falling back to 50 ms and then
+100 ms on drivers that refuse it, polls the capture client at 1 ms and runs at above-normal priority. The analyzer
+weights the newest samples with a rising half-cosine window (a symmetric Hann window puts its peak on audio that is
+already ~21 ms old) and uses 5 ms band, 8 ms region and 10 ms level attacks; releases are unchanged. A synthetic
+60 Hz onset in the newest 16.7 ms of audio reaches Bass 0.74, Level 0.72 and a Kick on the very next 60 fps frame.
+This is the analyzer and buffer-request budget, not a measurement of the physical speaker-to-screen delay.
+
 ## Presentation
 
 `VisualPresentation` is the single renderer used by the tab and offline proof renders. It draws the theme once into a
-cached 960 x 540 bitmap, composites trails, camera motion, glitch slices, chromatic aberration, two bloom passes and
-the cached scanline/vignette/grain overlay at that resolution, and presents the result with one scaled blit plus a
-vector HUD. Night City bakes its three skyline layers into `SKPicture`s and every theme reuses shared paints, so the
-added detail does not allocate per element per frame. Glitch slices and bloom are gated to
-strong beats, so calm frames stay cheap. This replaced an `SKPicture`-replay compositor that cost 74 ms/frame at 540p
-and 167 ms at 1080p; the bitmap compositor measures 19-31 ms/frame depending on window size (including the audio
-harness), and about 18 ms in the live loop.
+cached 960 x 540 bitmap, composites trails, camera motion, glitch slices, an edge-only chromatic fringe, two bloom
+passes and the cached scanline/vignette/grain overlay at that resolution, then presents the result with one smooth blit
+and a vector HUD. The fullscreen window paints the HUD at the window's native resolution, so the text stays crisp at
+1920 x 1080; the scene stays at 960 x 540 and is upscaled once. Night City bakes its three skyline layers into
+`SKPicture`s and themes reuse shared paints where they can; the two new bass themes still build a handful of small paths,
+shaders and glow paints per frame, as the other pack themes do. Glitch
+slices are gated to strong beats and the bloom only runs while the track is audible (never per beat), so quiet frames
+stay cheap. The full-frame chromatic aberration was two full-screen copies and cost ~10 ms at 960 x 540; the edge-only
+fringe keeps the look at about 1 ms. An experiment at 720 x 405 was rejected because fullscreen looked soft.
+
+## Photosensitivity
+
+The show is built to be safe to watch. No theme flashes, strobes or lifts the whole frame on a beat, and the
+compositor replaces the old beat flash with a soft ring that expands from the centre and fades, so a beat is drawn as
+motion (an expanding halo, a camera push, particles) rather than a jump in exposure.
+
+The show is built to be safe to watch without being dulled. Every effect — camera move, glitch slices, lens tear,
+bloom, trails, sparks and Kuro — stays at full strength. Reduce motion in Settings is a separate dashboard preference
+(it pauses the continuous rain/star/aurora animation) and does not touch the Visuals show.
+
+Measured on an offscreen probe (`%TEMP%\downpour-probe`, not part of the repository): a 6 s beat train at 60 fps
+and 120 BPM, comparing mean frame luminance. The largest frame-to-frame step is 0.36 % of white for Night City,
+0.75 % for Circuit, 1.10 % for Alien, 1.36 % for Helix and 3.29 % for Molten (element-level embers and beads, not a
+whole-frame flash). The full compositor moves by 0.0049 of full white over a kick, which is the camera move. Every
+theme that used to flash the whole frame reports a 0.00 % change, and the halo adds 0.0002 of full white when it
+fires on a still scene.
 
 ## Controls
 
 - **START VISUALS** on the Dashboard opens the Visuals tab and starts the show in one click (it navigates with a
-  start flag that the page reads from `NavigationEventArgs.Parameter`); **Start visuals** / **Stop visuals** in the
-  tab; **Next theme**;
+  start flag that the page reads from `NavigationEventArgs.Parameter`). **FULLSCREEN VISUALS**, beside **Update
+  Downpour** in the same Dashboard header (current source tree; uncommitted, not in v0.1.44), starts the show and
+  opens the borderless overlay immediately, with no second click; Esc or F11 returns to the page. Also **Start visuals** / **Stop visuals** in the tab; **Next theme**;
   theme picker ("All themes · shuffle" by default).
-  F11 toggles a fullscreen canvas while the session is running: F11 opens a separate borderless top-level window hosting the same SKXamlCanvas (styled black, icon from Assets/AppIcon.ico). Its bounds come from `DisplayArea.GetFromWindowId` for the **main window**, so it opens on the display Downpour is currently on (for example the Dell monitor) instead of the primary display; as a maximized borderless window it may extend a few pixels past the work area. F11 or Esc closes it. The 60 fps frame timer keeps running in fullscreen and invalidates the fullscreen canvas (the page canvas is left alone while the overlay is open), so the show never freezes. The overlay draws through the normal `Draw(SKCanvas, SKImageInfo)` path at the 960 x 540 design resolution, and `VisualPresentation` scales it to the window. Closing the overlay restores the page canvas and re-activates the main window; stopping the session closes the overlay too.
+  F11 toggles a fullscreen canvas while the session is running: F11 opens a separate borderless top-level window hosting the same SKXamlCanvas (styled black, icon from Assets/AppIcon.ico). By default its bounds come from `DisplayArea.GetFromWindowId` for the **main window**, so it opens on the display Downpour is currently on (for example the Dell monitor) instead of the primary display; Settings → Displays can pin fullscreen Visuals to a chosen display, and an explicit `--display` launch option still takes precedence; as a maximized borderless window it may extend a few pixels past the work area. F11 or Esc closes it. The 60 fps frame timer keeps running in fullscreen and invalidates the fullscreen canvas (the page canvas is left alone while the overlay is open), so the show never freezes. The overlay draws through the normal `Draw(SKCanvas, SKImageInfo)` path: the scene is
+  composed at the 960 x 540 design resolution, and the HUD is painted at the window's native size. Closing the overlay restores the page canvas and re-activates the main window; stopping the session closes the overlay too.
   Everything else runs inside the main Downpour window; this fullscreen window is a dedicated owned overlay, not a separate visuals process.
 - `NativeVisualsSession.Tick()` is driven at 60 fps from a `DispatcherQueueTimer`; leaving the tab stops capture and
   drawing and returning resumes it.
@@ -102,15 +165,20 @@ harness), and about 18 ms in the live loop.
 - `Visuals/VisualThemesMore2.cs` — eight more (bubbles, lissajous, radial EQ, swarm, truchet, prism, clockwork,
   night bloom).
 - `Visuals/VisualThemesGames.cs` — twelve original scene studies, from Slab City to Rally Stage.
-- `Visuals/VisualPresentation.cs` — scene recording, glitch/grade pass and HUD.
+- `Visuals/VisualThemesPack.cs` — thirteen themes (wiggle ring, hex rings, spectrum HUD, neural storm, bass reactor,
+  glitch core, signal loss, VHS dream, mycelium, synapse, coral reef, zen garden, ink flow).
+- `Visuals/VisualThemesPack2.cs` — fourteen scene studies plus the five five-strong families, to one hundred themes.
+- `Visuals/VisualCat.cs` — Kuro, drawn and animated for the show.
+- `Visuals/VisualPresentation.cs` — scene recording, glitch/grade pass, beat halo and sparks, Kuro, and the HUD.
 - `Visuals/NativeVisualsSession.cs` — engine lifecycle, ticking and drawing.
 - `Pages/VisualsPage.xaml(.cs)` — the tab.
 
 ## Verification
 
 - `dotnet build src/Downpour.Desktop/Downpour.Desktop.csproj -c Debug|Release` — clean.
-- Native harness (real loopback, live music): 4 outputs found, follows the playing output, ~30 fps at 720p, 117 frames
-  over 4 s with no renderer exceptions.
+- Native harness (real loopback, live music): 4 outputs found, follows the playing output; the fullscreen overlay opens
+  at 1926 x 1086 with the HUD at native resolution. Frame pacing in an automated background launch is capped near
+  30 fps by the compositor, so that number is not an active-window 60 fps proof.
 - Loopback levels on the development machine: RMS 0.03–0.54, level up to 0.97, beats firing.
 - Live run of the Debug publish: the page reports `Live` and `Following D24f-J09 (NVIDIA High Definition Audio)
   loopback (4 outputs)`; every theme was cycled with a shortened hold and the process stayed responsive with no
@@ -125,6 +193,29 @@ harness), and about 18 ms in the live loop.
   page then reported `Live` with the page's Start button showing `Stop visuals`. The start flag travels as the
   navigation parameter, so a failed navigation cannot leave a pending request, and the picker is derived from
   `VisualShow.Catalog` rather than a second hand-maintained list.
+- After removing the beat flashes and strobes: `dotnet build Downpour.slnx -c Debug` is clean (0 warnings) and the
+  full suite passes 1585/1585. An offscreen probe (`%TEMP%\downpour-probe`, not part of the repository) loads the
+  built `Downpour.Desktop.dll` by reflection, instantiates every theme, and renders each one twice at 320 x 180 —
+  once with the analysed level at 0.4 and no beat, once with the same level plus a full kick — then compares mean
+  luminance. Every theme that used to flash the whole frame reports a 0.00 % change, and the full compositor
+  (bloom, trails, camera, aberration, glitch, particles, HUD) moves by 0.4 % of full white (0.1257 -> 0.1304),
+  which is the camera move, not a flash. The largest remaining changes are element-level beat motion inside a
+  scene (pulses running along the circuit traces, embers swelling, petals opening); no whole-frame flash, tint,
+  lightning, centre burst or zoom pulse remains. The rebuilt app also ran fullscreen on the Dell (display at
+  x=1920, theme RAIN ON GLASS over the D24f-J09 loopback) with the flashes gone; the HUD read a 27-30 ms
+  composite, and both bloom passes are skipped while the track is silent.
+- After the hundred-theme expansion and Kuro: the build is clean (0 warnings), the full suite passes 1585/1585, and
+  the reflection probe reports `ThemeCount` = 100 and renders ten of the new themes at 640 x 360 (wiggle ring, hex
+  rings, neural storm, spectrum HUD, bass reactor, synapse, mandala, Orion, silk, pixel rain) without an exception.
+  Kuro is drawn by the same compositor in every one of those renders. The halo contributes 0.0002 of full white when
+  it fires on a still scene, so it is a soft accent ring rather than a flash. The app was then relaunched fullscreen
+  on the Dell.
+- Warm scene cost of the whole catalogue: the probe renders every one of the 100 `VisualShow.Catalog` instances for
+  50 frames at 960 x 540 with noise-driven bands and records `LastSceneMs` after a 10-frame warm-up. All 100
+  rendered without an exception. The worst medians were ink-flow and night-city at 11.5 ms, kaleidoscope 10.9 ms,
+  wormhole and plasma 10.0 ms, fiber-optic 9.8 ms and coral-reef 8.1 ms (p90 10.0 ms); everything else is below
+  8.5 ms, inside the 16.7 ms frame budget at design resolution. Coral Reef first measured 86.6 ms and was brought
+  down by cutting its fan recursion from five levels of five stems to four levels of three.
 - Direct scene cost for the twelve new themes, 960 x 540, 120 frames after warm-up, measured both idle and while
   the show was running: median 2.3-8.2 ms and p90 3.1-9.3 ms (Slab City is the heaviest at about 8.2 ms under
   load), leaving room inside a 16.7 ms frame; these numbers exclude the presentation pass and are not a fullscreen

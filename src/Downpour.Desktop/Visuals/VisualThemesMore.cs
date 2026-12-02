@@ -83,8 +83,7 @@ internal sealed class MoltenVisual : VisualTheme
             canvas.DrawCircle(x, y, _esize[i] * (0.7f + frame.KickEnv * 0.5f), ember);
         }
 
-        Glow(canvas, new SKPoint(width * 0.5f, height * 1.02f), height * 0.6f,
-            Rgb(0.03f, 0.9f, 0.5f, (byte)Math.Clamp(30 + frame.Bass * 70, 0f, 255f)));
+        Glow(canvas, new SKPoint(width * 0.5f, height * 1.02f), height * 0.6f, Rgb(0.03f, 0.9f, 0.5f, 30));
     }
 }
 
@@ -531,8 +530,7 @@ internal sealed class HelixVisual : VisualTheme
         float rate = 1.1f + frame.Level * 0.7f;
         float breathing = 1f + frame.Bass * 0.3f + frame.KickEnv * 0.18f;
 
-        Glow(canvas, new SKPoint(cx, height * 0.5f), 190,
-            Rgb(0.55f, 0.6f, 0.5f, (byte)Math.Clamp(20 + frame.Level * 40, 0f, 255f)));
+        Glow(canvas, new SKPoint(cx, height * 0.5f), 190, Rgb(0.55f, 0.6f, 0.5f, 20));
 
         using var bead = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Plus };
         for (int strand = 0; strand < 2; strand++)
@@ -548,7 +546,7 @@ internal sealed class HelixVisual : VisualTheme
                 float x = cx + MathF.Sin(angle) * radius;
                 float z = MathF.Cos(angle);
                 float depth = 0.62f + z * 0.38f;
-                byte alpha = (byte)Math.Clamp((90 + 165 * depth) * (0.55f + frame.Pulse * 0.45f), 0f, 255f);
+                byte alpha = (byte)Math.Clamp(90 + 165 * depth, 0f, 255f);
                 bead.Color = Rgb(hue, 0.65f, 1f, alpha);
                 float size = 1.6f + depth * 2.8f + frame.KickEnv * 1.5f;
                 canvas.DrawCircle(x, y, size, bead);

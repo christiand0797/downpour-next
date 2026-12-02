@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-21",
+  "updatedAt": "2026-12-02",
   "agents": [
     {
       "id": "codex-primary",
@@ -208,7 +208,7 @@
       "taskId": "DN-103",
       "status": "idle",
       "heartbeatUtc": "2026-12-01T11:51:53Z",
-      "notes": "DN-103 whole-project audit complete after three independent passes: release-line reconciliation, fail-closed action auditing (including automatic release), caller verification tests, dead-code/script cleanup, tracked package smoke, docs/queue corrections. Debug 0 warnings/errors; 1,567 tests pass. DN-104 (named release-channel scripts) remains queued."
+      "notes": "DN-103 whole-project audit complete after three independent passes: release-line reconciliation, fail-closed action auditing (including automatic release), caller verification tests, dead-code/script cleanup, tracked package smoke, docs/queue corrections. Debug 0 warnings/errors; 1,567 tests pass. DN-104 (named release-channel scripts) has since been completed."
     },
     {
       "id": "freebuff-release-agent",
@@ -217,6 +217,14 @@
       "status": "completed",
       "heartbeatUtc": "2026-12-01T16:55:00Z",
       "notes": "Restored and hardened the five named release-channel scripts on Build-Portable/sign-release: preflight elevation contract instead of a UAC hang, nightly task at Highest with an unelevated -WhatIf preview, early state load so a failed preflight cannot erase the last published commit, publish-only gh/auth and HEAD==origin/main checks, -DryRun, and optional manifest signing verified with an ephemeral RSA-3072 key. Release build and 1,585 tests; nightly package built. Elevated smoke, Task Scheduler registration and online publish withheld; two UAC prompts await the owner."
+    },
+    {
+      "id": "buffy-visuals",
+      "role": "agent",
+      "taskId": "DN-112",
+      "status": "idle",
+      "heartbeatUtc": "2026-12-02T19:43:02Z",
+      "notes": "DN-112 verified locally and handed off idle: shared pre-tinted bokeh, constant key light, anamorphic streak, segmented glitch, stereo dust, accent sparks and HUD refinements, plus richer mandala and constellation families. Solution build clean; 1,585/1,585 tests; catalog-rendered=100 with zero errors. Build output (08:02:41) is newer than the last source edit (07:59:27), and the enhanced build is still running fullscreen on the Dell (PID 35040, 1926x1086 at 1917,-3, responding). Source remains uncommitted; DN-112 stays in_progress until it is committed and pushed."
     }
   ]
 }

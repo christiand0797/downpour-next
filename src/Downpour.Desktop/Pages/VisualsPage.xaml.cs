@@ -59,15 +59,17 @@ public sealed partial class VisualsPage : Page
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
-        bool requested = e.Parameter is true;
+        var request = e.Parameter as VisualsOpenRequest;
+        bool requested = request?.Start == true || e.Parameter is true;
+        // Consume the launch flag on every visit; a one-shot CLI request must not survive a manual navigation.
+        bool fullscreenRequested = App.ConsumeAutoStartVisualsFullscreen() || request?.Fullscreen == true;
         if ((App.AutoStartVisuals || requested) && !_session.Running)
         {
             StartVisuals();
-            // Consume the launch request even when visuals failed to start, so a later manual visit does not
-            // jump to fullscreen because of a stale flag.
-            if (App.ConsumeAutoStartVisualsFullscreen() && _session.Running) EnterFullscreen();
+            if (fullscreenRequested && _session.Running) EnterFullscreen();
             return;
         }
+        if (fullscreenRequested && _session.Running) EnterFullscreen();
         if (_resumeOnReturn && !_session.Running) StartVisuals();
     }
 
@@ -281,6 +283,11 @@ public sealed partial class VisualsPage : Page
     {
         try
         {
+            // A saved display wins unless a shortcut explicitly asked for one with --display; FullscreenBounds is
+            // only called after the main window has already been placed by that launch option.
+            if (!App.DisplayChosenOnLaunch && DisplayChoices.Monitor(AppPreferences.VisualsMonitorId) is { } preferred)
+                return new Windows.Graphics.RectInt32(preferred.X, preferred.Y, preferred.Width, preferred.Height);
+
             var windowId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(App.MainWindowHandle);
             return Microsoft.UI.Windowing.DisplayArea
                 .GetFromWindowId(windowId, Microsoft.UI.Windowing.DisplayAreaFallback.Primary)
@@ -296,4 +303,7 @@ public sealed partial class VisualsPage : Page
     private long _lastFullscreenToggle;
 
 }
+
+/// <summary>Navigation request for a one-click Visuals start, optionally followed by the fullscreen overlay.</summary>
+internal sealed record VisualsOpenRequest(bool Start, bool Fullscreen);
 

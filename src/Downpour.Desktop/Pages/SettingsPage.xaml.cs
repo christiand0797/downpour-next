@@ -22,6 +22,8 @@ public sealed partial class SettingsPage : Page
         RainEffectsToggle.Toggled += RainEffects_Toggled;
         ReduceMotionToggle.Toggled += ReduceMotion_Toggled;
         AutoStormToggle.Toggled += AutoStorm_Toggled;
+        AppMonitorPicker.SelectionChanged += AppMonitor_SelectionChanged;
+        VisualsMonitorPicker.SelectionChanged += VisualsMonitor_SelectionChanged;
         NotificationsToggle.Toggled += (_, _) => Save(() => AppPreferences.NotificationsEnabled = NotificationsToggle.IsOn);
         MinimizeToTrayToggle.Toggled += (_, _) => Save(() => AppPreferences.MinimizeToTray = MinimizeToTrayToggle.IsOn);
         SoundAlarmToggle.Toggled += (_, _) => Save(() => AppPreferences.SoundAlarmEnabled = SoundAlarmToggle.IsOn);
@@ -178,6 +180,7 @@ public sealed partial class SettingsPage : Page
             RainEffectsToggle.IsOn = AppPreferences.RainEffectsEnabled;
             ReduceMotionToggle.IsOn = AppPreferences.ReduceMotion;
             AutoStormToggle.IsOn = AppPreferences.AutoStormCycle;
+            LoadDisplayPickers();
             NotificationsToggle.IsOn = AppPreferences.NotificationsEnabled;
             MinimizeToTrayToggle.IsOn = AppPreferences.MinimizeToTray;
             SoundAlarmToggle.IsOn = AppPreferences.SoundAlarmEnabled;
@@ -192,6 +195,39 @@ public sealed partial class SettingsPage : Page
         {
             _loading = false;
         }
+        ShowSaveState();
+    }
+
+    private void LoadDisplayPickers()
+    {
+        var appChoices = DisplayChoices.ForWindow(AppPreferences.WindowMonitorId);
+        AppMonitorPicker.ItemsSource = appChoices;
+        AppMonitorPicker.SelectedItem = appChoices.First(choice => choice.Id == AppPreferences.WindowMonitorId);
+
+        var visualsChoices = DisplayChoices.ForVisuals(AppPreferences.VisualsMonitorId);
+        VisualsMonitorPicker.ItemsSource = visualsChoices;
+        VisualsMonitorPicker.SelectedItem = visualsChoices.First(choice => choice.Id == AppPreferences.VisualsMonitorId);
+
+        DisplayState.Text = "";
+    }
+
+    private void AppMonitor_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || AppMonitorPicker.SelectedItem is not DisplayChoice choice) return;
+        AppPreferences.WindowMonitorId = choice.Id;
+        DisplayState.Text = choice.Id.Length == 0
+            ? "The Downpour window will keep opening where Windows places it."
+            : $"The Downpour window will open on {choice.Label} next time it starts.";
+        ShowSaveState();
+    }
+
+    private void VisualsMonitor_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || VisualsMonitorPicker.SelectedItem is not DisplayChoice choice) return;
+        AppPreferences.VisualsMonitorId = choice.Id;
+        DisplayState.Text = choice.Id.Length == 0
+            ? "Fullscreen Visuals will keep following the Downpour window."
+            : $"Fullscreen Visuals will open on {choice.Label} from now on.";
         ShowSaveState();
     }
 

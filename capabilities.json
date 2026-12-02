@@ -387,7 +387,7 @@
       "icon": "E714",
       "sourceMethod": "new_visuals_tab",
       "status": "in-progress",
-      "description": "Audio-reactive visual display inside Downpour: 48 Skia scenes (night city, neon abstracts, plasma, LED equalizer, oscilloscope, aquarium, shark tank, alien world, neon tunnel, aurora, data rain, hyperspace, synth grid, vectorscope, ember field, kaleidoscope, ripples, galaxy, spectrogram, circuit board, molten metal, wormhole, snowfall, rain on glass, fireworks, helix, orrery, wire terrain, bubbles, lissajous curves, radial EQ, swarm, truchet, prism, clockwork, night bloom, slab city, night garage, heat pursuit, canyon run, festival run, crash lab, loop track, wasteland, palm sunset, drift smoke, voxel world and rally stage), shuffled with crossfades, dissolves and wipes and colour-graded with bloom, lens fringe, beat flash and parallax dust. Reacts to the default speaker through WASAPI loopback (never a microphone) and only draws; nothing on the system is changed. The bundled Python visualizer lives in tools\\visuals."
+      "description": "Audio-reactive visual display inside Downpour: 100 Skia scenes (the original 48 scene studies plus 52 expansion themes including a wiggling spectrum ring, nested hex rings, an FFT HUD, a neural storm, a bass reactor, glitch core, VHS dream, mycelium, coral reef, tesseract, solar flare and the mandala, constellation, ribbon, pixel and orbit families), shuffled with crossfades, dissolves and wipes and colour-graded with bloom, lens fringe, a soft beat halo instead of a beat flash, and parallax dust. Kuro, the cat from the dashboard scene, listens along in the corner. Reacts to the default speaker through WASAPI loopback (never a microphone) and only draws; nothing on the system is changed. The bundled Python visualizer lives in tools\\visuals."
     },
     {
       "routeId": "settings",
@@ -396,7 +396,7 @@
       "icon": "E713",
       "sourceMethod": "_build_settings_tab",
       "status": "in-progress",
-      "description": "Local appearance/notification preferences, explicit PowerShell-content and intel-lookup settings, encrypted API-key management, and actual quarantine/process/firewall/USB broker-policy switches. Per-request confirmation and Windows permissions still apply; automatic elevation remains unfinished."
+      "description": "Local appearance/notification preferences, display choices for the main window and fullscreen Visuals, explicit PowerShell-content and intel-lookup settings, encrypted API-key management, and actual quarantine/process/firewall/USB broker-policy switches. Per-request confirmation and Windows permissions still apply; automatic elevation remains unfinished."
     },
     {
       "routeId": "cognitive-immune-system",

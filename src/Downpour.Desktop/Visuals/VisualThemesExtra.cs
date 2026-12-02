@@ -40,9 +40,9 @@ internal sealed class StarfieldVisual : VisualTheme
         if (frame.Kick) _warp = MathF.Min(10f, _warp + 5.5f);
         float speed = (0.22f + frame.Level * 0.6f) * _warp;
 
-        // Core bloom and jump streaks behind the field.
-        Glow(canvas, new SKPoint(cx, cy), (70 + frame.Bass * 160) * MathF.Sqrt(_warp),
-            Rgb(0.58f, 0.65f, 0.55f, (byte)Math.Clamp(24 + frame.Level * 46, 0f, 255f)));
+        // Core bloom and jump streaks behind the field. The core stays fixed, so the kick's speed jump
+        // cannot flash the whole frame; only the streaks below react to it.
+        Glow(canvas, new SKPoint(cx, cy), 70, Rgb(0.58f, 0.65f, 0.55f, 24));
         if (_warp > 1.8f)
         {
             byte streak = (byte)Math.Clamp((_warp - 1.8f) * 26f, 0f, 90f);
@@ -288,9 +288,8 @@ internal sealed class EmberVisual : VisualTheme
         float dt = 1f / 60f;
         FillVertical(canvas, width, height, new SKColor(14, 4, 6), new SKColor(4, 1, 3));
 
-        // The fire floor brightens with the low end.
-        Glow(canvas, new SKPoint(width * 0.5f, height * 1.02f), width * 0.6f,
-            new SKColor(255, 96, 26, (byte)Math.Clamp(34 + frame.Bass * 70, 0f, 255f)));
+        // The fire floor keeps a fixed exposure: a large-area glow must not pulse with the low end.
+        Glow(canvas, new SKPoint(width * 0.5f, height * 1.02f), width * 0.6f, new SKColor(255, 96, 26, 40));
 
         float colWidth = width / Columns;
         for (int c = 0; c < Columns; c++)
@@ -367,7 +366,6 @@ internal sealed class KaleidoscopeVisual : VisualTheme
         float t = (float)frame.Clock;
         float r0 = MathF.Min(width, height) * 0.1f;
         float maxR = MathF.Min(width, height) * 0.46f;
-        float zoom = 1f + frame.Pulse * 0.1f + frame.Bass * 0.05f;
         float arc = MathF.PI * 2f / Segments;
 
         using var wedge = new SKPath();
@@ -375,7 +373,7 @@ internal sealed class KaleidoscopeVisual : VisualTheme
         {
             int band = (int)(i / (float)Samples * (VisualFrame.BandCount - 1));
             float v = frame.Bands[band];
-            float rr = (r0 + v * (maxR - r0) * 0.92f) * zoom;
+            float rr = r0 + v * (maxR - r0) * 0.92f;
             float a = -MathF.PI / 2f + i / (float)Samples * arc;
             float px = cx + MathF.Cos(a) * rr;
             float py = cy + MathF.Sin(a) * rr;
@@ -770,12 +768,9 @@ internal sealed class CircuitVisual : VisualTheme
             DrawPulse(canvas, trace, t, frame, 0.5f);
         }
 
-        if (frame.Hat)
-        {
-            foreach (var node in _nodes)
-                canvas.DrawCircle(node.X, node.Y, 3f + frame.HatEnv * 7f,
-                    FillPlus(new SKColor(255, 230, 160, 170)));
-        }
+        // Node lamps stay lit at one level: they used to flare on every hat, which read as a strobe.
+        foreach (var node in _nodes)
+            canvas.DrawCircle(node.X, node.Y, 3f, FillPlus(new SKColor(255, 230, 160, 90)));
 
         // Processor block pulsing on the kick.
         float chipX = width * 0.5f, chipY = height * 0.5f;
@@ -783,7 +778,7 @@ internal sealed class CircuitVisual : VisualTheme
         canvas.DrawRect(chipX - chip, chipY - chip, chip * 2, chip * 2,
             Fill(new SKColor(10, 34, 30, 235)));
         canvas.DrawRect(chipX - chip, chipY - chip, chip * 2, chip * 2,
-            Stroke(new SKColor(90, 230, 190, (byte)Math.Clamp(90 + frame.KickEnv * 150, 0f, 255f)), 1.4f));
+            Stroke(new SKColor(90, 230, 190, 90), 1.4f));
         for (int i = 0; i < 7; i++)
         {
             float off = -chip + (i + 0.5f) * (chip * 2 / 7);

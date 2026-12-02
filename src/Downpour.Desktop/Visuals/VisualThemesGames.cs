@@ -87,7 +87,7 @@ internal sealed class SlabCityVisual : VisualTheme
                {
                    Shader = SKShader.CreateRadialGradient(
                        new SKPoint(width * 0.5f, height * 0.74f), width * 0.55f,
-                       new[] { Rgb(0.83f, 0.85f, 0.9f, (byte)Math.Clamp(26 + frame.Bass * 50, 0f, 255f)), SKColors.Transparent },
+                       new[] { Rgb(0.83f, 0.85f, 0.9f, 26), SKColors.Transparent },
                        null, SKShaderTileMode.Clamp),
                })
             canvas.DrawRect(0, 0, width, height, glow);
@@ -246,7 +246,7 @@ internal sealed class HeatPursuitVisual : VisualTheme
                {
                    Shader = SKShader.CreateRadialGradient(
                        new SKPoint(vx, horizon), width * 0.5f,
-                       new[] { new SKColor(70, 110, 180, (byte)Math.Clamp(20 + frame.Level * 40, 0f, 255f)), SKColors.Transparent },
+                       new[] { new SKColor(70, 110, 180, 20), SKColors.Transparent },
                        null, SKShaderTileMode.Clamp),
                })
             canvas.DrawRect(0, 0, width, height, haze);
@@ -694,7 +694,7 @@ internal sealed class LoopTrackVisual : VisualTheme
         FillVertical(canvas, width, height, new SKColor(12, 6, 4), new SKColor(40, 12, 6));
         float t = (float)frame.Clock;
         float cx = width * 0.5f, cy = height * 0.52f, rx = width * 0.3f, ry = height * 0.34f;
-        Glow(canvas, new SKPoint(cx, cy), width * 0.42f, new SKColor(255, 90, 20, (byte)Math.Clamp(18 + frame.Bass * 40, 0f, 255f)));
+        Glow(canvas, new SKPoint(cx, cy), width * 0.42f, new SKColor(255, 90, 20, 18));
 
         canvas.Save();
         canvas.Translate(cx, cy);
@@ -961,8 +961,7 @@ internal sealed class DriftSmokeVisual : VisualTheme
     {
         FillVertical(canvas, width, height, new SKColor(6, 8, 12), new SKColor(14, 18, 26));
         float t = (float)frame.Clock;
-        Glow(canvas, new SKPoint(width * 0.62f, height * 0.72f), 260f,
-            new SKColor(255, 120, 50, (byte)Math.Clamp(26 + frame.Bass * 40, 0f, 255f)));
+        Glow(canvas, new SKPoint(width * 0.62f, height * 0.72f), 260f, new SKColor(255, 120, 50, 26));
 
         // Skid arcs sweeping in from the left.
         using (var skid = new SKPaint

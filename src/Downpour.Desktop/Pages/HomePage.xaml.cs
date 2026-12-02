@@ -98,6 +98,11 @@ public sealed partial class HomePage : Page
         App.NavigateToRoute("visuals", true);
     }
 
+    private void VisualsFullscreenButton_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+    {
+        App.NavigateToRoute("visuals", new VisualsOpenRequest(Start: true, Fullscreen: true));
+    }
+
     private void StormModeButton_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e) => StormModeController.Cycle();
 
     private async void UpdateButton_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)

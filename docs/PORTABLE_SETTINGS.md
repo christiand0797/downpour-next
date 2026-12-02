@@ -76,3 +76,5 @@ imported value, and the window's visual preferences update through the existing 
 - The file picker writes wherever the person chooses. Downpour does not scan or restrict that folder, and a bundle copied
   into a synced folder leaves the machine by the person's own choice.
 - There is no passphrase recovery and no key rotation. A bundle is a static encrypted file.
+
+Display placement choices (the monitor ids for the main window and fullscreen Visuals) are stored locally only and are never exported or imported by a portable bundle: a monitor id means nothing on another PC.

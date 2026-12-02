@@ -21,6 +21,9 @@ public sealed class VisualsFullscreenWindow : Window
 
     public VisualsFullscreenWindow()
     {
+        // Paint the scene and the HUD at the window's native size. The scene itself is still composed at
+        // 960 x 540, but the HUD is rasterised at native resolution and a single smooth blit avoids the
+        // soft, resampled text that a scaled intermediate surface produced.
         _canvas = new SKXamlCanvas
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,

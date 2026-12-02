@@ -1,5 +1,116 @@
 # Downpour Next TODO
 
+## 2026-12-02: Documentation and skill handoff (buffy)
+
+- [x] DN-111: Updated the user README, `SHARED_CONTEXT.md`, `docs/CONTINUATION.md`,
+      `docs/AGENT_COORDINATION.md`, `docs/CONTINUATION_AUDIT.md` and `docs/UPDATES.md` for the current sharp fullscreen
+      path and the Dashboard **FULLSCREEN VISUALS** quick start.
+- [x] Added the account skill `downpour-next` covering repository boundaries, build/test, Visuals/fullscreen rules,
+      security constraints and release/handoff practice.
+- [x] Corrected the release boundary: v0.1.44 contains **START VISUALS**, not **FULLSCREEN VISUALS**; the latter is
+      uncommitted DN-110 work. Recorded the known load-sensitive `ThreatDatabaseResilienceTests` timeout instead of
+      claiming every audit run is clean. `git diff --check` passes.
+- [ ] Pending commit: DN-109 through DN-112 stay in progress in `WORK_QUEUE.json` until their source and docs are
+      committed on `HEAD` and pushed; a successful working tree alone is not completion under the handoff rule.
+
+- [x] DN-112: Enhanced every Visuals theme through the shared presentation path: soft pre-tinted lens-disc bokeh,
+      a constant accent key light, an anamorphic low-end streak, segmented glitch tears, stereo-aware dust drift,
+      accent-tinted beat sparks, HUD corner brackets and a filled waveform area. The mandala family gained guide
+      rings, radial filigree, orbit beads and a layered core; the constellation family gained a dust field and a hero
+      asterism. No beat-driven full-frame brightness step was added. Build 0 warnings/0 errors; suite 1,585/1,585;
+      probe ThemeCount=100, catalog-rendered=100 with zero errors; representative 1920x1080 snapshots inspected;
+      enhanced build running fullscreen on the Dell (PID 35040, 1926x1086 at 1917,-3). Source and docs remain
+      uncommitted.
+
+## 2026-12-02: Dashboard fullscreen quick start (buffy)
+
+- [x] DN-110: Added **FULLSCREEN VISUALS** beside **Update Downpour** in the Dashboard header. It sends a typed
+      `VisualsOpenRequest(Start: true, Fullscreen: true)` through the normal route; VisualsPage starts the show and
+      enters the borderless overlay in one click. No global quick-start state remains, so a no-op or failed
+      navigation cannot arm a later visit. The launch-only CLI flag is still consumed once per page visit.
+- [x] Verified through Windows UI Automation: the button is present, enabled and on-screen; invoking it opened
+      `WIGGLE RING · Speakers (4- DX3 Pro+) loopback` at `-3,-3 1926x1086`; closing the overlay leaves the main
+      window on the Visuals tab, as F11 does. Full solution build 0 warnings/0 errors; suite 1,585/1,585.
+
+## 2026-12-02: Sharp fullscreen and live bass instruments (buffy)
+
+- [x] DN-109: Restored the compositor to 960 x 540 after the 720 x 405 experiment made the fullscreen show look
+      soft. The fullscreen surface paints at the window's native size again, so the HUD text is native-resolution and
+      the scene is upscaled once.
+- [x] Replaced the always-on two-pass chromatic aberration with a clipped edge fringe; the profiler attributed about
+      10 ms/frame to the old full-frame copies. Kept the 20 ms audio buffer, 1 ms loopback polling and fast analyzer
+      attacks from DN-108.
+- [x] Wiggle Ring rebuilt as a sci-fi gyro: three flattened counter-rotating orbital cages, a plasma iris, 64 spectrum
+      spikes with echoes, hexagonal kick shockwaves, containment hex, sweep line and orbital sentinels. Bass Reactor
+      rebuilt with segmented rotating containment arcs, bass-driven vents, shockwaves, a live plasma core and a
+      tri-blade aperture.
+- [x] Offscreen full-resolution renders of both themes were inspected at 1920 x 1080; the ring and reactor read as
+      machines rather than a plain circle, and the 960 scene keeps text and spikes crisp. Fullscreen overlay opens at
+      1917,-3 1926x1086 with the real Speakers loopback label.
+- [x] Debug solution build 0 warnings/0 errors; full suite 1,585/1,585 on the final run. Frame pacing in automated
+      background launches is capped near 30 fps by the compositor; active-window 60 fps was not instrumented.
+
+## 2026-12-02: Fullscreen visuals respond to audio on the next frame (buffy)
+
+- [x] DN-108: WASAPI loopback taps now ask for a 20 ms shared-mode buffer instead of 100 ms, with 50 ms and 100 ms
+      fallbacks for drivers that refuse it. The capture thread polls at 1 ms and runs above normal priority.
+- [x] The analyzer window is now a rising half-cosine weighted toward the newest samples instead of a symmetric Hann
+      window whose peak was already ~21 ms old. Attack constants dropped from 10/25/25 ms to 5/8/10 ms for bands,
+      regions and level; release times are unchanged so decays stay smooth.
+- [x] Measured with a synthetic live-like stream (48 kHz, 60 fps, silence then a 60 Hz tone): an onset in the newest
+      16.7 ms reached Bass 0.738, Level 0.720, Kick=true and Pulse=1.000 on the same first frame. This measures the
+      analyzer and buffer request, not the physical speaker-to-screen delay.
+- [x] Debug solution build 0 warnings/0 errors; full suite 1,585/1,585. Live start confirms the 20 ms tap opens
+      "Speakers (4- DX3 Pro+) loopback (4 outputs)" rather than the demo track; the fullscreen overlay opens at 1926x1086 on the second display.
+
+## 2026-12-02: Kuro behaves like the reference cats (buffy)
+
+- [x] DN-107: Dashboard Kuro and Visuals Kuro now use a cat vocabulary instead of a single sit: loafing with tucked
+      paws and a wrapped tail, washing a shoulder, stretching when he gets up, kneading while petted, an over-the-
+      shoulder glance with one amber eye and a pale chin, and a pale tail tip. Paws show pale sock tips and pink beans.
+- [x] Dashboard activity scheduler now leads with loafing/washing on a quiet PC and still prioritizes pouncing and
+      guard duty under load or open threats. Petting wakes a loafing or curled cat and he stretches before settling.
+- [x] Visuals scheduler uses the same poses; a short glance happens every 13-30 s and never while he is washing or
+      stretching, so he still watches the show with the viewer instead of staring back.
+- [x] Verified with offscreen renders of the dashboard scene (sit, loaf, glance) and the Visuals cat at twelve clocks;
+      paw placement, tail wrap, white tip, beans and the glance face were checked and corrected from those frames.
+- [x] Debug build 0 warnings/0 errors. Full suite 1,583/1,585 (the two SnapshotPipeIntegration pipe timeouts reproduce
+      with a filtered rerun on this host and are unrelated; a ThreatDatabaseResilience timing failure passed alone).
+      App relaunched fullscreen on the Dell at 1917,-3 1926x1086.
+
+## 2026-12-02: Display choices for the window and fullscreen Visuals (buffy)
+
+- [x] DN-106: Settings → Displays now lists every attached monitor for the Downpour window and for the fullscreen
+      Visuals overlay. Both default to Automatic (Windows placement / follow the window), so the existing Dell setup
+      is unchanged; each saved choice applies the next time that window opens.
+- [x] Display ids are Windows monitor device names, stored locally with the other preferences and never exported in a
+      portable bundle. A disconnected saved monitor is shown as "Saved display — not connected" and placement falls
+      back to automatic. An explicit `--display` launch option still takes precedence.
+- [x] Monitor enumeration and `--display` placement use Win32 EnumDisplayMonitors because DisplayArea.FindAll returns
+      an empty list in this unpackaged host; the picker and shortcut now share one left-to-right order.
+- [x] Verified: Debug 0 warnings/0 errors; 1,583/1,585 tests (the two SnapshotPipeIntegration timeouts reproduce with
+      a filtered rerun and are unrelated to these files); saved window opened on the Dell at 1912,-8 1936x1048;
+      saved fullscreen opened on DISPLAY6 at -2,-2 1541x869 and on the Dell at 1917,-3 1926x1086; `--display 2`
+      overrode a saved primary choice for both windows; default preferences still open Visuals fullscreen on the Dell.
+
+## 2026-12-02: Visuals reaches one hundred themes, Kuro listens along (buffy)
+
+- [x] DN-105: expanded the Visuals catalogue from 48 to 100 themes (`VisualThemesPack.cs`, `VisualThemesPack2.cs`),
+      keeping the glitch, bloom, trails and grain effects.
+- [x] Added the wiggle ring, hex rings, spectrum HUD, neural storm and sci-fi bass reactor, plus 47 more scene
+      studies and family variants (mandala, constellation, ribbon, pixel, orbit).
+- [x] Added Kuro, the dashboard cat, as a Skia companion (`VisualCat.cs`), then resized him to dashboard scale and
+      turned him to face the show from behind, the way he sits in the dashboard scene, so he watches the visuals
+      instead of staring at the viewer: no face toward the person, breathing, tail swish, head bob and tilt, ear
+      flicks and drifting notes. No caption at his new size. Reduce motion is not coupled to him.
+- [x] The old beat flash is replaced by a soft beat halo, and every other effect (camera, glitch, lens tear, bloom,
+      trails, sparks, Kuro) stays at full strength. Reduce motion remains a dashboard preference and is not coupled to
+      the Visuals show.
+- [x] Verified: Debug 0 warnings/0 errors, 1,585/1,585 tests, probe ThemeCount=100, ten rendered snapshots with no
+      exception, app relaunched fullscreen on the Dell (WIGGLE RING).
+- [ ] Visual check of the resized side-profile Kuro and the new themes on the Dell over a longer session, and a
+      real-music listen.
+
 ## 2026-12-01 audit: release line merged, visuals line preserved
 
 - [x] DN-103 whole-project audit: reconciled `main` with the published `v0.1.44` release line (82 previously orphaned commits, releases 0.1.24-0.1.44), preserving the dashboard/visuals/weather work.

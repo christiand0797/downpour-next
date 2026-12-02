@@ -510,7 +510,7 @@ public sealed partial class BlossomScene : UserControl
     {
         if (_cat.Visibility != Visibility.Visible) return;
         if (!_animate) { _status.Text = $"LOAD {_load * 100:0}%  ·  KURO IS PURRING"; return; }
-        if (_activity == CatActivity.LyingDown) _activityEnd = _time; // wake up for pets
+        if (_activity is CatActivity.LyingDown or CatActivity.Loafing) _activityEnd = _time; // wake up for pets
         _purrUntil = _time + 4.5;
         _petNudgeUntil = _time + 0.45;
         _nextYawn = Math.Max(_nextYawn, _time + 12);
@@ -591,19 +591,27 @@ public sealed partial class BlossomScene : UserControl
         _cat.Children.Add(shadow);
 
         // Tail: a tapered base segment that swishes, with a tip segment that curls and flicks on its own.
-        var tail = new Canvas { RenderTransform = _tailRotation };
+        var tail = new Canvas { RenderTransform = new TransformGroup { Children = { _tailWrap, _tailRotation } } };
         var baseLine = Bezier(new Point(0, 0), new Point(16, 2), new Point(22, 20), new Point(16, 38), 14);
-        tail.Children.Add(Tapered(baseLine, 10.5, 7.5, rim, null, 1));
-        tail.Children.Add(Tapered(baseLine, 8.5, 5.5, fur, null, 0));
+        tail.Children.Add(Tapered(baseLine, 13.0, 9.0, rim, null, 1));
+        tail.Children.Add(Tapered(baseLine, 10.5, 6.5, fur, null, 0));
         var tip = new Canvas { RenderTransform = _tailTip };
         var tipLine = Bezier(new Point(0, 0), new Point(-4, 10), new Point(-2, 22), new Point(7, 29), 12);
-        tip.Children.Add(Tapered(tipLine, 7.5, 3.5, rim, null, 1));
-        tip.Children.Add(Tapered(tipLine, 5.5, 1.8, fur, null, 0));
+        tip.Children.Add(Tapered(tipLine, 7.2, 4.6, rim, null, 1));
+        tip.Children.Add(Tapered(tipLine, 5.4, 2.8, fur, null, 0));
+        // The last few units of the tail are pale, so the white tip reads as part of the tail, not a spot.
+        var paleTip = Bezier(new Point(2, 21), new Point(3, 24), new Point(5, 27), new Point(7, 29), 8);
+        tip.Children.Add(Tapered(paleTip, 4.4, 1.4, new SolidColorBrush(Color.FromArgb(235, 240, 234, 246)), null, 0));
         Canvas.SetLeft(tip, 16);
         Canvas.SetTop(tip, 38);
         _tailTip.CenterX = 0;
         _tailTip.CenterY = 0;
         tail.Children.Add(tip);
+        // A dark joint cover hides the seam between the two tail segments as it swishes.
+        var joint = new Ellipse { Width = 8, Height = 8, Fill = fur };
+        Canvas.SetLeft(joint, 12);
+        Canvas.SetTop(joint, 34);
+        tail.Children.Add(joint);
         Canvas.SetLeft(tail, 64);
         Canvas.SetTop(tail, 108);
         _cat.Children.Add(tail);
@@ -734,6 +742,11 @@ public sealed partial class BlossomScene : UserControl
         Canvas.SetLeft(noseHighlight, 28.6);
         Canvas.SetTop(noseHighlight, 36.1);
         _face.Children.Add(noseHighlight);
+        // A small pale chin under the mouth, so the glance over his shoulder shows a real face without staring.
+        var chin = new Ellipse { Width = 4.9, Height = 2.2, Fill = new SolidColorBrush(Color.FromArgb(155, 238, 232, 246)) };
+        Canvas.SetLeft(chin, 27.6);
+        Canvas.SetTop(chin, 44.2);
+        _face.Children.Add(chin);
         var mouthBrush = new SolidColorBrush(Color.FromArgb(190, 255, 170, 214));
         _face.Children.Add(new Line { X1 = 30, Y1 = 39.4, X2 = 30, Y2 = 41.2, Stroke = mouthBrush, StrokeThickness = 0.7 });
         _face.Children.Add(Curve(new Point(30, 41.2), new Point(28.6, 42.8), new Point(26.8, 41.8), mouthBrush, 0.7));

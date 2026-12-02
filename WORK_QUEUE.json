@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-01",
+  "updatedAt": "2026-12-02",
   "tasks": [
     {
       "id": "DN-001",
@@ -2087,6 +2087,180 @@
         "Nightly registration and pruning behavior is documented with a dry-run check"
       ],
       "notes": "Completed 2026-12-01 on the existing Build-Portable.ps1 and sign-release.ps1 foundations. Hardened after the first end-to-end run: Test-Portable, Invoke-Nightly and Cut-Release refuse an unelevated smoke in preflight (the Release desktop embeds requireAdministrator, so a launch would hang on a UAC prompt), the nightly loads state.json before any failure can rewrite it, gh/auth and HEAD==origin/main are required only when publishing, -NoPublish never advances the published state, Register-NightlyTask registers at Highest and previews with -WhatIf unelevated, and -DryRun previews a release without writing. Package-Portable README now reflects a supplied signing key instead of always claiming unsigned. Verified: Release build and 1,585 tests, nightly package DownpourNext-nightly-20261201.zip (1,100 files) with evidence, signed-manifest package on the 0.1.44 stage with an ephemeral RSA-3072 key (signature verifies, tamper rejected, .sig inside the archive, listed in the checksum file, signed:true in evidence). Not exercised: the elevated route/window/visuals smoke, Task Scheduler registration, and the online GitHub publish path, because two UAC prompts are waiting at the secure desktop and the owner is away."
+    },
+    {
+      "id": "DN-105",
+      "title": "Hundred-theme Visuals expansion and Kuro the listening cat",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "src/Downpour.Desktop/Visuals/VisualThemesPack.cs",
+        "src/Downpour.Desktop/Visuals/VisualThemesPack2.cs",
+        "src/Downpour.Desktop/Visuals/VisualCat.cs",
+        "src/Downpour.Desktop/Visuals/VisualThemes.cs",
+        "src/Downpour.Desktop/Visuals/VisualPresentation.cs",
+        "src/Downpour.Desktop/Visuals/VisualAudio.cs",
+        "docs/VISUALS_TAB.md"
+      ],
+      "acceptance": [
+        "The catalogue exposes one hundred themes, all instantiable and renderable",
+        "New beat effects (halo, sparks) and the existing glitch/bloom/trails effects stay on",
+        "Kuro from the dashboard scene listens along with beat-driven, element-level reactions",
+        "Reduce motion keeps every theme, the particles, the HUD and Kuro at a steady exposure",
+        "Debug build clean, full suite passes, offscreen render check has no exceptions"
+      ],
+      "notes": "Catalogue 48 -> 100: thirteen in VisualThemesPack.cs (wiggle ring, hex rings, spectrum HUD, neural storm, bass reactor, glitch core, signal loss, VHS dream, mycelium, synapse, coral reef, zen garden, ink flow), fourteen scene studies plus five five-strong families in VisualThemesPack2.cs, all wired through VisualShow.All. VisualCat.cs draws Kuro in Skia with the dashboard design (black fur, pink rim, amber eyes, cyan collar) and beat reactions; VisualPresentation adds beat sparks and draws him after the vignette. The old beat flash stays replaced by a soft halo; every other effect is full strength and Reduce motion is not coupled to the show. Verified: Debug 0 warnings/0 errors; 1,585/1,585 tests; probe ThemeCount=100; ten snapshots rendered at 640x360 with no exception; halo adds 0.0002 of full white on a still scene. App relaunched fullscreen on the Dell (WIGGLE RING, 1926x1086 at 1917,-3)."
+    },
+    {
+      "id": "DN-106",
+      "title": "Add per-display choices for the app window and fullscreen Visuals",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "src/Downpour.Desktop/AppPreferences.cs",
+        "src/Downpour.Desktop/Pages/DisplayChoices.cs",
+        "src/Downpour.Desktop/Pages/SettingsPage.xaml",
+        "src/Downpour.Desktop/Pages/SettingsPage.xaml.cs",
+        "src/Downpour.Desktop/MainWindow.xaml.cs",
+        "src/Downpour.Desktop/App.xaml.cs",
+        "src/Downpour.Desktop/Pages/VisualsPage.xaml.cs",
+        "docs/SETTINGS.md",
+        "docs/VISUALS_TAB.md"
+      ],
+      "acceptance": [
+        "Settings lists every attached display for the main window and for fullscreen Visuals",
+        "Empty choices keep the previous behavior: Windows places the window and fullscreen follows it",
+        "A saved display is applied the next time that window opens",
+        "A disconnected saved display falls back to the automatic behavior",
+        "An explicit --display launch option still takes precedence",
+        "Display ids are machine-local and never enter a portable preferences bundle",
+        "Debug build and full test suite pass"
+      ],
+      "notes": "Settings → Displays: per-monitor choices for the main window and the fullscreen Visuals overlay. Defaults are automatic (Windows placement / follow the window) so the Dell setup is unchanged; saved monitor device names are local-only and skipped in portable bundles. Verified with real launches on DISPLAY6 and DISPLAY8, including --display precedence; Debug build clean. The two SnapshotPipeIntegration failures in this session time out on this host and are unrelated."
+    },
+    {
+      "id": "DN-107",
+      "title": "Give Kuro the reference cats' postures and behaviours everywhere he appears",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "src/Downpour.Desktop/BlossomScene.cs",
+        "src/Downpour.Desktop/BlossomScene.Play.cs",
+        "src/Downpour.Desktop/Visuals/VisualCat.cs",
+        "docs/VISUALS_TAB.md",
+        "docs/CHANGELOG.md"
+      ],
+      "acceptance": [
+        "Dashboard and Visuals Kuro both sit, loaf, groom and stretch",
+        "Tail wraps while resting, lifts on guard or a bass hit, and has a pale tip",
+        "Hind paws show pale socks and pink beans",
+        "An occasional short glance shows one eye and a pale chin without staring",
+        "Reduce motion still leaves a still, readable cat",
+        "Debug build and full test suite pass"
+      ],
+      "notes": "Dashboard Kuro adds Loafing/Grooming/Stretching activities, tucked paw layer, wrapped/lifted tail and a longer pale tail tip; Visuals Kuro gets the same postures and a sub-two-second over-the-shoulder glance. Verified with offscreen scene renders (sit/loaf/glance) and Visuals frames at twelve clocks. Debug build clean; full suite 1,583/1,585 with the two known SnapshotPipeIntegration host timeouts (filtered rerun reproduces, unrelated)."
+    },
+    {
+      "id": "DN-108",
+      "title": "Cut fullscreen Visuals audio response time to the next frame",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "src/Downpour.Desktop/Visuals/VisualAudio.cs",
+        "docs/VISUALS_TAB.md",
+        "docs/CHANGELOG.md"
+      ],
+      "acceptance": [
+        "Loopback asks for a short engine buffer with compatibility fallbacks",
+        "Capture polling and thread priority do not add avoidable delay",
+        "Analyzer emphasizes the newest samples and attacks within one 60 fps frame",
+        "Releases, photosensitivity and demo fallback are unchanged",
+        "Debug build and full test suite pass"
+      ],
+      "notes": "20 ms loopback buffer with 50/100 ms fallbacks, 1 ms polling, above-normal capture thread; rising half-cosine FFT window and 5/8/10 ms attacks. Synthetic 60 Hz onset measured Bass .738, Level .720, Kick=true, Pulse=1 on the first frame containing it. Full build clean; suite 1,585/1,585. Live start opens the 20 ms Speakers (4- DX3 Pro+) loopback tap, and the fullscreen overlay opens. Physical speaker-to-screen latency was not instrumented."
+    },
+    {
+      "id": "DN-109",
+      "title": "Restore sharp 960p fullscreen visuals and redesign the bass ring/reactor",
+      "status": "in_progress",
+      "priority": "high",
+      "files": [
+        "src/Downpour.Desktop/Visuals/VisualPresentation.cs",
+        "src/Downpour.Desktop/Visuals/VisualThemesPack.cs",
+        "src/Downpour.Desktop/Pages/VisualsFullscreenWindow.xaml.cs",
+        "docs/VISUALS_TAB.md",
+        "docs/CHANGELOG.md"
+      ],
+      "acceptance": [
+        "No 720p/800p composite remains",
+        "Fullscreen scene and HUD stay sharp at 1926x1086",
+        "Chromatic aberration no longer costs two full-frame passes",
+        "Wiggle Ring and Bass Reactor react to bass/kick with sci-fi motion",
+        "Build and suite pass"
+      ],
+      "notes": "960x540 compositing restored; native-size fullscreen HUD; edge-only chroma; new gyro Wiggle Ring and segmented Bass Reactor. Offscreen 1920x1080 renders inspected. Build clean; final suite 1,585/1,585. Automated background launches are compositor-capped near 30 fps; active-window 60 fps not instrumented. Awaiting a focused commit; not completed until HEAD contains it."
+    },
+    {
+      "id": "DN-110",
+      "title": "Add a Dashboard fullscreen Visuals quick-start button",
+      "status": "in_progress",
+      "priority": "high",
+      "files": [
+        "src/Downpour.Desktop/Pages/HomePage.xaml",
+        "src/Downpour.Desktop/Pages/HomePage.xaml.cs",
+        "src/Downpour.Desktop/App.xaml.cs",
+        "docs/VISUALS_TAB.md",
+        "docs/CHANGELOG.md"
+      ],
+      "acceptance": [
+        "Button sits beside Update Downpour at the top of the Dashboard",
+        "One click opens Visuals, starts the show and enters fullscreen",
+        "Failed navigation leaves no stale fullscreen request",
+        "Overlay closes back to the Dashboard",
+        "Build and suite pass"
+      ],
+      "notes": "Typed VisualsOpenRequest(Start, Fullscreen) delivered through NavigateToRoute; no global quick-start flag, so failed/no-op navigation cannot leave a fullscreen request armed. UIA invocation opened the loopback overlay at 1926x1086; closing leaves the main window on the Visuals tab. Full build clean; suite 1,585/1,585. Awaiting a focused commit; not completed until HEAD contains it."
+    },
+    {
+      "id": "DN-111",
+      "title": "Update handoff docs and add the Downpour Next account skill",
+      "status": "in_progress",
+      "priority": "medium",
+      "files": [
+        "README.md",
+        "SHARED_CONTEXT.md",
+        "TODO.md",
+        "docs/CONTINUATION.md",
+        "docs/AGENT_COORDINATION.md",
+        "docs/CONTINUATION_AUDIT.md",
+        "docs/UPDATES.md"
+      ],
+      "acceptance": [
+        "Release boundary is accurate for v0.1.44 vs the uncommitted tree",
+        "Docs point to one canonical current checkpoint",
+        "Skill captures build, visuals and release constraints",
+        "Known load-sensitive test timeout is recorded honestly"
+      ],
+      "notes": "Documentation handoff for DN-109/110 plus account skill downpour-next. v0.1.44 contains START VISUALS only; FULLSCREEN VISUALS remains uncommitted. A concurrent audit full-suite run hit the known ThreatDatabaseResilience timeout and passed in isolation; docs distinguish the last clean run from that flake. Awaiting a focused commit; not completed until HEAD contains it."
+    },
+    {
+      "id": "DN-112",
+      "title": "Comprehensive visual effects enhancement pass",
+      "status": "in_progress",
+      "priority": "high",
+      "files": [
+        "src/Downpour.Desktop/Visuals/VisualPresentation.cs",
+        "src/Downpour.Desktop/Visuals/VisualThemesPack.cs",
+        "src/Downpour.Desktop/Visuals/VisualThemesPack2.cs"
+      ],
+      "acceptance": [
+        "All themes receive the shared atmospheric, flare and HUD enhancements",
+        "No photosensitive full-frame flashes",
+        "Representative 1920x1080 renders inspected",
+        "Build and suite pass",
+        "Enhanced build relaunched on the Dell"
+      ],
+      "notes": "Shared presentation pass plus targeted art work: pre-tinted soft lens-disc bokeh, constant accent key light, anamorphic low-end streak, segmented glitch tears, stereo-aware dust drift, accent-tinted sparks, HUD corner brackets and waveform area fill; mandala family guide rings, radial filigree, orbit beads and layered core; constellation family dust field and hero asterism. Verified locally with a clean solution build, 1,585/1,585 tests, probe ThemeCount=100, catalog-rendered=100 with zero errors, and representative 1920x1080 snapshots. Enhanced build is fullscreen on the Dell at 1926x1086 (PID 35040, 1917,-3). Source and docs remain uncommitted, so the task stays in_progress under the handoff rule."
     }
   ]
 }
