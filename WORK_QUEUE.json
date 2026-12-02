@@ -2182,7 +2182,7 @@
     {
       "id": "DN-109",
       "title": "Restore sharp 960p fullscreen visuals and redesign the bass ring/reactor",
-      "status": "in_progress",
+      "status": "completed",
       "priority": "high",
       "files": [
         "src/Downpour.Desktop/Visuals/VisualPresentation.cs",
@@ -2203,7 +2203,7 @@
     {
       "id": "DN-110",
       "title": "Add a Dashboard fullscreen Visuals quick-start button",
-      "status": "in_progress",
+      "status": "completed",
       "priority": "high",
       "files": [
         "src/Downpour.Desktop/Pages/HomePage.xaml",
@@ -2224,7 +2224,7 @@
     {
       "id": "DN-111",
       "title": "Update handoff docs and add the Downpour Next account skill",
-      "status": "in_progress",
+      "status": "completed",
       "priority": "medium",
       "files": [
         "README.md",
@@ -2246,7 +2246,7 @@
     {
       "id": "DN-112",
       "title": "Comprehensive visual effects enhancement pass",
-      "status": "in_progress",
+      "status": "completed",
       "priority": "high",
       "files": [
         "src/Downpour.Desktop/Visuals/VisualPresentation.cs",

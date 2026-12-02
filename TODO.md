@@ -8,10 +8,10 @@
 - [x] Added the account skill `downpour-next` covering repository boundaries, build/test, Visuals/fullscreen rules,
       security constraints and release/handoff practice.
 - [x] Corrected the release boundary: v0.1.44 contains **START VISUALS**, not **FULLSCREEN VISUALS**; the latter is
-      uncommitted DN-110 work. Recorded the known load-sensitive `ThreatDatabaseResilienceTests` timeout instead of
+      DN-110 work, committed as a9ae0ae. Recorded the known load-sensitive `ThreatDatabaseResilienceTests` timeout instead of
       claiming every audit run is clean. `git diff --check` passes.
-- [ ] Pending commit: DN-109 through DN-112 stay in progress in `WORK_QUEUE.json` until their source and docs are
-      committed on `HEAD` and pushed; a successful working tree alone is not completion under the handoff rule.
+- [x] Committed as a9ae0ae on `main` and pushed: DN-109 through DN-112 are now completed in `WORK_QUEUE.json`;
+      a successful working tree alone was not treated as completion.
 
 - [x] DN-112: Enhanced every Visuals theme through the shared presentation path: soft pre-tinted lens-disc bokeh,
       a constant accent key light, an anamorphic low-end streak, segmented glitch tears, stereo-aware dust drift,
