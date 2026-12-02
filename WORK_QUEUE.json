@@ -2278,6 +2278,27 @@
       ],
       "notes": "Added 174 Fluent brush keys to HudTheme.xaml so every standard control used by a page resolves to the HUD palette in default, hover, pressed, checked and disabled states, and moved every remaining page title to HudPageTitleStyle. Debug build 0 warnings/0 errors, suite 1,585/1,585, theme has 337 unique keys with no duplicates, all 45 page XAML files parse. Source and docs are on HEAD; release 0.1.45 is the next step."
 
+    },
+    {
+      "id": "DN-114",
+      "title": "N/P change theme in the Visuals tab and fullscreen overlay",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "src/Downpour.Core/ThemeCycle.cs",
+        "src/Downpour.Desktop/Pages/VisualsPage.xaml.cs",
+        "src/Downpour.Desktop/Pages/VisualsFullscreenWindow.xaml.cs",
+        "tests/Downpour.Tests/ThemeCycleTests.cs"
+      ],
+      "acceptance": [
+        "N and the right arrow move to the next theme, P and the left arrow to the previous one, wrapping at both ends",
+        "The keys work while the show runs and while it is stopped (the picker is prepared for the next start)",
+        "The keys work inside the fullscreen overlay and route through the page selection",
+        "Ctrl/Alt, an open picker and focused text fields keep their keys; auto-repeat advances one theme per press",
+        "Build and full test suite pass"
+      ],
+      "notes": "N/P and the arrow keys were never implemented: only F11/Esc were handled and the page subscribed PreviewKeyDown twice. ThemeCycle in Core now owns the wrap rule with ten tests; the page, the shell (when the nav pane holds focus) and the fullscreen overlay all route the keys, while Ctrl/Alt, an open picker and text fields keep theirs. Debug build 0 warnings/0 errors; suite 1,595/1,595. Not exercised with real key presses on the desktop."
+
     }
   ]
 }

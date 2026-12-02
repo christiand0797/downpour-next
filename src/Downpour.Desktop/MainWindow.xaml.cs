@@ -48,6 +48,9 @@ public sealed partial class MainWindow : Window
     {
         _capabilities = CapabilityRegistry.Load(System.IO.Path.Combine(AppContext.BaseDirectory, "capabilities.json"));
         InitializeComponent();
+        // N/P and the arrow keys must change the Visuals theme even when focus sits in the navigation
+        // pane (a page only sees keys while one of its own controls has focus).
+        ShellRoot.PreviewKeyDown += ShellRoot_PreviewKeyDown;
         _effects = new SciFiEffects(ShellRoot, FxLayer, NavFrame);
         Closed += Window_Closed;
         ExtendsContentIntoTitleBar = true;
@@ -67,6 +70,12 @@ public sealed partial class MainWindow : Window
         NavFrame.Navigated += NavFrame_Navigated;
         BuildNavigation();
         Navigate(_capabilities[0]);
+    }
+
+    private void ShellRoot_PreviewKeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
+    {
+        if (e.Handled) return;
+        if (NavFrame.Content is VisualsPage visuals && visuals.HandleThemeKey(e)) e.Handled = true;
     }
 
     private void InitializeStorm()

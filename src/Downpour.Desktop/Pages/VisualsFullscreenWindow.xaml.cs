@@ -1,3 +1,4 @@
+using Downpour.Core;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Windowing;
@@ -36,15 +37,27 @@ public sealed class VisualsFullscreenWindow : Window
         // Window has no KeyDown event in WinUI 3, so the canvas (the only element) owns the key handling.
         _canvas.KeyDown += (s, e) =>
         {
-            // Ignore the F11 press that opened this window (and its auto-repeat): focus moves to this
-            // canvas while F11 is still down, so a repeat would otherwise close the window immediately.
+            // Ignore the keypress that opened this window (and its auto-repeat): focus moves to this
+            // canvas while the opening key is still down, so a repeat would otherwise act immediately.
             if (e.KeyStatus.WasKeyDown) return;
             if (Environment.TickCount64 - _shownAtTicks < 600) return;
-            if (e.Key == Windows.System.VirtualKey.F11 || e.Key == Windows.System.VirtualKey.Escape)
+
+            if (e.Key is Windows.System.VirtualKey.F11 or Windows.System.VirtualKey.Escape)
             {
                 e.Handled = true;
                 Close();
+                return;
             }
+
+            int step = e.Key switch
+            {
+                Windows.System.VirtualKey.N or Windows.System.VirtualKey.Right => ThemeCycle.Next,
+                Windows.System.VirtualKey.P or Windows.System.VirtualKey.Left => ThemeCycle.Previous,
+                _ => 0,
+            };
+            if (step == 0 || ModifierDown(Windows.System.VirtualKey.Control) || ModifierDown(Windows.System.VirtualKey.Menu)) return;
+            e.Handled = true;
+            ThemeStepRequested?.Invoke(step);
         };
         _canvas.Loaded += (_, _) => _canvas.Focus(FocusState.Programmatic);
     }
@@ -105,6 +118,13 @@ public sealed class VisualsFullscreenWindow : Window
 
         Activate();
     }
+
+    /// <summary>Raised when N/P or the arrow keys ask the page to move the theme selection.</summary>
+    public event Action<int>? ThemeStepRequested;
+
+    private static bool ModifierDown(Windows.System.VirtualKey key) =>
+        (Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(key)
+            & Windows.UI.Core.CoreVirtualKeyStates.Down) != 0;
 
     private void Place()
     {

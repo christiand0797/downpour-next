@@ -1,3 +1,4 @@
+using Downpour.Core;
 using Downpour_Desktop.Visuals;
 using Microsoft.UI.Dispatching;
 using DQT = Microsoft.UI.Dispatching.DispatcherQueueTimer;
@@ -53,7 +54,7 @@ public sealed partial class VisualsPage : Page
         NavigationCacheMode = NavigationCacheMode.Required;
         ThemePicker.ItemsSource = Choices.Select(choice => choice.Label).ToList();
         ThemePicker.SelectedIndex = 0;
-        PreviewKeyDown += VisualsPage_PreviewKeyDown;
+        // The page XAML already routes PreviewKeyDown here; subscribing again would run every key twice.
     }
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
@@ -171,16 +172,14 @@ public sealed partial class VisualsPage : Page
 
     private void VisualsPage_PreviewKeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
     {
-        if (!_session.Running) return;
-
         if (e.Key == Windows.System.VirtualKey.F11)
         {
-            if (e.KeyStatus.WasKeyDown) return;
+            if (!_session.Running || e.KeyStatus.WasKeyDown) return;
 
             // WinUI can deliver one physical F11 press twice (the second after the fullscreen window
             // takes focus), which would toggle straight back. Debounce the toggle.
             var now = Environment.TickCount64;
-            if (now - _lastFullscreenToggle < 400) return;
+            if (now - _lastFullscreenToggle < FullscreenToggleDebounceMilliseconds) return;
             _lastFullscreenToggle = now;
             e.Handled = true;
 
@@ -188,18 +187,72 @@ public sealed partial class VisualsPage : Page
                 LeaveFullscreen();
             else
                 EnterFullscreen();
+            return;
         }
-        else if (_isFullscreen && e.Key == Windows.System.VirtualKey.Escape)
+
+        if (e.Key == Windows.System.VirtualKey.Escape)
         {
-            LeaveFullscreen();
+            if (_isFullscreen) LeaveFullscreen();
+            return;
         }
+
+        if (HandleThemeKey(e)) e.Handled = true;
     }
+
+    /// <summary>
+    /// Applies N/P or the arrow keys to the theme selection. Returns true when the key changed the theme,
+    /// so the page and the shell can both route it without stepping twice.
+    /// </summary>
+    internal bool HandleThemeKey(Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
+    {
+        int step = e.Key switch
+        {
+            Windows.System.VirtualKey.N or Windows.System.VirtualKey.Right => ThemeCycle.Next,
+            Windows.System.VirtualKey.P or Windows.System.VirtualKey.Left => ThemeCycle.Previous,
+            _ => 0,
+        };
+        // Auto-repeat would race through the whole catalogue; one theme per physical press.
+        if (step == 0 || e.KeyStatus.WasKeyDown || ThemeKeyBlocked()) return false;
+        StepTheme(step);
+        return true;
+    }
+
+    /// <summary>
+    /// Moves the theme selection by <paramref name="step"/> and applies it. Choosing a theme while the
+    /// show runs restarts it on that theme; choosing one while it is stopped prepares the next start.
+    /// </summary>
+    private void StepTheme(int step)
+    {
+        if (Choices.Length == 0) return;
+        int index = ThemeCycle.Step(ThemePicker.SelectedIndex, Choices.Length, step);
+        if (index == ThemePicker.SelectedIndex) return;
+        // SelectionChanged applies the choice to a running session.
+        ThemePicker.SelectedIndex = index;
+        SetStatus(_isFullscreen ? "Fullscreen" : _session.Running ? "Live" : "Stopped",
+            "Theme · " + Choices[index].Label);
+    }
+
+    /// <summary>True while another control should keep N/P and the arrow keys for itself.</summary>
+    private bool ThemeKeyBlocked()
+    {
+        // Ctrl/Alt belong to other shortcuts; an open picker and text fields use these keys themselves.
+        if (ModifierDown(Windows.System.VirtualKey.Control) || ModifierDown(Windows.System.VirtualKey.Menu)) return true;
+        if (ThemePicker.IsDropDownOpen) return true;
+        return XamlRoot is not null &&
+            Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(XamlRoot)
+                is TextBox or PasswordBox or AutoSuggestBox or RichEditBox;
+    }
+
+    private static bool ModifierDown(Windows.System.VirtualKey key) =>
+        (Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(key)
+            & Windows.UI.Core.CoreVirtualKeyStates.Down) != 0;
 
     private void EnterFullscreen()
     {
         if (_isFullscreen || !_session.Running) return;
 
         var fullscreenWindow = new VisualsFullscreenWindow();
+        fullscreenWindow.ThemeStepRequested += StepTheme;
         bool overlayClosed = false;
         fullscreenWindow.Closed += (_, _) =>
         {
@@ -301,6 +354,7 @@ public sealed partial class VisualsPage : Page
 
     private VisualsFullscreenWindow? _fullscreenWindow;
     private long _lastFullscreenToggle;
+    private const int FullscreenToggleDebounceMilliseconds = 400;
 
 }
 

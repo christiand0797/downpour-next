@@ -147,7 +147,9 @@ fires on a still scene.
   start flag that the page reads from `NavigationEventArgs.Parameter`). **FULLSCREEN VISUALS**, beside **Update
   Downpour** in the same Dashboard header (current source tree; uncommitted, not in v0.1.44), starts the show and
   opens the borderless overlay immediately, with no second click; Esc or F11 returns to the page. Also **Start visuals** / **Stop visuals** in the tab; **Next theme**;
-  theme picker ("All themes · shuffle" by default).
+  theme picker ("All themes · shuffle" by default). **N** / **P**, or the right / left arrow keys, move the
+  selection by one theme and wrap at both ends of the list, in the tab and inside the fullscreen overlay;
+  Ctrl/Alt are left to other shortcuts, and an open picker or a text field keeps the keys for itself.
   F11 toggles a fullscreen canvas while the session is running: F11 opens a separate borderless top-level window hosting the same SKXamlCanvas (styled black, icon from Assets/AppIcon.ico). By default its bounds come from `DisplayArea.GetFromWindowId` for the **main window**, so it opens on the display Downpour is currently on (for example the Dell monitor) instead of the primary display; Settings → Displays can pin fullscreen Visuals to a chosen display, and an explicit `--display` launch option still takes precedence; as a maximized borderless window it may extend a few pixels past the work area. F11 or Esc closes it. The 60 fps frame timer keeps running in fullscreen and invalidates the fullscreen canvas (the page canvas is left alone while the overlay is open), so the show never freezes. The overlay draws through the normal `Draw(SKCanvas, SKImageInfo)` path: the scene is
   composed at the 960 x 540 design resolution, and the HUD is painted at the window's native size. Closing the overlay restores the page canvas and re-activates the main window; stopping the session closes the overlay too.
   Everything else runs inside the main Downpour window; this fullscreen window is a dedicated owned overlay, not a separate visuals process.

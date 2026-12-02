@@ -1,5 +1,18 @@
 # Downpour Next TODO
 
+## 2026-12-02: N/P change theme in the tab and overlay (buffy)
+
+- [x] DN-114: N / P and the right / left arrow keys now choose the next / previous Visuals theme. They were never
+      wired: the page handled only F11 and Esc, it subscribed `PreviewKeyDown` twice (XAML plus the constructor),
+      and a page only sees keys while one of its own controls has focus.
+- [x] The step-and-wrap rule lives in `Downpour.Core/ThemeCycle.cs`, shared by the picker, the page and the
+      fullscreen overlay; a theme change applies immediately while the show runs and prepares the next start while it
+      is stopped. The overlay reports N/P through `ThemeStepRequested`; the shell routes the keys when the navigation
+      pane holds focus; Ctrl/Alt, an open picker and focused text fields keep their keys, and auto-repeat is ignored.
+- [x] Verified: Debug solution build 0 warnings/0 errors; full suite 1,595/1,595 (ten new `ThemeCycle` wrap tests).
+      The keys were not exercised with real key presses on the desktop; the wrap rule is unit-tested and the wiring is
+      compile-checked only.
+
 ## 2026-12-02: HUD control coverage and one title scale (buffy)
 
 - [x] DN-113: Finished the remaining per-control coverage for DN-032. `HudTheme.xaml` now supplies the Fluent brush

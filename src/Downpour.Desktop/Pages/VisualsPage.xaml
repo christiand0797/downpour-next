@@ -88,7 +88,7 @@
 
         <TextBlock
             Grid.Row="3"
-            Text="Rendered with Skia at up to 60 fps and scaled to this panel; themes fade every 42 s. If loopback is unavailable the show keeps running on a generated demo track."
+            Text="Rendered with Skia at up to 60 fps and scaled to this panel; themes fade every 42 s. N / P or ← / → change theme, in this tab and in fullscreen. If loopback is unavailable the show keeps running on a generated demo track."
             FontSize="11"
             Foreground="{ThemeResource TextFillColorTertiaryBrush}"
             TextWrapping="Wrap" />
