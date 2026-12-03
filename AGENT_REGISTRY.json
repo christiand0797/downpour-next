@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-02",
+  "updatedAt": "2026-12-03",
   "agents": [
     {
       "id": "codex-primary",
@@ -221,10 +221,10 @@
     {
       "id": "buffy-visuals",
       "role": "agent",
-      "taskId": "DN-114",
+      "taskId": "DN-116",
       "status": "idle",
-      "heartbeatUtc": "2026-12-02T23:57:41Z",
-      "notes": "DN-114 committed as c8a296b and pushed to main: N/P and the arrow keys change the Visuals theme in the tab and the fullscreen overlay. ThemeCycle.StepSelection in Core owns the shuffle start and both wrap boundaries (12 tests); the shell routes keys through IRouteShortcuts and VisualsShortcuts; the Next theme button uses the same selection. Three audit passes fixed shuffle pinning, duplicated key ownership, the wrap boundary no-op, a stale docs sentence, the unused VisualShow.Skip and the status line losing the capture source. Debug build 0 warnings/0 errors; 1,597/1,597 tests; HEAD pushed. Real N/P key presses were not exercised, so key delivery remains the one unproven check."
+      "heartbeatUtc": "2026-12-03T00:25:48Z",
+      "notes": "DN-116 committed: per-theme motion signatures across all 100 themes. Build 0/0, 1597 tests. Next: per-family unique shapes."
     }
   ]
 }

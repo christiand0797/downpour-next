@@ -177,30 +177,41 @@ internal sealed class VisualPresentation
         var compose = _compositeCanvas!;
         compose.Clear(new SKColor(3, 4, 10));
 
+        // Per-theme motion signature: a deterministic seed from the theme name so each of the 100 themes
+        // moves, smears and glitches a little differently without any per-theme code.
+        uint themeSeed = 0;
+        foreach (char c in show.Shown.Name) themeSeed = themeSeed * 31u + (uint)c;
+        float rollAmp = 0.24f + 0.16f * ((themeSeed % 7u) / 6f);
+        float shakeMul = 0.85f + 0.30f * (((themeSeed >> 3) % 5u) / 4f);
+        float pushMul = 0.85f + 0.30f * (((themeSeed >> 7) % 9u) / 8f);
+        byte trailAlpha = (byte)(58 + (themeSeed % 40u));
+        float glitchThreshold = 0.26f + 0.12f * (((themeSeed >> 11) % 4u) / 3f);
+
         // Motion trails: the previous composite stays behind the new frame so anything moving smears.
         if (EnableTrails)
         {
-            _screen.Color = new SKColor(255, 255, 255, 74);
+            _screen.Color = new SKColor(255, 255, 255, trailAlpha);
             compose.DrawBitmap(_trail!, whole, _screen);
         }
         compose.Save();
 
-        // Camera: a slow roll, a beat push-in and a decaying handheld shake.
-        float roll = MathF.Sin((float)clock * 0.13f) * 0.32f + ((float)_glitch.NextDouble() - 0.5f) * intensity * 0.8f;
+        // Camera: a slow roll, a beat push-in and a decaying handheld shake. Amplitudes are
+        // per-theme so each scene breathes with its own rhythm.
+        float roll = MathF.Sin((float)clock * 0.13f) * rollAmp + ((float)_glitch.NextDouble() - 0.5f) * intensity * 0.8f;
         if (roll != 0f) compose.RotateDegrees(roll, DesignWidth * 0.5f, DesignHeight * 0.5f);
-        float shake = 1.2f + intensity * 4.5f + kick * 4.5f;
+        float shake = (1.2f + intensity * 4.5f + kick * 4.5f) * shakeMul;
         if (shake > 0f)
             compose.Translate(
                 ((float)_glitch.NextDouble() * 2f - 1f) * shake,
                 ((float)_glitch.NextDouble() * 2f - 1f) * shake * 0.55f);
-        float push = !EnablePush ? 1f : 1f + frame.Pulse * 0.03f + frame.Bass * 0.012f + kick * 0.01f;
+        float push = !EnablePush ? 1f : 1f + (frame.Pulse * 0.03f + frame.Bass * 0.012f + kick * 0.01f) * pushMul;
         compose.Translate(DesignWidth * 0.5f, DesignHeight * 0.5f);
         compose.Scale(push);
         compose.Translate(-DesignWidth * 0.5f, -DesignHeight * 0.5f);
         compose.DrawBitmap(_scene!, whole, _graded);
 
         // Glitch slices: horizontal strips of the scene displaced sideways.
-        if (intensity > 0.32f)
+        if (intensity > glitchThreshold)
         {
             int bands = 1 + (int)(intensity * 5);
             for (int i = 0; i < bands; i++)

@@ -2316,6 +2316,21 @@
         "Level attack tightened to 8 ms"
       ],
       "notes": "Replaced the shared beat halo with a reactive core: three counter-rotating gyro arcs, an evolving wobble ring and spectrum spikes, all fading monotonically. Added a private Rgb helper to VisualPresentation. Tightened VisualAudio beat detection (0.16->0.12 s, 1.35->1.25x) and level attack (10->8 ms). Docs updated. Debug build 0/0; 1597 tests (one flaky service test passed in isolation)."
+    },
+    {
+      "id": "DN-116",
+      "title": "Per-theme motion and evolution signatures across all 100 themes",
+      "status": "completed",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Desktop/Visuals/VisualPresentation.cs"
+      ],
+      "acceptance": [
+        "Every theme gets a distinct, evolving motion signature derived from its name",
+        "Motion stays within photosafe ranges (no new flashes)",
+        "Build and tests pass"
+      ],
+      "notes": "Done 2026-12-03: per-theme motion signature (roll/shake/push/trail/glitch) seeded from theme name hash, so all 100 themes move and evolve distinctly. Build 0/0, 1597 tests pass. Next pass: per-family unique shapes/evolution."
     }
   ]
 }
