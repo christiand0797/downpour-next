@@ -2331,6 +2331,20 @@
         "Build and tests pass"
       ],
       "notes": "Done 2026-12-03: per-theme motion signature (roll/shake/push/trail/glitch) seeded from theme name hash, so all 100 themes move and evolve distinctly. Build 0/0, 1597 tests pass. Next pass: per-family unique shapes/evolution."
+    },
+    {
+      "id": "DN-117",
+      "title": "Per-family evolving signatures and per-instance shapes for the 5 generator families",
+      "status": "completed",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Desktop/Visuals/VisualThemesPack2.cs"
+      ],
+      "acceptance": [
+        "Mandala/Constellation/Ribbon/Pixel/Orbit instances read as distinct evolving scenes",
+        "Build and tests pass"
+      ],
+      "notes": "Done 2026-12-03: Mandala crown, Constellation nebula, Ribbon weave threads, Pixel scan+clusters, Orbit comets+resonance ring. Each family instance now has its own evolving signature. Build 0/0, 1597 tests."
     }
   ]
 }

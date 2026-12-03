@@ -221,10 +221,10 @@
     {
       "id": "buffy-visuals",
       "role": "agent",
-      "taskId": "DN-116",
+      "taskId": "DN-117",
       "status": "idle",
-      "heartbeatUtc": "2026-12-03T00:25:48Z",
-      "notes": "DN-116 committed: per-theme motion signatures across all 100 themes. Build 0/0, 1597 tests. Next: per-family unique shapes."
+      "heartbeatUtc": "2026-12-03T00:36:48Z",
+      "notes": "DN-117 committed: per-family evolving signatures for all 5 generator families. Build 0/0, 1597 tests."
     }
   ]
 }

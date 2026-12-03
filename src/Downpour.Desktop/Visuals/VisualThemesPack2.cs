@@ -857,6 +857,32 @@ internal sealed class MandalaVisual : PackTheme
                 Fill(Rgb(_hue + 0.08f, 0.35f, 1f, 170)));
         }
 
+        // Per-instance evolving crown: a rotating, bass-reactive polygon whose vertex count and
+        // rotation direction come from this mandala's own petal count and speed, so each of the
+        // five mandalas breathes with a different rhythm.
+        {
+            int crownVerts = Math.Max(3, _petals / 2);
+            float crownR = unit * (1.05f + bass * 0.06f + MathF.Sin(t * _speed * 1.3f) * 0.04f);
+            float crownRot = t * _speed * (_petals % 2 == 0 ? 1f : -1f) * 0.6f;
+            using var crown = new SKPath();
+            for (int i = 0; i <= crownVerts; i++)
+            {
+                float a = crownRot + i / (float)crownVerts * MathF.PI * 2f;
+                float r = crownR + MathF.Sin(a * (_petals % 5 + 2) + t * _speed * 2f) * (4f + bass * 8f);
+                var pt = Polar(centre, a, r);
+                if (i == 0) crown.MoveTo(pt); else crown.LineTo(pt);
+            }
+            crown.Close();
+            canvas.DrawPath(crown, Stroke(Rgb(_hue + 0.15f, 0.5f, 1f, (byte)(40 + bass * 40)), 1.2f));
+            for (int i = 0; i < crownVerts; i++)
+            {
+                float a = crownRot + i / (float)crownVerts * MathF.PI * 2f;
+                float r = crownR + MathF.Sin(a * (_petals % 5 + 2) + t * _speed * 2f) * (4f + bass * 8f);
+                var pt = Polar(centre, a, r);
+                GlowDot(canvas, pt.X, pt.Y, 3f + bass * 2f, Rgb(_hue + 0.15f, 0.5f, 1f, 150));
+            }
+        }
+
         // Layered core: a bright seed, two fine rings and six short inner petals.
         canvas.DrawCircle(centre, 10f + bass * 6f, Fill(Rgb(_hue, 0.35f, 1f, 220)));
         canvas.DrawCircle(centre, 17f + bass * 7f, Stroke(Rgb(_hue + 0.05f, 0.35f, 1f, 120), 1f));
@@ -948,6 +974,33 @@ internal sealed class ConstellationVisual : PackTheme
             }
         }
 
+        // Per-instance evolving nebula: a drifting, bass-reactive cloud whose position, size and
+        // hue phase come from this constellation's own seed and link distance, so each of the five
+        // skies has its own weather.
+        {
+            float nebulaX = width * (0.25f + 0.5f * Hash(0, _seed + 17, 3.1f)) + MathF.Sin(t * 0.27f + _seed) * 40f;
+            float nebulaY = height * (0.20f + 0.45f * Hash(1, _seed + 19, 7.3f)) + MathF.Cos(t * 0.21f + _seed * 1.3f) * 30f;
+            float nebulaR = MathF.Min(width, height) * (0.16f + 0.10f * Hash(2, _seed + 23, 5.5f)) * (1f + bass * 0.35f);
+            for (int i = 0; i < 6; i++)
+            {
+                float r = nebulaR * (0.4f + i * 0.12f);
+                Glow(canvas, new SKPoint(nebulaX, nebulaY), r,
+                    Rgb(_hue + i * 0.04f + t * 0.03f, 0.55f, 0.9f, (byte)(14 + bass * 16 - i * 2)));
+            }
+            using var ring = new SKPath();
+            int verts = 7 + (int)(_seed * 3) % 5;
+            float rot = t * 0.18f * (_seed > 5f ? -1f : 1f);
+            for (int i = 0; i <= verts; i++)
+            {
+                float a = rot + i / (float)verts * MathF.PI * 2f;
+                float r = nebulaR * (0.55f + MathF.Sin(a * 3f + t * 0.6f) * 0.18f);
+                var pt = Polar(new SKPoint(nebulaX, nebulaY), a, r);
+                if (i == 0) ring.MoveTo(pt); else ring.LineTo(pt);
+            }
+            ring.Close();
+            canvas.DrawPath(ring, Stroke(Rgb(_hue + 0.08f, 0.4f, 1f, (byte)(30 + bass * 25)), 0.9f));
+        }
+
         // A named hero asterism: a diamond of four companions around a bright core.
         var hero = new SKPoint(width * 0.5f + MathF.Sin(_seed) * 40f, height * 0.30f);
         var companions = new[]
@@ -1017,6 +1070,26 @@ internal sealed class RibbonVisual : PackTheme
             canvas.DrawPath(path, Stroke(colour.WithAlpha(28), 18f));
             canvas.DrawPath(path, Stroke(colour, 2.2f));
         }
+        // Per-instance evolving threads: thinner, faster ribbons that weave between the main
+        // ones, with a phase and crossing count derived from this ribbon's twist and count, so
+        // each of the five ribbons has its own weave.
+        for (int r = 0; r < _ribbons + 2; r++)
+        {
+            float offset = r / (float)(_ribbons + 2);
+            float amp = height * (0.04f + offset * 0.06f) * (1f + frame.Mid * 0.3f);
+            float yBase = height * (0.18f + offset * 0.64f);
+            using var path = new SKPath();
+            for (int i = 0; i <= 60; i++)
+            {
+                float x = i / 60f * width;
+                float y = yBase + MathF.Sin(x * 0.013f - t * _twist * 1.7f + r * 0.9f) * amp
+                    + MathF.Cos(x * 0.031f + t * _twist * 0.9f + r * 2.1f) * amp * 0.4f;
+                if (i == 0) path.MoveTo(x, y); else path.LineTo(x, y);
+            }
+            var colour = Rgb(_hue + 0.15f + r * 0.02f, 0.55f, 0.9f, (byte)(55 - r * 4));
+            canvas.DrawPath(path, Stroke(colour, 0.9f));
+        }
+
         for (int i = 0; i < 60; i++)
         {
             float x = Hash(i, 3, 4.1f) * width;
@@ -1071,6 +1144,28 @@ internal sealed class PixelVisual : PackTheme
                 canvas.DrawRect(x * _block + 1, py + 1, _block - 2, _block - 2, Fill(colour));
             }
         }
+        // Per-instance evolving scan: a horizontal band that sweeps at a speed derived from this
+        // pixel theme's fall rate and block size, so each of the five pixel scenes scans differently.
+        {
+            float scanY = (t * (_fall * 60f + _block * 2f)) % height;
+            float scanH = _block * (2f + frame.Bass * 3f);
+            using var shade = SKShader.CreateLinearGradient(
+                new SKPoint(0, scanY - scanH), new SKPoint(0, scanY + scanH),
+                new[] { SKColors.Transparent, Rgb(_hue + 0.2f, 0.6f, 1f, 90), SKColors.Transparent },
+                null, SKShaderTileMode.Clamp);
+            using var paint = new SKPaint { Shader = shade };
+            canvas.DrawRect(0, scanY - scanH, width, scanH * 2f, paint);
+        }
+
+        // Per-instance evolving clusters: larger blocks that drift sideways, count and speed
+        // derived from this theme's block size and hue.
+        for (int i = 0; i < 12 + _block % 6; i++)
+        {
+            float x = (t * (8f + Hash(i, 9, 4.4f) * 16f) + i * (_block * 3f + 17f)) % (width + _block * 4) - _block * 2;
+            float y = Hash(i, 2, 7.1f) * (height - _block * 4) + MathF.Sin(t * 0.4f + i) * 6f;
+            canvas.DrawRect(x, y, _block * 2, _block * 2, Fill(Rgb(_hue + 0.15f + i * 0.04f, 0.5f, 0.7f + frame.Bands[i % VisualFrame.BandCount] * 0.3f, (byte)(60 + frame.Bands[i % VisualFrame.BandCount] * 120))));
+        }
+
         for (int i = 0; i < 40; i++)
         {
             float x = Hash(i, 4, 2.7f) * width;
@@ -1133,6 +1228,42 @@ internal sealed class OrbitVisual : PackTheme
             if (i % 2 == 0)
                 canvas.DrawOval(new SKRect(x - size * 2.2f, y - size * 0.5f, x + size * 2.2f, y + size * 0.5f),
                     Stroke(Rgb(_hue + i * 0.06f, 0.4f, 0.9f, 90), 0.9f));
+        }
+
+        // Per-instance evolving comets: trailing arcs that follow each planet at a speed and
+        // length derived from this orbit's planet count and speed, so each of the five orbits
+        // has its own resonance.
+        for (int i = 0; i < _planets; i++)
+        {
+            float radius = 46f + i * 34f;
+            float tilt = 0.6f + i * 0.05f;
+            float a = t * _speed / (0.6f + i * 0.3f) + i * 1.4f;
+            float x = centre.X + MathF.Cos(a) * radius;
+            float y = centre.Y + MathF.Sin(a) * radius * tilt;
+            using var trail = new SKPath();
+            for (int s2 = 0; s2 <= 12; s2++)
+            {
+                float sa = a - s2 * 0.12f * (1f + i * 0.15f);
+                float sx = centre.X + MathF.Cos(sa) * radius;
+                float sy = centre.Y + MathF.Sin(sa) * radius * tilt;
+                if (s2 == 0) trail.MoveTo(sx, sy); else trail.LineTo(sx, sy);
+            }
+            canvas.DrawPath(trail, Stroke(Rgb(_hue + i * 0.06f, 0.5f, 1f, (byte)(120 - i * 12)), 1.6f + frame.Bass * 1.2f));
+            Glow(canvas, new SKPoint(x, y), 6f + frame.Bands[i * 5 % VisualFrame.BandCount] * 4f,
+                Rgb(_hue + i * 0.06f, 0.5f, 1f, 60));
+        }
+
+        // Per-instance resonance ring: a slowly pulsing outer ellipse whose eccentricity and
+        // rotation come from this orbit's speed.
+        {
+            float r = MathF.Min(width, height) * 0.42f * (1f + MathF.Sin(t * _speed * 0.5f) * 0.06f);
+            float tilt = 0.35f + _speed * 0.08f;
+            canvas.Save();
+            canvas.RotateDegrees(t * _speed * 6f, centre.X, centre.Y);
+            using var ring = new SKPath();
+            ring.AddOval(new SKRect(centre.X - r, centre.Y - r * tilt, centre.X + r, centre.Y + r * tilt));
+            canvas.DrawPath(ring, Stroke(Rgb(_hue + 0.2f, 0.45f, 0.9f, (byte)(24 + frame.Bass * 20)), 1.1f));
+            canvas.Restore();
         }
     }
 }
