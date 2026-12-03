@@ -155,6 +155,12 @@ fires on a still scene.
   Ctrl/Alt are left to other shortcuts, and an open picker or a text field keeps the keys for itself. On
   shuffle, the first press pins the theme after (or before) the one on screen, so stepping continues from what
   you are watching instead of starting at the top of the list.
+- **C** cycles the clock style in the tab and in the fullscreen overlay: Digital, Analog, Nixie, Sci-Fi, Steampunk
+  (brass digits in a toothed bezel with two turning gears), Flip (split-flap cards that fold on the second), Binary
+  (twenty-four BCD bits with the digits underneath) and Matrix (green readout over glyph rain seeded per second). The
+  choice is saved (`AppPreferences.VisualsClockStyle`), and the bottom hint names the style on screen. The clock owns a
+  fixed top-centre plate; the track title and every right-hand readout are trimmed to the columns beside it, so a long
+  title cannot run under the numerals.
   F11 toggles a fullscreen canvas while the session is running: F11 opens a separate borderless top-level window hosting the same SKXamlCanvas (styled black, icon from Assets/AppIcon.ico). By default its bounds come from `DisplayArea.GetFromWindowId` for the **main window**, so it opens on the display Downpour is currently on (for example the Dell monitor) instead of the primary display; Settings → Displays can pin fullscreen Visuals to a chosen display, and an explicit `--display` launch option still takes precedence; as a maximized borderless window it may extend a few pixels past the work area. F11 or Esc closes it. The 60 fps frame timer keeps running in fullscreen and invalidates the fullscreen canvas (the page canvas is left alone while the overlay is open), so the show never freezes. The overlay draws through the normal `Draw(SKCanvas, SKImageInfo)` path: the scene is
   composed at the 960 x 540 design resolution, and the HUD is painted at the window's native size. Closing the overlay restores the page canvas and re-activates the main window; stopping the session closes the overlay too.
   Everything else runs inside the main Downpour window; this fullscreen window is a dedicated owned overlay, not a separate visuals process.
@@ -176,7 +182,8 @@ fires on a still scene.
   glitch core, signal loss, VHS dream, mycelium, synapse, coral reef, zen garden, ink flow).
 - `Visuals/VisualThemesPack2.cs` — fourteen scene studies plus the five five-strong families, to one hundred themes.
 - `Visuals/VisualCat.cs` — Kuro, drawn and animated for the show.
-- `Visuals/VisualPresentation.cs` — scene recording, glitch/grade pass, beat halo and sparks, Kuro, and the HUD.
+- `Visuals/VisualPresentation.cs` — scene recording, glitch/grade pass, beat halo and sparks, Kuro, and the HUD
+  with the eight-style clock.
 - `Visuals/NativeVisualsSession.cs` — engine lifecycle, ticking and drawing.
 - `Pages/VisualsPage.xaml(.cs)` — the tab.
 

@@ -1,5 +1,23 @@
 # Downpour Next TODO
 
+## 2026-12-03: Eight clock styles, a reserved clock zone and cheaper frames (buffy)
+
+- [x] DN-118: the Visuals clock now has eight styles cycled with **C**: Digital, Analog, Nixie, Sci-Fi, Steampunk
+      (brass digits in a toothed bezel with two gears), Flip (split-flap cards that fold on the second), Binary
+      (twenty-four BCD bits with the digits underneath) and Matrix (green readout over seeded glyph rain).
+- [x] The clock owns a fixed top-centre zone (a constant low-alpha plate) and the HUD trims the track title and
+      every right-hand readout to the columns beside it, so a long `Artist — Title (Mix)` can no longer run under the
+      numerals. Trimming is cached per title/source, so it is measured once instead of every frame.
+- [x] The chosen style persists (`AppPreferences.VisualsClockStyle`, clamped to the catalogue) and the bottom hint
+      names the style on screen.
+- [x] Per-frame allocations cut without changing how anything looks: the reactive core reuses two stroke paints
+      instead of allocating about forty per beat, the spectrum reflection draws two solid steps instead of a shader per
+      loud bar, the LED row reuses its three paints, and the clock strings are formatted once per second.
+- [x] Verified offscreen at the 960 x 540 design resolution through the same `VisualPresentation.Render` path: one
+      PNG per style with a 47-character track title, inspected at 4x in the clock zone; no title or source text
+      touches the plate and every style stays legible. The Debug app is running the Visuals route live (UI Automation
+      reports STATUS Live, following the NVIDIA HDMI loopback); the canvas itself was not viewed on the monitor by hand.
+
 ## 2026-12-02: N/P change theme in the tab and overlay (buffy)
 
 - [x] DN-114: N / P and the right / left arrow keys now choose the next / previous Visuals theme. They were never

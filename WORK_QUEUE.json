@@ -2345,6 +2345,25 @@
         "Build and tests pass"
       ],
       "notes": "Done 2026-12-03: Mandala crown, Constellation nebula, Ribbon weave threads, Pixel scan+clusters, Orbit comets+resonance ring. Each family instance now has its own evolving signature. Build 0/0, 1597 tests."
+    },
+    {
+      "id": "DN-118",
+      "title": "Eight clock styles, a reserved clock zone and fewer per-frame allocations",
+      "status": "completed",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Desktop/Visuals/VisualPresentation.cs",
+        "src/Downpour.Desktop/Pages/VisualsPage.xaml.cs",
+        "src/Downpour.Desktop/AppPreferences.cs",
+        "docs/VISUALS_TAB.md"
+      ],
+      "acceptance": [
+        "Eight clock styles cycle with C and are legible at the 960 x 540 design resolution",
+        "A long track title or source label never runs under the clock",
+        "The chosen clock style survives a restart and stays inside the catalogue",
+        "Build and tests pass and no visual quality is reduced"
+      ],
+      "notes": "Done 2026-12-03: Digital, Analog, Nixie, Sci-Fi plus Steampunk, Flip, Binary and Matrix; a constant low-alpha plate owns a fixed top-centre zone, and the track title and right-hand readouts are trimmed to the columns beside it (cached per title/source). The style is saved in AppPreferences.VisualsClockStyle and the bottom hint names it. Per-frame allocations cut: reused stroke paints in the beat halo, two solid steps instead of a per-bar reflection shader, reused LED paints, clock strings formatted once per second. Verified with a throwaway offscreen harness that renders one PNG per style at 960 x 540 with a 47-character title, inspected at 4x; Debug build 0/0 and 1597 tests pass; the Debug app runs the Visuals route live (UI Automation STATUS Live). The monitor canvas was not viewed by hand and the packaged Release build was not run."
     }
   ]
 }

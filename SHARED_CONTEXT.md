@@ -1773,3 +1773,21 @@ picture froze once fullscreen.
   10:05 with `--open-route visuals --visuals-fullscreen --display 2`: PID 34268, two maximized windows at
   `(1917,-3)-(3843,1083)` on the 1920x1080 monitor at x=1920, visuals window titled `RAIN ON GLASS`. The packaged
   `Downpour.Desktop.exe` still needs one elevated launch (or the two prompts cleared) to take its place.
+
+## 2026-12-03: Eight clock styles and a reserved clock zone (buffy)
+
+- DN-118: `VisualPresentation.ClockStyle` now selects eight styles (Digital, Analog, Nixie, Sci-Fi, Steampunk, Flip,
+  Binary, Matrix), cycled with `C`; the choice is saved in `AppPreferences.VisualsClockStyle` and clamped to the
+  catalogue, and the bottom hint names the current style.
+- The top-centre clock owns `ClockCenterX/Y`, `ClockHalfWidth`, `ClockPlateTop/Height`; `DrawClockPlate` paints a
+  constant low-alpha backing, and `LeftColumnWidth`/`RightColumnWidth` trim the track title and every right-hand
+  readout so a long title cannot run under the numerals. `TrimTitle`/`TrimSource` cache the trimmed string per input.
+- Per-frame allocations removed without a visual change: `_plusGlow`/`_plusLine` replace about forty paint allocations
+  in the beat halo, the spectrum reflection is two solid steps instead of a gradient shader per loud bar, `DrawLed`
+  reuses `_ledTrack`/`_ledFill`/`_ledText`, and `UpdateClockText` formats the clock once per second.
+- Verified with a throwaway offscreen harness in the temp folder (not committed) that compiles the visuals sources and
+  renders one PNG per style at 960 x 540 with a 47-character title, inspected at 4x in the clock zone. Debug build
+  0 warnings/0 errors; 1,597 tests. The Debug app was launched with `--open-route visuals` and UI Automation reports
+  STATUS Live, following the NVIDIA HDMI loopback (4 outputs); the canvas on the monitor was not inspected by hand.
+- Not verified: the packaged Release build (needs elevation), the fullscreen overlay with the new styles, and the clock's
+  on-screen legibility at the Dell monitor's scaling.

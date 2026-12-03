@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using Windows.Foundation.Collections;
 using Windows.Storage;
@@ -24,9 +25,9 @@ public static class AppPreferences
         ("setupQuietPeriodSeen", false),
     ];
 
-    // Display choices are machine-specific device ids, so they are saved locally with the other preferences but are
-    // deliberately absent from PortableKeys: carrying them to another PC would name a monitor that is not there.
-    private static readonly string[] DisplayKeys = ["windowMonitor", "visualsMonitor"];
+    // Free-text choices: display ids are machine-specific device names and the clock style is a small index, so they
+    // are saved locally but are deliberately absent from PortableKeys: another PC has different monitors.
+    private static readonly string[] TextKeys = ["windowMonitor", "visualsMonitor", "clockStyle"];
 
     /// <summary>
     /// The switches a portable bundle may carry. The setup acknowledgements are deliberately absent: they record that
@@ -49,6 +50,7 @@ public static class AppPreferences
     {
         ["windowMonitor"] = "",
         ["visualsMonitor"] = "",
+        ["clockStyle"] = "",
     };
     private static bool _loaded;
     private static bool _usePortableSettingsFile;
@@ -71,6 +73,16 @@ public static class AppPreferences
     /// <summary>The DisplayArea.DisplayId the fullscreen Visuals overlay should fill; empty follows the main window.</summary>
     public static string VisualsMonitorId { get => TextValues["visualsMonitor"]; set => SetText("visualsMonitor", value); }
 
+    /// <summary>
+    /// The clock style the Visuals page last drew; the page clamps it to its own catalogue. Stored as text so a
+    /// malformed value simply falls back to the first style instead of failing the whole preference load.
+    /// </summary>
+    public static int VisualsClockStyle
+    {
+        get => int.TryParse(TextValues["clockStyle"], NumberStyles.None, CultureInfo.InvariantCulture, out var style) ? style : 0;
+        set => SetText("clockStyle", value.ToString(CultureInfo.InvariantCulture));
+    }
+
     /// <summary>The person has seen why administrator access changes what can be read; not a claim that elevation exists.</summary>
     public static bool SetupPermissionsSeen { get => Values["setupPermissionsSeen"]; set => Set("setupPermissionsSeen", value); }
 
@@ -85,7 +97,7 @@ public static class AppPreferences
         {
             var stored = ApplicationData.Current.LocalSettings.Values;
             foreach (var (key, fallback) in Definitions) Values[key] = Read(stored, key, fallback);
-            foreach (var key in DisplayKeys) TextValues[key] = ReadText(stored, key);
+            foreach (var key in TextKeys) TextValues[key] = ReadText(stored, key);
             PersistenceAvailable = true;
         }
         catch (Exception exception) when (IsStorageUnavailable(exception))
@@ -94,7 +106,7 @@ public static class AppPreferences
             try
             {
                 foreach (var (key, value) in ReadPortableSettings()) Values[key] = value;
-                foreach (var key in DisplayKeys) TextValues[key] = ReadPortableText(key);
+                foreach (var key in TextKeys) TextValues[key] = ReadPortableText(key);
                 PersistenceAvailable = true;
             }
             catch (Exception fileException) when (fileException is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException)
@@ -221,7 +233,7 @@ public static class AppPreferences
             var path = GetPortableSettingsPath();
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             var lines = Definitions.Select(d => $"{FileKey(d.Key)}={Values[d.Key]}")
-                .Concat(DisplayKeys.Select(key => $"{FileKey(key)}={TextValues[key]}"));
+                .Concat(TextKeys.Select(key => $"{FileKey(key)}={TextValues[key]}"));
             File.WriteAllLines(path, lines);
             PersistenceAvailable = true;
         }

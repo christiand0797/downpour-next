@@ -50,6 +50,8 @@ public sealed partial class VisualsPage : Page, IRouteShortcuts
 
     public VisualsPage()
     {
+        // The clock style is a saved preference; the presentation clamps it to its own catalogue.
+        VisualPresentation.ClockStyle = AppPreferences.VisualsClockStyle;
         InitializeComponent();
         NavigationCacheMode = NavigationCacheMode.Required;
         ThemePicker.ItemsSource = Choices.Select(choice => choice.Label).ToList();
@@ -203,6 +205,15 @@ public sealed partial class VisualsPage : Page, IRouteShortcuts
         {
             if (!_isFullscreen) return false;
             LeaveFullscreen();
+            return true;
+        }
+
+        if (e.Key == Windows.System.VirtualKey.C && !VisualsShortcuts.ModifierDown(Windows.System.VirtualKey.Control))
+        {
+            Downpour_Desktop.Visuals.VisualPresentation.CycleClockStyle();
+            AppPreferences.VisualsClockStyle = Downpour_Desktop.Visuals.VisualPresentation.ClockStyle;
+            if (_isFullscreen) _fullscreenWindow?.Invalidate();
+            else Surface.Invalidate();
             return true;
         }
 

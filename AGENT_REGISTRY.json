@@ -221,10 +221,10 @@
     {
       "id": "buffy-visuals",
       "role": "agent",
-      "taskId": "DN-117",
+      "taskId": "DN-118",
       "status": "idle",
-      "heartbeatUtc": "2026-12-03T00:36:48Z",
-      "notes": "DN-117 committed: per-family evolving signatures for all 5 generator families. Build 0/0, 1597 tests."
+      "heartbeatUtc": "2026-12-03T01:40:00Z",
+      "notes": "DN-118 complete: eight clock styles, a reserved clock zone that trims the title and right column, a saved style, and fewer per-frame allocations. Verified with offscreen renders of all eight styles. Debug build 0/0, 1597 tests; Debug app left running the Visuals route live. Handoff recorded in SHARED_CONTEXT.md and WORK_QUEUE.json; next safe task is the clock's fullscreen overlay check on the Dell monitor."
     }
   ]
 }
