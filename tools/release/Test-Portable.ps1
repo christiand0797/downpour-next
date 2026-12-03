@@ -315,11 +315,13 @@ public static class WindowProbe {
         }
         Write-Host 'Window smoke passed: maximized startup, Restore, resize, graceful close.' -ForegroundColor DarkGray
     } finally {
-        if ($app -and -not $app.HasExited) { Stop-Process -Id $app.Id -Force }
+        # Query the children first: WMI re-parents them to 0 once the desktop has exited, so the owned
+        # service would leak if the parent were stopped before this lookup.
         if ($app) {
             Get-CimInstance Win32_Process -Filter "Name='Downpour.Service.exe' AND ParentProcessId=$($app.Id)" -ErrorAction SilentlyContinue |
                 ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
         }
+        if ($app -and -not $app.HasExited) { Stop-Process -Id $app.Id -Force }
         foreach ($processId in $owned) {
             if (Get-Process -Id $processId -ErrorAction SilentlyContinue) { Stop-Process -Id $processId -Force }
         }
@@ -342,7 +344,8 @@ public static class WindowProbe {
         # The launch switch opens a second top-level window: the borderless overlay. WinUI keeps the
         # caption bits on both windows, so the two are told apart by the frame border: the main desktop
         # window keeps it, the overlay does not. Each window is named once, so the close below is
-        # unambiguous, and anything other than one of each fails closed.
+        # unambiguous, and anything other than one of each fails closed. The frame style is a WinUI
+        # implementation detail: if a WinUI update changes it, re-verify this smoke before trusting it.
         $mainWindow = [IntPtr]::Zero
         $overlay = [IntPtr]::Zero
         for ($wait = 0; $wait -lt 40 -and ($overlay.ToInt64() -eq 0 -or $mainWindow.ToInt64() -eq 0); $wait++) {
@@ -385,11 +388,12 @@ public static class WindowProbe {
         }
         Write-Host 'Visuals fullscreen smoke passed: launch switch opened a borderless maximized overlay, then closed cleanly.' -ForegroundColor DarkGray
     } finally {
-        if ($visuals -and -not $visuals.HasExited) { Stop-Process -Id $visuals.Id -Force }
+        # Same re-parenting rule as the window smoke: look the service up while the desktop is alive.
         if ($visuals) {
             Get-CimInstance Win32_Process -Filter "Name='Downpour.Service.exe' AND ParentProcessId=$($visuals.Id)" -ErrorAction SilentlyContinue |
                 ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
         }
+        if ($visuals -and -not $visuals.HasExited) { Stop-Process -Id $visuals.Id -Force }
         foreach ($processId in $visualsOwned) {
             if (Get-Process -Id $processId -ErrorAction SilentlyContinue) { Stop-Process -Id $processId -Force }
         }

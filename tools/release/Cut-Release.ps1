@@ -121,8 +121,16 @@ if (-not (Test-Path -LiteralPath $artifacts)) { New-Item -ItemType Directory -Pa
 # package folder, so the next package write fails with access denied. The release already requires an
 # elevated shell for the smoke, so stop every process running out of the artifacts folder first.
 if (-not $DryRun) {
+    # The repository can be reached through a junction (C:\... -> D:\...), and a process reports the path it
+    # was launched with; match against both spellings so the cleanup cannot miss the only lock.
+    $artifactRoots = @($artifacts, (Resolve-Path -LiteralPath $artifacts).Path) | Select-Object -Unique
     $stale = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
-        $_.ExecutablePath -and $_.ExecutablePath.StartsWith($artifacts, [StringComparison]::OrdinalIgnoreCase)
+        $launched = $_.ExecutablePath
+        if (-not $launched) { return $false }
+        foreach ($root in $artifactRoots) {
+            if ($launched.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { return $true }
+        }
+        return $false
     })
     foreach ($process in $stale) {
         try {
