@@ -17,7 +17,11 @@
       **nothing outside the plate** and each keeps a visible peak. Two weak styles were fixed from the renders (Matrix
       Stream columns moved clear of the numerals, Bars Split bars enlarged with a BCD label) and the harness montage was
       found to crop its tiles and corrected. Debug build 0 warnings/0 errors; 1,597 tests pass.
-- [ ] Not verified: the 100 styles on the monitor by hand, the fullscreen overlay, and the packaged Release build.
+- [ ] Not verified: the 100 styles on the monitor by hand, and the fullscreen overlay. The packaged Release
+      build now exists for v0.1.45 (rebuilt from `eac680c`, 1,597 Release tests); its elevated route/window smoke
+      is the remaining check.
+- [ ] v0.1.45 is not tagged, pushed or published yet: the only blocker is one approved UAC prompt for the
+      packaged smoke (`tools/release/Test-Portable.ps1`). The stale package from `610f555` was deleted.
 
 ## 2026-12-03: Eight clock styles, a reserved clock zone and cheaper frames (buffy)
 
