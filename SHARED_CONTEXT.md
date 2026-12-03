@@ -1827,7 +1827,7 @@ picture froze once fullscreen.
 - Rebuilt from `eac680c`: Release portable build 0 warnings/0 errors, 1,097 files (984.9 MB). Release
   tests 1,597 passed, 0 failed. `Package-Portable.ps1` wrote `artifacts\DownpourNext-win-x64-0.1.45.zip`
   (377,135,602 bytes, sha256 `8a80f2ce44e5b497c6400281a4a49f7d538c49c592693d49dd798d89ae646b37`), the
-  SBOM (`cf0571c7...`), the checksum file (`da96fb40...`) and `artifacts0.1.45-evidence.json` (1,597
+  SBOM (`cf0571c7...`), the checksum file (`da96fb40...`) and `artifacts\v0.1.45-evidence.json` (1,597
   tests, 65 runtime components, unsigned). The older 0.1.45 package from `610f555` was deleted: that
   commit is not in the current history.
 - Nothing is tagged, pushed or published. `Test-Portable.ps1` refuses to run while any Downpour process
@@ -1837,4 +1837,4 @@ picture froze once fullscreen.
 - Next safe step: approve one UAC prompt for `%TEMP%\dp-smoke-elevated.ps1` (which runs
   `pwsh -File tools/release/Test-Portable.ps1 -Version 0.1.45`), then tag `v0.1.45` at `eac680c`, push
   `HEAD:main` and the tag, `gh release create ... --latest` with the zip/SBOM/checksums and compare every
-  uploaded digest with `artifacts0.1.45-evidence.json`. Relaunch the Debug app afterwards.
+  uploaded digest with `artifacts\v0.1.45-evidence.json`. Relaunch the Debug app afterwards.
