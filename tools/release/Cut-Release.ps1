@@ -117,6 +117,25 @@ if (-not $SkipSmoke -and -not $DryRun -and -not (Test-Elevated)) {
 }
 if (-not (Test-Path -LiteralPath $artifacts)) { New-Item -ItemType Directory -Path $artifacts | Out-Null }
 
+# A packaged desktop or its sensor service left over from an earlier smoke keeps its DLLs open in the
+# package folder, so the next package write fails with access denied. The release already requires an
+# elevated shell for the smoke, so stop every process running out of the artifacts folder first.
+if (-not $DryRun) {
+    $stale = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
+        $_.ExecutablePath -and $_.ExecutablePath.StartsWith($artifacts, [StringComparison]::OrdinalIgnoreCase)
+    })
+    foreach ($process in $stale) {
+        try {
+            Stop-Process -Id $process.ProcessId -Force -ErrorAction Stop
+            Write-Host "  stopped leftover packaged process $($process.ProcessId) ($($process.Name))" -ForegroundColor DarkGray
+        }
+        catch {
+            Fail ("A leftover packaged process ($($process.ProcessId), $($process.Name)) is holding the " +
+                'artifacts folder and could not be stopped; stop it and re-run.')
+        }
+    }
+}
+
 $dirty = @(Invoke-Git @('status', '--porcelain'))
 if ($dirty.Count -gt 0) {
     Fail ("The working tree has uncommitted changes; commit or stash them first.`n" + ($dirty -join "`n"))
