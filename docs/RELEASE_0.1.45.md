@@ -1,9 +1,11 @@
 # Downpour Next 0.1.45
 
-Released 2026-12-02 from `5be549ed97b2f5c2170689e53d034d83328ea9bc`.
+Released 2026-12-03. The release commit is the one tagged `v0.1.45`.
 
 ## Changes since v0.1.44
 
+- Give the visuals clock a hundred styles, one for every theme
+- Give the visuals clock eight styles and its own zone
 - Give each generator family its own evolving signature
 - Add per-theme motion and evolution signatures across all 100 themes
 - Replace the plain beat ring with an evolving reactive core and tighten audio sync
