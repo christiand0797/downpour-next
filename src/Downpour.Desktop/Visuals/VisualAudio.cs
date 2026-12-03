@@ -851,7 +851,7 @@ internal sealed class VisualAudioAnalyzer
 
         // Soft, monotonic level curve instead of a hard clip: mastered music sits near -14 dBFS RMS.
         float instant = 1f - MathF.Exp(-_rms * 9f);
-        float levelAlpha = 1f - MathF.Exp((float)(-dt / (instant > _level ? 0.010 : 0.24)));
+        float levelAlpha = 1f - MathF.Exp((float)(-dt / (instant > _level ? 0.008 : 0.24)));
         _level = Math.Clamp(_level + (instant - _level) * levelAlpha, 0f, 1f);
         float leftInstant = 1f - MathF.Exp(-(float)Math.Sqrt(leftSquares / Math.Max(1, copy)) * 9f);
         float rightInstant = 1f - MathF.Exp(-(float)Math.Sqrt(rightSquares / Math.Max(1, copy)) * 9f);
@@ -889,7 +889,7 @@ internal sealed class VisualAudioAnalyzer
         bool beat = false;
         float strength = 0f;
         float threshold = _fluxAverage + MathF.Max(0.012f, _fluxDeviation * 1.6f);
-        if (flux > threshold && _clock - _lastBeatClock >= 0.16)
+        if (flux > threshold && _clock - _lastBeatClock >= 0.12)
         {
             beat = true;
             strength = Math.Clamp((flux - _fluxAverage) / MathF.Max(_fluxAverage, 0.02f), 0f, 1f);
@@ -902,7 +902,7 @@ internal sealed class VisualAudioAnalyzer
             UpdateTempo();
         }
 
-        bool kick = beat && bassFlux > _bassFluxAvg * 1.35f;
+        bool kick = beat && bassFlux > _bassFluxAvg * 1.25f;
         bool snare = beat && midFlux > _midFluxAvg * 1.25f;
         bool hat = airFlux > _airFluxAvg * 1.6f && _clock - _lastHatClock >= 0.08;
         if (kick) _kickAge = 0f;

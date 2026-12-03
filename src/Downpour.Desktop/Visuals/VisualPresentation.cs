@@ -117,6 +117,28 @@ internal sealed class VisualPresentation
     private readonly SKPaint _graded = new() { IsAntialias = false, ColorFilter = GradeFilter };
     private readonly SKPaint _copy = new() { IsAntialias = false, BlendMode = SKBlendMode.Src };
 
+    private static SKColor Rgb(float hue, float saturation, float value, byte alpha = 255)
+    {
+        hue %= 1f;
+        if (hue < 0) hue += 1f;
+        float h = hue * 6f;
+        int sector = (int)h;
+        float f = h - sector;
+        float pp = value * (1 - saturation);
+        float q = value * (1 - saturation * f);
+        float t = value * (1 - saturation * (1 - f));
+        (float r, float g, float b) = (sector % 6) switch
+        {
+            0 => (value, t, pp),
+            1 => (q, value, pp),
+            2 => (pp, value, t),
+            3 => (pp, q, value),
+            4 => (t, pp, value),
+            _ => (value, pp, q),
+        };
+        return new SKColor((byte)(r * 255), (byte)(g * 255), (byte)(b * 255), alpha);
+    }
+
     public void Render(
         SKCanvas canvas,
         SKImageInfo info,
@@ -240,42 +262,104 @@ internal sealed class VisualPresentation
             _screen.Color = new SKColor(255, 255, 255, (byte)(14 * bloom));
             compose.DrawBitmap(_bloomWide, wideRect, whole, _screen);
         }
-        // Beat halo: the safe replacement for the old full-frame beat flash. A soft ring expands from the centre
-        // and fades over about a second, so the beat still reads as motion while the exposure of the frame stays
-        // put. It is deliberately low-contrast, thin, slower than 3 Hz and fades monotonically — the properties a
-        // photosensitive viewer needs — and it is the one beat cue that is always on.
-        if (frame.Kick && clock - _haloLast >= 0.40)
+        // Reactive core: replaces the old plain expanding ring with an instrument that grows, rotates
+        // and evolves across the beat fade. It stays photosafe (low alpha, thin strokes, monotonic
+        // fade, no whole-frame flash) and uses the current theme's accent so every theme reads
+        // differently.
+        if (frame.Kick && clock - _haloLast >= 0.30)
         {
             _haloStart = clock;
             _haloLast = clock;
         }
 
         float haloAge = (float)(clock - _haloStart);
-        if (haloAge >= 0f && haloAge <= 1.1f)
+        if (haloAge >= 0f && haloAge <= 1.3f)
         {
-            float u = haloAge / 1.1f;
-            float radius = 90f + u * (DesignHeight * 0.62f - 90f);
+            float u = haloAge / 1.3f;
             float fade = (1f - u) * (1f - u);
-            byte alpha = (byte)(fade * 68f);
+            float bass = Math.Clamp(frame.Bass, 0f, 1f);
+            float kickEnv = Math.Clamp(frame.KickEnv, 0f, 1f);
+            float pulse = Math.Clamp(frame.Pulse, 0f, 1f);
+            float energy = Math.Clamp(bass * 0.55f + pulse * 0.25f + frame.Level * 0.2f, 0f, 1f);
             SKColor accent = show.Shown.Accent;
-            using (var ring = new SKPaint
-                   {
-                       IsAntialias = true,
-                       Style = SKPaintStyle.Stroke,
-                       StrokeWidth = 1.5f + u * 6f,
-                       BlendMode = SKBlendMode.Plus,
-                       Color = accent.WithAlpha(alpha),
-                   })
-                compose.DrawCircle(DesignWidth * 0.5f, DesignHeight * 0.5f, radius, ring);
-            using (var echo = new SKPaint
-                   {
-                       IsAntialias = true,
-                       Style = SKPaintStyle.Stroke,
-                       StrokeWidth = 1f,
-                       BlendMode = SKBlendMode.Plus,
-                       Color = accent.WithAlpha((byte)(alpha * 0.45f)),
-                   })
-                compose.DrawCircle(DesignWidth * 0.5f, DesignHeight * 0.5f, radius * 0.82f, echo);
+            float cx = DesignWidth * 0.5f;
+            float cy = DesignHeight * 0.5f;
+            float baseR = 80f + bass * 24f + kickEnv * 18f;
+
+            // Three counter-rotating gyro arcs that grow and tilt as the beat fades.
+            for (int ring = 0; ring < 3; ring++)
+            {
+                float radius = baseR * (1.0f + ring * 0.22f) + u * 18f * (ring + 1);
+                var rect = SKRect.Create(cx - radius, cy - radius * (0.5f + ring * 0.08f), radius * 2f, radius * (1f + ring * 0.16f));
+                var lineColour = ring == 1
+                    ? new SKColor(255, 104, 222, (byte)(fade * 90))
+                    : new SKColor(86, 232, 255, (byte)(fade * 90));
+                compose.Save();
+                compose.RotateDegrees(MathF.Sin((float)clock * (0.15f + ring * 0.04f) + ring * 1.6f) * 16f + u * 24f * (ring % 2 == 0 ? 1 : -1), cx, cy);
+                compose.RotateDegrees((float)clock * (ring == 1 ? -10f : 8f) + ring * 61f, cx, cy);
+                for (int segment = 0; segment < 3; segment++)
+                {
+                    float start = segment * 120f + (float)clock * (ring == 1 ? -30f : 24f) + u * 40f;
+                    float sweep = 60f - ring * 6f + bass * 10f;
+                    using (var glow = new SKPaint
+                    {
+                        IsAntialias = true,
+                        Style = SKPaintStyle.Stroke,
+                        StrokeWidth = 6f + ring * 1.5f,
+                        BlendMode = SKBlendMode.Plus,
+                        Color = lineColour.WithAlpha((byte)(lineColour.Alpha / 3)),
+                    })
+                        compose.DrawArc(rect, start, sweep, false, glow);
+                    using (var line = new SKPaint
+                    {
+                        IsAntialias = true,
+                        Style = SKPaintStyle.Stroke,
+                        StrokeWidth = 1.2f + ring * 0.3f,
+                        BlendMode = SKBlendMode.Plus,
+                        Color = lineColour,
+                    })
+                        compose.DrawArc(rect, start, sweep, false, line);
+                }
+                compose.Restore();
+            }
+
+            // Evolving wobble ring that grows outward and fades.
+            float wobbleR = baseR * (0.95f + u * 1.6f);
+            using (var path = new SKPath())
+            {
+                const int segments = 96;
+                for (int i = 0; i <= segments; i++)
+                {
+                    float a = i / (float)segments * MathF.PI * 2f;
+                    float r = wobbleR + MathF.Sin(a * 5f + (float)clock * 1.3f) * (6f + bass * 14f)
+                              + MathF.Sin(a * 9f - (float)clock * 0.9f) * 3f;
+                    float x = cx + MathF.Cos(a) * r;
+                    float y = cy + MathF.Sin(a) * r;
+                    if (i == 0) path.MoveTo(x, y);
+                    else path.LineTo(x, y);
+                }
+                path.Close();
+                using (var glow = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 4f + u * 4f, BlendMode = SKBlendMode.Plus, Color = accent.WithAlpha((byte)(fade * 28)) })
+                    compose.DrawPath(path, glow);
+                using (var line = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1f + u * 0.8f, BlendMode = SKBlendMode.Plus, Color = accent.WithAlpha((byte)(fade * 62)) })
+                    compose.DrawPath(path, line);
+            }
+
+            // Spectrum spikes that rise and fall with the beat.
+            for (int i = 0; i < VisualFrame.BandCount; i += 6)
+            {
+                float a = i / (float)VisualFrame.BandCount * MathF.PI * 2f - MathF.PI / 2f;
+                float band = frame.Bands[i];
+                float r0 = baseR * 1.55f;
+                float r1 = r0 + 6f + band * (24f + u * 12f) + bass * 6f;
+                var start = new SKPoint(cx + MathF.Cos(a) * r0, cy + MathF.Sin(a) * r0);
+                var end = new SKPoint(cx + MathF.Cos(a) * r1, cy + MathF.Sin(a) * r1);
+                var col = Rgb(0.50f + i / (float)VisualFrame.BandCount * 0.34f, 0.78f, 0.98f, (byte)(fade * (40 + band * 90)));
+                using (var glow = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3f, BlendMode = SKBlendMode.Plus, Color = col.WithAlpha((byte)(col.Alpha / 3)) })
+                    compose.DrawLine(start, end, glow);
+                using (var line = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1f, BlendMode = SKBlendMode.Plus, Color = col })
+                    compose.DrawLine(start, end, line);
+            }
         }
 
         // A constant key light and a short anamorphic streak on strong low-end hits. Both are element-level

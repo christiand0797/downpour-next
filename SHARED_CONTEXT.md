@@ -1,13 +1,15 @@
 # Downpour Next shared context
 
-## Current state (2026-12-02)
+## Current state (2026-12-03)
 
 - **Latest published release:** v0.1.44 (GitHub Latest). `main` now carries DN-108 through DN-114; none of that work is
   in the published package. HEAD includes the 100-theme pack, Kuro, display choices, the 20 ms low-latency audio path,
   the sharp 960 x 540 scene with a native-resolution HUD, **FULLSCREEN VISUALS**, the complete HUD control theme
-  (DN-113, `1b2a9cd`) and the N/P theme shortcuts (DN-114).
+  (DN-113, `1b2a9cd`) and the N/P theme shortcuts (DN-114). HEAD now also carries DN-115: the shared beat
+  halo is replaced by an evolving reactive core (gyro arcs, wobble ring, spectrum spikes) that uses each theme's
+  accent, plus tighter audio sync (120 ms beat gap, 1.25x bass-flux threshold, 8 ms level attack).
 - **Build:** latest clean 2026-12-02 run: `dotnet build Downpour.slnx -c Debug -m:1` -> 0 warnings, 0 errors;
-  `dotnet test Downpour.slnx -c Debug --no-build` -> 1,597/1,597. The suite stays load-sensitive: a single
+  `dotnet test Downpour.slnx -c Debug --no-build` -> 1,597/1,597 (one flaky service test passed in isolation). The suite stays load-sensitive: a single
   `ThreatDatabaseResilienceTests` timeout counts as environmental only after a focused rerun.
 - **Version:** `Directory.Build.props` remains 0.1.44. `Cut-Release.ps1 -Version 0.1.45 -DryRun` planned cleanly, but the
   real cut could not start: elevation was approved twice and the elevated process never launched (tried from a one-line

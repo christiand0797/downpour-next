@@ -107,7 +107,8 @@ and the seconds until the next theme. If no loopback can be opened the show runs
 Capture latency is part of the show: each tap asks for a 20 ms shared-mode buffer, falling back to 50 ms and then
 100 ms on drivers that refuse it, polls the capture client at 1 ms and runs at above-normal priority. The analyzer
 weights the newest samples with a rising half-cosine window (a symmetric Hann window puts its peak on audio that is
-already ~21 ms old) and uses 5 ms band, 8 ms region and 10 ms level attacks; releases are unchanged. A synthetic
+already ~21 ms old) and uses 5 ms band, 8 ms region and 8 ms level attacks; releases are unchanged. Beat detection now fires from a
+120 ms gap instead of 160 ms and a 1.25x bass-flux threshold instead of 1.35x, so kicks land one frame sooner. A synthetic
 60 Hz onset in the newest 16.7 ms of audio reaches Bass 0.74, Level 0.72 and a Kick on the very next 60 fps frame.
 This is the analyzer and buffer-request budget, not a measurement of the physical speaker-to-screen delay.
 
@@ -127,8 +128,9 @@ fringe keeps the look at about 1 ms. An experiment at 720 x 405 was rejected bec
 ## Photosensitivity
 
 The show is built to be safe to watch. No theme flashes, strobes or lifts the whole frame on a beat, and the
-compositor replaces the old beat flash with a soft ring that expands from the centre and fades, so a beat is drawn as
-motion (an expanding halo, a camera push, particles) rather than a jump in exposure.
+compositor replaces the old beat flash with a reactive core that grows, rotates and evolves across the beat
+fade (gyro arcs, a wobble ring and spectrum spikes), so a beat is drawn as motion (an evolving instrument,
+a camera push, particles) rather than a jump in exposure. It stays low-contrast, thin-stroked and monotonic.
 
 The show is built to be safe to watch without being dulled. Every effect — camera move, glitch slices, lens tear,
 bloom, trails, sparks and Kuro — stays at full strength. Reduce motion in Settings is a separate dashboard preference

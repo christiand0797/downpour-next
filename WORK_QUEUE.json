@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-02",
+  "updatedAt": "2026-12-03",
   "tasks": [
     {
       "id": "DN-001",
@@ -2277,7 +2277,6 @@
         "Build and full test suite pass"
       ],
       "notes": "Added 174 Fluent brush keys to HudTheme.xaml so every standard control used by a page resolves to the HUD palette in default, hover, pressed, checked and disabled states, and moved every remaining page title to HudPageTitleStyle. Debug build 0 warnings/0 errors, suite 1,585/1,585, theme has 337 unique keys with no duplicates, all 45 page XAML files parse. Source and docs are on HEAD; release 0.1.45 is the next step."
-
     },
     {
       "id": "DN-114",
@@ -2298,7 +2297,25 @@
         "Build and full test suite pass"
       ],
       "notes": "N/P and the arrow keys change the Visuals theme in the tab and the fullscreen overlay. ThemeCycle.StepSelection in Core owns the shuffle start and both wrap boundaries (twelve tests); the shell routes keys through IRouteShortcuts and VisualsShortcuts; the Next theme button uses the same selection. Three audit passes fixed shuffle pinning, duplicated key ownership, the wrap boundary no-op and a stale docs sentence, then removed the unused VisualShow.Skip and kept the capture source in the theme status. Debug build 0 warnings/0 errors; 1,597/1,597 tests. Real key presses were not exercised."
-
+    },
+    {
+      "id": "DN-115",
+      "title": "Replace the plain expanding beat ring with an evolving reactive core and tighten audio sync",
+      "status": "completed",
+      "priority": "medium",
+      "files": [
+        "src/Downpour.Desktop/Visuals/VisualPresentation.cs",
+        "src/Downpour.Desktop/Visuals/VisualAudio.cs",
+        "docs/VISUALS_TAB.md"
+      ],
+      "acceptance": [
+        "Beat cue grows, rotates and evolves across its fade instead of a plain thin circle",
+        "Stays photosafe: low contrast, thin strokes, monotonic fade, no whole-frame flash",
+        "Uses the current theme accent so each theme reads differently",
+        "Beat detection fires from a 120 ms gap and 1.25x bass-flux threshold",
+        "Level attack tightened to 8 ms"
+      ],
+      "notes": "Replaced the shared beat halo with a reactive core: three counter-rotating gyro arcs, an evolving wobble ring and spectrum spikes, all fading monotonically. Added a private Rgb helper to VisualPresentation. Tightened VisualAudio beat detection (0.16->0.12 s, 1.35->1.25x) and level attack (10->8 ms). Docs updated. Debug build 0/0; 1597 tests (one flaky service test passed in isolation)."
     }
   ]
 }
