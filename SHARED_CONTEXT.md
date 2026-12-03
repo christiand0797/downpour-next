@@ -1813,3 +1813,28 @@ picture froze once fullscreen.
   label) and exposed a montage crop bug in the harness. Debug build 0 warnings/0 errors; 1,597 tests pass.
 - Not verified: the 100 styles on the monitor by hand, the fullscreen overlay with the new styles, and the packaged
   Release build (needs one elevation). v0.1.45 remains unpublished.
+
+## 2026-12-03: v0.1.45 rebuilt and packaged, held on the elevated smoke (buffy)
+
+- Neither release blocker was PowerShell: `pwsh -File` runs a script fine. A leftover packaged
+  `Downpour.Service.exe` (started elevated at 19:18 from `artifacts\DownpourNext-win-x64-0.1.45\service`)
+  held that folder's `clrjit.dll`, so every `Build-Portable.ps1` run died in the staging clean with
+  `Access to the path ... is denied`. Commit `0938ace` makes the build stop only processes whose own
+  executable lives inside the staging folder (`Stop-LeftoverPackagedProcesses`) before deleting it, so a
+  live install and a Debug build are never touched.
+- `docs/RELEASE_0.1.45.md` still named `5be549e` and omitted both clock commits; it now names the
+  tagged release commit and lists the two clock changes (commit `eac680c`).
+- Rebuilt from `eac680c`: Release portable build 0 warnings/0 errors, 1,097 files (984.9 MB). Release
+  tests 1,597 passed, 0 failed. `Package-Portable.ps1` wrote `artifacts\DownpourNext-win-x64-0.1.45.zip`
+  (377,135,602 bytes, sha256 `8a80f2ce44e5b497c6400281a4a49f7d538c49c592693d49dd798d89ae646b37`), the
+  SBOM (`cf0571c7...`), the checksum file (`da96fb40...`) and `artifacts0.1.45-evidence.json` (1,597
+  tests, 65 runtime components, unsigned). The older 0.1.45 package from `610f555` was deleted: that
+  commit is not in the current history.
+- Nothing is tagged, pushed or published. `Test-Portable.ps1` refuses to run while any Downpour process
+  exists (the Debug app, PID 18800, was stopped for it) and needs an elevated shell because the Release
+  desktop embeds `requireAdministrator`; two UAC approvals timed out unattended, so every packaged route,
+  the YARA helper and the window smoke are still unverified.
+- Next safe step: approve one UAC prompt for `%TEMP%\dp-smoke-elevated.ps1` (which runs
+  `pwsh -File tools/release/Test-Portable.ps1 -Version 0.1.45`), then tag `v0.1.45` at `eac680c`, push
+  `HEAD:main` and the tag, `gh release create ... --latest` with the zip/SBOM/checksums and compare every
+  uploaded digest with `artifacts0.1.45-evidence.json`. Relaunch the Debug app afterwards.
