@@ -221,10 +221,10 @@
     {
       "id": "buffy-visuals",
       "role": "agent",
-      "taskId": "DN-118",
+      "taskId": "DN-119",
       "status": "idle",
-      "heartbeatUtc": "2026-12-03T01:40:00Z",
-      "notes": "DN-118 complete: eight clock styles, a reserved clock zone that trims the title and right column, a saved style, and fewer per-frame allocations. Verified with offscreen renders of all eight styles. Debug build 0/0, 1597 tests; Debug app left running the Visuals route live. Handoff recorded in SHARED_CONTEXT.md and WORK_QUEUE.json; next safe task is the clock's fullscreen overlay check on the Dell monitor."
+      "heartbeatUtc": "2026-12-03T03:10:00Z",
+      "notes": "DN-119 complete: the clock catalogue is now 100 styles (one per theme) in Visuals/VisualClock.cs, with indices 0-7 unchanged so stored preferences keep their clock; VisualPresentation only forwards. Verified offscreen for all 100 styles (nothing painted outside the plate, every style visible); Debug build 0/0, 1597 tests pass. Not verified by hand: the monitor, the fullscreen overlay, the packaged Release build. Handoff recorded in SHARED_CONTEXT.md, WORK_QUEUE.json and TODO.md."
     }
   ]
 }

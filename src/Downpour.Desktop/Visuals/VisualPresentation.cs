@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using SkiaSharp;
 
 namespace Downpour_Desktop.Visuals;
@@ -13,17 +13,12 @@ internal sealed class VisualPresentation
     private const int DesignWidth = 960;
     private const int DesignHeight = 540;
 
-    // The top-centre clock owns a fixed zone. The identity block and the right-hand readouts are trimmed
-    // against it, so no track title or source label can run under the numerals at any theme or title length.
+    // The clock owns a fixed top-centre zone (see VisualClock); the identity block and the right-hand
+    // readouts are trimmed against it, so no track title can run under the numerals.
     private const float HudMargin = 28f;
-    private const float ClockCenterX = DesignWidth * 0.5f;
-    private const float ClockCenterY = 54f;
-    private const float ClockHalfWidth = 100f;
-    private const float ClockPlateTop = 17f;
-    private const float ClockPlateHeight = 74f;
     private const float HudGutter = 10f;
-    private const float LeftColumnWidth = ClockCenterX - ClockHalfWidth - HudGutter - HudMargin;
-    private const float RightColumnWidth = DesignWidth - HudMargin - ClockCenterX - ClockHalfWidth - HudGutter;
+    private const float LeftColumnWidth = VisualClock.CenterX - VisualClock.HalfWidth - HudGutter - HudMargin;
+    private const float RightColumnWidth = DesignWidth - HudMargin - VisualClock.CenterX - VisualClock.HalfWidth - HudGutter;
 
     private static readonly SKTypeface DisplayFace =
         SKTypeface.FromFamilyName("Segoe UI Variable Display", SKFontStyle.Bold) ?? SKTypeface.Default;
@@ -35,45 +30,18 @@ internal sealed class VisualPresentation
     private static readonly SKFont TitleFont = new(DisplayFace, 27);
     private static readonly SKFont SmallFont = new(BodyFace, 12);
     private static readonly SKFont TinyFont = new(BoldFace, 8.5f);
-    private static readonly SKFont ClockFont = new(DisplayFace, 34f);
-    private static readonly SKFont ClockSmallFont = new(BodyFace, 11f);
-    private static readonly SKFont FlipFont = new(DisplayFace, 19f);
-    private static readonly SKFont GlyphFont = new(DisplayFace, 12f);
 
-    /// <summary>Every clock style, in the order the 'C' key cycles them.</summary>
-    internal static readonly string[] ClockStyleNames =
-    {
-        "Digital", "Analog", "Nixie", "Sci-Fi", "Steampunk", "Flip", "Binary", "Matrix",
-    };
-
-    private static int _clockStyle;
+    /// <summary>Every clock style name, forwarded from the clock catalogue (see VisualClock).</summary>
+    internal static string[] ClockStyleNames => VisualClock.StyleNames;
 
     /// <summary>The clock style index; the setter keeps a stored preference inside the catalogue.</summary>
     internal static int ClockStyle
     {
-        get => _clockStyle;
-        set => _clockStyle = Math.Clamp(value, 0, ClockStyleNames.Length - 1);
+        get => VisualClock.Style;
+        set => VisualClock.Style = value;
     }
 
-    internal static void CycleClockStyle() => ClockStyle = (_clockStyle + 1) % ClockStyleNames.Length;
-
-    private static int _clockSecond = -1;
-    private static string _clockTime = "00:00:00";
-    private static string _clockDate = "";
-    private static string _clockDateShort = "";
-
-    /// <summary>
-    /// Formats the clock strings once per second instead of once per frame. The show redraws at 60 fps, so
-    /// this removes three string allocations and three clock reads from every style on every frame.
-    /// </summary>
-    private static void UpdateClockText(DateTime now)
-    {
-        if (now.Second == _clockSecond) return;
-        _clockSecond = now.Second;
-        _clockTime = now.ToString("HH:mm:ss");
-        _clockDate = now.ToString("ddd  dd MMM yyyy");
-        _clockDateShort = now.ToString("ddd dd MMM");
-    }
+    internal static void CycleClockStyle() => VisualClock.Cycle();
 
     private static readonly float[] RedMatrix =
     {
@@ -797,7 +765,7 @@ internal sealed class VisualPresentation
 
         // Easily viewable clock: large, high-contrast, centred in its own reserved zone so it reads at a
         // glance in any theme and no HUD text can run under the numerals.
-        DrawClock(canvas, accent, DateTime.Now);
+        VisualClock.Draw(canvas, accent, DateTime.Now);
 
         using (var rule = new SKPaint
                {
@@ -1001,338 +969,6 @@ internal sealed class VisualPresentation
         _sourceInput = text;
         _sourceShown = TrimToWidth(text, RightColumnWidth, SmallFont);
         return _sourceShown;
-    }
-
-    /// <summary>
-    /// An easily viewable clock drawn in design space inside its own reserved zone. Eight styles cycle with
-    /// the 'C' key; the HUD trims the track title and the right-hand readouts to the space beside it, so no
-    /// text can run under the numerals. High contrast, constant plate alpha, no whole-frame flash.
-    /// </summary>
-    private static void DrawClock(SKCanvas canvas, SKColor accent, DateTime now)
-    {
-        UpdateClockText(now);
-        DrawClockPlate(canvas, accent);
-        switch (ClockStyle)
-        {
-            case 1: DrawClockAnalog(canvas, ClockCenterX, ClockCenterY, accent, now); break;
-            case 2: DrawClockNixie(canvas, ClockCenterX, ClockCenterY, accent, now); break;
-            case 3: DrawClockSciFi(canvas, ClockCenterX, ClockCenterY, accent, now); break;
-            case 4: DrawClockSteampunk(canvas, ClockCenterX, ClockCenterY, accent, now); break;
-            case 5: DrawClockFlip(canvas, ClockCenterX, ClockCenterY, accent, now); break;
-            case 6: DrawClockBinary(canvas, ClockCenterX, ClockCenterY, accent, now); break;
-            case 7: DrawClockMatrix(canvas, ClockCenterX, ClockCenterY, accent, now); break;
-            default: DrawClockDigital(canvas, ClockCenterX, ClockCenterY, accent, now); break;
-        }
-    }
-
-    /// <summary>
-    /// The clock's constant backing plate. It never follows the beat and never changes alpha, so the numerals
-    /// stay legible over a bright theme without any whole-frame flash.
-    /// </summary>
-    private static void DrawClockPlate(SKCanvas canvas, SKColor accent)
-    {
-        var plate = SKRect.Create(
-            ClockCenterX - ClockHalfWidth - 8f, ClockPlateTop,
-            (ClockHalfWidth + 8f) * 2f, ClockPlateHeight);
-        using (var back = new SKPaint { IsAntialias = true, Color = new SKColor(4, 6, 14, 150) })
-            canvas.DrawRoundRect(plate, 8f, 8f, back);
-        using (var edge = new SKPaint
-               {
-                   IsAntialias = true,
-                   Style = SKPaintStyle.Stroke,
-                   StrokeWidth = 1f,
-                   Color = accent.WithAlpha(70),
-               })
-            canvas.DrawRoundRect(plate, 8f, 8f, edge);
-    }
-
-    private static void DrawClockDigital(SKCanvas canvas, float cx, float cy, SKColor accent, DateTime now)
-    {
-        string text = _clockTime;
-        using (var glow = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill, Color = accent.WithAlpha(40) })
-            canvas.DrawText(text, cx, cy + 12, SKTextAlign.Center, ClockFont, glow);
-        using (var paint = new SKPaint { IsAntialias = true, Color = new SKColor(238, 244, 255, 245) })
-            canvas.DrawText(text, cx, cy + 12, SKTextAlign.Center, ClockFont, paint);
-        using (var small = new SKPaint { IsAntialias = true, Color = new SKColor(150, 167, 205, 200) })
-            canvas.DrawText(_clockDate, cx, cy + 26, SKTextAlign.Center, ClockSmallFont, small);
-    }
-
-    private static void DrawClockAnalog(SKCanvas canvas, float cx, float cy, SKColor accent, DateTime now)
-    {
-        const float r = 29f;
-        using (var face = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.6f, Color = accent.WithAlpha(180) })
-            canvas.DrawCircle(cx, cy, r, face);
-        using (var fill = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill, Color = new SKColor(3, 4, 10, 180) })
-            canvas.DrawCircle(cx, cy, r - 1.6f, fill);
-        // ticks
-        using (var tick = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.2f, Color = new SKColor(200, 210, 240, 180), StrokeCap = SKStrokeCap.Round })
-        {
-            for (int i = 0; i < 12; i++)
-            {
-                float a = i / 12f * MathF.PI * 2f - MathF.PI / 2f;
-                float inner = i % 3 == 0 ? r - 5f : r - 3f;
-                canvas.DrawLine(cx + MathF.Cos(a) * inner, cy + MathF.Sin(a) * inner,
-                    cx + MathF.Cos(a) * (r - 1f), cy + MathF.Sin(a) * (r - 1f), tick);
-            }
-        }
-        float sec = now.Second + now.Millisecond / 1000f;
-        float min = now.Minute + sec / 60f;
-        float hr = (now.Hour % 12) + min / 60f;
-        DrawHand(canvas, cx, cy, hr / 12f * MathF.PI * 2f - MathF.PI / 2f, r * 0.5f, 2.4f, new SKColor(238, 244, 255, 230));
-        DrawHand(canvas, cx, cy, min / 60f * MathF.PI * 2f - MathF.PI / 2f, r * 0.72f, 1.6f, accent.WithAlpha(220));
-        DrawHand(canvas, cx, cy, sec / 60f * MathF.PI * 2f - MathF.PI / 2f, r * 0.85f, 1f, new SKColor(255, 120, 140, 220));
-        using (var dot = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill, Color = accent.WithAlpha(230) })
-            canvas.DrawCircle(cx, cy, 2.2f, dot);
-    }
-
-    private static void DrawHand(SKCanvas canvas, float cx, float cy, float angle, float length, float width, SKColor color)
-    {
-        using var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = width, StrokeCap = SKStrokeCap.Round, Color = color };
-        canvas.DrawLine(cx, cy, cx + MathF.Cos(angle) * length, cy + MathF.Sin(angle) * length, paint);
-    }
-
-    private static void DrawClockNixie(SKCanvas canvas, float cx, float cy, SKColor accent, DateTime now)
-    {
-        string text = _clockTime;
-        float x = cx - 6 * 9f;
-        using (var glow = new SKPaint { IsAntialias = true, Color = new SKColor(255, 150, 60, 90), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 6f) })
-        using (var paint = new SKPaint { IsAntialias = true, Color = new SKColor(255, 170, 70, 245) })
-        {
-            for (int i = 0; i < text.Length; i++)
-            {
-                char c = text[i];
-                if (c == ':')
-                {
-                    using (var dots = new SKPaint { IsAntialias = true, Color = new SKColor(255, 176, 84, 220) })
-                    {
-                        canvas.DrawCircle(x + 3f, cy - 4f, 1.5f, dots);
-                        canvas.DrawCircle(x + 3f, cy + 6f, 1.5f, dots);
-                    }
-                    x += 6f;
-                    continue;
-                }
-                // tube backing
-                using (var back = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill, Color = new SKColor(40, 22, 10, 200) })
-                    canvas.DrawRoundRect(SKRect.Create(x, cy - 16, 16, 24), 3, 3, back);
-                canvas.DrawText(c.ToString(), x + 8, cy + 2, SKTextAlign.Center, ClockFont, glow);
-                canvas.DrawText(c.ToString(), x + 8, cy + 2, SKTextAlign.Center, ClockFont, paint);
-                x += 16f;
-            }
-        }
-        using (var small = new SKPaint { IsAntialias = true, Color = new SKColor(255, 150, 60, 160) })
-            canvas.DrawText("NIXIE", cx, cy + 26, SKTextAlign.Center, ClockSmallFont, small);
-    }
-
-    private static void DrawClockSciFi(SKCanvas canvas, float cx, float cy, SKColor accent, DateTime now)
-    {
-        string text = _clockTime;
-        // bracketed segmented display
-        float width = ClockFont.MeasureText(text) + 24f;
-        var rect = SKRect.Create(cx - width * 0.5f, cy - 20, width, 34);
-        using (var back = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill, Color = new SKColor(8, 14, 30, 200) })
-            canvas.DrawRoundRect(rect, 4, 4, back);
-        using (var border = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.2f, Color = accent.WithAlpha(200) })
-            canvas.DrawRoundRect(rect, 4, 4, border);
-        using (var glow = new SKPaint { IsAntialias = true, Color = accent.WithAlpha(70), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 4f) })
-            canvas.DrawText(text, cx, cy + 4, SKTextAlign.Center, ClockFont, glow);
-        using (var paint = new SKPaint { IsAntialias = true, Color = accent.WithAlpha(245) })
-            canvas.DrawText(text, cx, cy + 4, SKTextAlign.Center, ClockFont, paint);
-        using (var small = new SKPaint { IsAntialias = true, Color = new SKColor(120, 200, 255, 180) })
-            canvas.DrawText("SCI-FI  ·  " + _clockDateShort, cx, cy + 26, SKTextAlign.Center, ClockSmallFont, small);
-    }
-
-    /// <summary>
-    /// Steampunk: engraved brass digits inside a toothed bezel, with two gears that turn at different
-    /// speeds. Warm and matte, with a constant exposure so it never flashes with the beat.
-    /// </summary>
-    private static void DrawClockSteampunk(SKCanvas canvas, float cx, float cy, SKColor accent, DateTime now)
-    {
-        string text = _clockTime;
-        var brass = new SKColor(216, 168, 96, 236);
-        var dark = new SKColor(70, 42, 16, 210);
-        const float height = 36f;
-        float width = ClockFont.MeasureText(text) + 44f;
-        var frame = SKRect.Create(cx - width * 0.5f, cy - height * 0.5f + 2f, width, height);
-
-        using (var teeth = new SKPaint
-               {
-                   IsAntialias = true,
-                   Style = SKPaintStyle.Stroke,
-                   StrokeWidth = 2.2f,
-                   StrokeCap = SKStrokeCap.Round,
-                   Color = new SKColor(196, 146, 78, 190),
-               })
-        {
-            float rx = width * 0.5f - 2f;
-            float ry = height * 0.5f - 2f;
-            float spin = now.Second / 60f * 0.10f;
-            for (int i = 0; i < 40; i++)
-            {
-                float a = i / 40f * MathF.PI * 2f + spin;
-                canvas.DrawLine(
-                    frame.MidX + MathF.Cos(a) * rx, frame.MidY + MathF.Sin(a) * ry,
-                    frame.MidX + MathF.Cos(a) * (rx + 3.4f), frame.MidY + MathF.Sin(a) * (ry + 3.4f), teeth);
-            }
-        }
-
-        using (var plate = new SKPaint { IsAntialias = true, Color = new SKColor(34, 22, 12, 226) })
-            canvas.DrawRoundRect(frame, 8f, 8f, plate);
-        using (var rim = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.6f, Color = brass })
-            canvas.DrawRoundRect(frame, 8f, 8f, rim);
-        using (var inner = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 0.9f, Color = dark })
-            canvas.DrawRoundRect(
-                SKRect.Create(frame.Left + 3.6f, frame.Top + 3.6f, frame.Width - 7.2f, frame.Height - 7.2f),
-                6f, 6f, inner);
-
-        DrawGear(canvas, cx - width * 0.5f + 9f, cy + 1f, 6.4f, 10, now.Minute * 0.6f);
-        DrawGear(canvas, cx + width * 0.5f - 9f, cy + 1f, 5.2f, 8, -now.Second * 3.0f);
-
-        using (var engrave = new SKPaint { IsAntialias = true, Color = dark })
-            canvas.DrawText(text, cx + 1.1f, cy + 13.1f, SKTextAlign.Center, ClockFont, engrave);
-        using (var paint = new SKPaint { IsAntialias = true, Color = brass })
-            canvas.DrawText(text, cx, cy + 12f, SKTextAlign.Center, ClockFont, paint);
-    }
-
-    private static void DrawGear(SKCanvas canvas, float x, float y, float radius, int teeth, float degrees)
-    {
-        using var paint = new SKPaint { IsAntialias = true, Color = new SKColor(198, 150, 84, 225) };
-        canvas.Save();
-        canvas.RotateDegrees(degrees, x, y);
-        for (int i = 0; i < teeth; i++)
-        {
-            float a = i / (float)teeth * MathF.PI * 2f;
-            canvas.DrawRect(x + MathF.Cos(a) * radius - 1.1f, y + MathF.Sin(a) * radius - 1.1f, 2.2f, 2.2f, paint);
-        }
-        paint.Style = SKPaintStyle.Stroke;
-        paint.StrokeWidth = 1.2f;
-        paint.Color = new SKColor(146, 104, 52, 210);
-        canvas.DrawCircle(x, y, radius * 0.62f, paint);
-        canvas.Restore();
-    }
-
-    /// <summary>
-    /// Flip: split-flap cards, one per digit, with the two seconds cards folding over once a second. The
-    /// fold is a small element-level motion; the cards themselves stay at a constant, low brightness.
-    /// </summary>
-    private static void DrawClockFlip(SKCanvas canvas, float cx, float cy, SKColor accent, DateTime now)
-    {
-        string text = _clockTime;
-        const float cardWidth = 20f;
-        const float cardHeight = 30f;
-        const float gap = 3f;
-        const float colonGap = 7f;
-        float total = 6 * cardWidth + 4 * gap + 2 * colonGap;
-        float x = cx - total * 0.5f;
-        float top = cy - cardHeight * 0.5f + 4f;
-        float fold = now.Millisecond < 140 ? 1f - now.Millisecond / 140f : 0f;
-
-        using var card = new SKPaint { IsAntialias = true, Color = new SKColor(18, 22, 34, 214) };
-        using var edge = new SKPaint
-        {
-            IsAntialias = true,
-            Style = SKPaintStyle.Stroke,
-            StrokeWidth = 0.9f,
-            Color = new SKColor(120, 132, 168, 150),
-        };
-        using var digit = new SKPaint { IsAntialias = true, Color = new SKColor(236, 242, 255, 236) };
-        using var split = new SKPaint { IsAntialias = true, Color = new SKColor(6, 8, 14, 220) };
-        using var dot = new SKPaint { IsAntialias = true, Color = accent.WithAlpha(200) };
-
-        for (int i = 0; i < text.Length; i++)
-        {
-            char c = text[i];
-            if (c == ':')
-            {
-                canvas.DrawCircle(x + colonGap * 0.5f, top + cardHeight * 0.33f, 1.6f, dot);
-                canvas.DrawCircle(x + colonGap * 0.5f, top + cardHeight * 0.67f, 1.6f, dot);
-                x += colonGap;
-                continue;
-            }
-
-            var rect = SKRect.Create(x, top, cardWidth, cardHeight);
-            canvas.DrawRoundRect(rect, 2.6f, 2.6f, card);
-            canvas.DrawRoundRect(rect, 2.6f, 2.6f, edge);
-            // The seconds cards fold: their top half folds down over the split line during the first 140 ms.
-            bool folding = fold > 0f && i >= text.Length - 2;
-            canvas.Save();
-            if (folding) canvas.Scale(1f, 1f - fold * 0.45f, x + cardWidth * 0.5f, top + cardHeight * 0.5f);
-            canvas.DrawText(c.ToString(), x + cardWidth * 0.5f, top + cardHeight * 0.5f + 7f, SKTextAlign.Center, FlipFont, digit);
-            canvas.Restore();
-            canvas.DrawRect(x, top + cardHeight * 0.5f - 0.6f, cardWidth, 1.2f, split);
-            x += cardWidth + gap;
-        }
-
-        using (var small = new SKPaint { IsAntialias = true, Color = new SKColor(150, 167, 205, 200) })
-            canvas.DrawText(_clockDate, cx, cy + 28, SKTextAlign.Center, ClockSmallFont, small);
-    }
-
-    /// <summary>
-    /// Binary: the time as twenty-four bits of binary-coded decimal in one row, with the digits underneath so
-    /// the style still reads. Lit bits use the theme accent at a constant alpha.
-    /// </summary>
-    private static void DrawClockBinary(SKCanvas canvas, float cx, float cy, SKColor accent, DateTime now)
-    {
-        Span<int> digits = stackalloc int[6];
-        digits[0] = now.Hour / 10;
-        digits[1] = now.Hour % 10;
-        digits[2] = now.Minute / 10;
-        digits[3] = now.Minute % 10;
-        digits[4] = now.Second / 10;
-        digits[5] = now.Second % 10;
-        const float pitch = 6.8f;
-        const float groupGap = 5f;
-        float total = 24 * pitch + 2 * groupGap;
-        float x = cx - total * 0.5f;
-        float y = cy - 8f;
-
-        using var bit = new SKPaint { IsAntialias = true };
-        for (int d = 0; d < digits.Length; d++)
-        {
-            for (int b = 0; b < 4; b++)
-            {
-                bool lit = (digits[d] & (8 >> b)) != 0;
-                bit.Color = lit ? accent.WithAlpha(240) : new SKColor(255, 255, 255, 34);
-                canvas.DrawCircle(x + pitch * 0.5f, y, 2.5f, bit);
-                x += pitch;
-            }
-            if (d is 1 or 3) x += groupGap;
-        }
-
-        using (var paint = new SKPaint { IsAntialias = true, Color = new SKColor(160, 200, 235, 215) })
-            canvas.DrawText(_clockTime, cx, cy + 14f, SKTextAlign.Center, ClockSmallFont, paint);
-        using (var label = new SKPaint { IsAntialias = true, Color = new SKColor(130, 160, 195, 180) })
-            canvas.DrawText("BCD  ·  HH MM SS", cx, cy + 27f, SKTextAlign.Center, ClockSmallFont, label);
-    }
-
-    /// <summary>
-    /// Matrix: the time in a bright green readout over dim falling glyph rows. The rain is seeded by the
-    /// second so it drifts instead of flickering, and every part stays at a constant low alpha.
-    /// </summary>
-    private static void DrawClockMatrix(SKCanvas canvas, float cx, float cy, SKColor accent, DateTime now)
-    {
-        uint seed = ((uint)now.Second + 1u) * 2654435761u;
-        Span<char> glyphs = stackalloc char[11];
-        using var rain = new SKPaint { IsAntialias = true };
-        for (int row = 0; row < 2; row++)
-        {
-            for (int i = 0; i < glyphs.Length; i++)
-            {
-                seed = seed * 1664525u + 1013904223u;
-                glyphs[i] = (char)('0' + (int)((seed >> 24) % 10u));
-            }
-            rain.Color = new SKColor(56, 205, 118, (byte)(row == 0 ? 96 : 62));
-            canvas.DrawText(new string(glyphs), cx, row == 0 ? cy - 20f : cy + 32f, SKTextAlign.Center, GlyphFont, rain);
-        }
-
-        using (var glow = new SKPaint
-               {
-                   IsAntialias = true,
-                   Color = new SKColor(110, 255, 160, 70),
-                   MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 5f),
-               })
-            canvas.DrawText(_clockTime, cx, cy + 12f, SKTextAlign.Center, ClockFont, glow);
-        using (var paint = new SKPaint { IsAntialias = true, Color = new SKColor(178, 255, 205, 245) })
-            canvas.DrawText(_clockTime, cx, cy + 12f, SKTextAlign.Center, ClockFont, paint);
     }
 
     private void DrawLed(

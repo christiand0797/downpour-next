@@ -1791,3 +1791,25 @@ picture froze once fullscreen.
   STATUS Live, following the NVIDIA HDMI loopback (4 outputs); the canvas on the monitor was not inspected by hand.
 - Not verified: the packaged Release build (needs elevation), the fullscreen overlay with the new styles, and the clock's
   on-screen legibility at the Dell monitor's scaling.
+
+## 2026-12-03: One hundred clock styles, one per theme (buffy)
+
+- DN-119: the clock moved out of `VisualPresentation` into `Visuals/VisualClock.cs`. The catalogue now has **100**
+  styles, one per theme, in `VisualClock.Styles`; indices 0-7 (Digital, Analog, Nixie, Sci-Fi, Steampunk, Flip,
+  Binary, Matrix) are unchanged, so `AppPreferences.VisualsClockStyle` still selects the same clock. `ClockStyle`,
+  `CycleClockStyle` and `ClockStyleNames` on `VisualPresentation` are thin forwards to the new class.
+- Families after the eight originals (four to six variants each): digital (mono/wire/halo/glow/rule), analog
+  (Roman/minimal/crosshair/twin/compass), Nixie gases (cyan/rose/mint/violet/ice), Sci-Fi HUD (grid/beam/holo/
+  reactor/vector), Steampunk (brass gauge/copper/patina/clockwork/iron), Flip builds (compact/wide/board/ticket/rail),
+  binary (column/ring/hex/low), Matrix (glyph/stream/static/neon), seven-segment skins, dot-matrix inks, Roman
+  numeral builds, orbit rings, BCD bars, word clock, Morse, hex, sundial, gauges, compass, progress rings, stacked and
+  neon signs.
+- Everything still renders inside the constant `CenterX/Y`, `HalfWidth`, `PlateTop/Height` zone on the same low-alpha
+  plate; no style follows the beat or flashes the frame, and the per-second string cache (`_time`, `_date`,
+  `_dateShort`) is reused by every style.
+- Verified with a throwaway offscreen harness in the temp folder (not committed) that links `VisualClock.cs` and renders
+  all 100 styles at 960 x 540: every frame paints **nothing** outside the 216 x 74 plate and has visible ink. Renders
+  also drove two fixes (Matrix Stream moved its columns clear of the numerals, Bars Split enlarged its bars and got a BCD
+  label) and exposed a montage crop bug in the harness. Debug build 0 warnings/0 errors; 1,597 tests pass.
+- Not verified: the 100 styles on the monitor by hand, the fullscreen overlay with the new styles, and the packaged
+  Release build (needs one elevation). v0.1.45 remains unpublished.

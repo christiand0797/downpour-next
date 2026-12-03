@@ -1,5 +1,24 @@
 # Downpour Next TODO
 
+## 2026-12-03: One hundred clock styles, one per theme (buffy)
+
+- [x] DN-119: the Visuals clock grew from eight styles to a **one-hundred-style** catalogue, one for every theme.
+      Indices 0-7 are unchanged, so a stored `AppPreferences.VisualsClockStyle` still selects the same clock; the new
+      ninety-two add five digital, analog, Nixie, Sci-Fi, Steampunk and Flip treatments (mono, wire, halo, glow, rule,
+      Roman, minimal, crosshair, twin, compass, cyan, rose, mint, violet, ice, HUD grid/beam/holo/reactor/vector,
+      brass gauge, copper, patina, clockwork, iron, compact, wide, board, ticket, rail), four binary, Matrix and Roman
+      treatments, four seven-segment skins, four dot-matrix inks, four orbit, BCD bar, word, Morse, hex, sundial, gauge
+      and compass builds, four progress rings, two stacked builds and four neon signs.
+- [x] The clock moved to its own `Visuals/VisualClock.cs` (zone constants, catalogue, per-second string cache and
+      renderers); `VisualPresentation` keeps only forwarding members (`ClockStyle`, `CycleClockStyle`,
+      `ClockStyleNames`) and calls `VisualClock.Draw`. The plate and the photosafe rules are unchanged.
+- [x] Verified with a throwaway offscreen harness in the temp folder (not committed) that links `VisualClock.cs`,
+      renders all 100 styles at 960 x 540 on the 216 x 74 plate and checks every frame's ink: all 100 styles paint
+      **nothing outside the plate** and each keeps a visible peak. Two weak styles were fixed from the renders (Matrix
+      Stream columns moved clear of the numerals, Bars Split bars enlarged with a BCD label) and the harness montage was
+      found to crop its tiles and corrected. Debug build 0 warnings/0 errors; 1,597 tests pass.
+- [ ] Not verified: the 100 styles on the monitor by hand, the fullscreen overlay, and the packaged Release build.
+
 ## 2026-12-03: Eight clock styles, a reserved clock zone and cheaper frames (buffy)
 
 - [x] DN-118: the Visuals clock now has eight styles cycled with **C**: Digital, Analog, Nixie, Sci-Fi, Steampunk
