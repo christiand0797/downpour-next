@@ -263,7 +263,7 @@ public static class WindowProbe {
   }, IntPtr.Zero);
   return found.ToArray();
  }
- public static bool HasCaption(IntPtr hwnd) { return (GetWindowLongPtr(hwnd, -16).ToInt64() & 0x00C00000L) != 0; }
+ public static bool HasBorder(IntPtr hwnd) { return (GetWindowLongPtr(hwnd, -16).ToInt64() & 0x00800000L) != 0; }
  public static bool RequestClose(IntPtr hwnd) { return PostMessage(hwnd, 0x0010, IntPtr.Zero, IntPtr.Zero); }
 }
 "@
@@ -316,6 +316,10 @@ public static class WindowProbe {
         Write-Host 'Window smoke passed: maximized startup, Restore, resize, graceful close.' -ForegroundColor DarkGray
     } finally {
         if ($app -and -not $app.HasExited) { Stop-Process -Id $app.Id -Force }
+        if ($app) {
+            Get-CimInstance Win32_Process -Filter "Name='Downpour.Service.exe' AND ParentProcessId=$($app.Id)" -ErrorAction SilentlyContinue |
+                ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        }
         foreach ($processId in $owned) {
             if (Get-Process -Id $processId -ErrorAction SilentlyContinue) { Stop-Process -Id $processId -Force }
         }
@@ -335,17 +339,26 @@ public static class WindowProbe {
         } while (-not $visuals.HasExited -and $visuals.MainWindowHandle -eq 0 -and [DateTime]::UtcNow -lt $deadline)
         if ($visuals.HasExited -or $visuals.MainWindowHandle -eq 0) { Fail 'Main window unavailable for the visuals fullscreen smoke.' }
 
+        # The launch switch opens a second top-level window: the borderless overlay. WinUI keeps the
+        # caption bits on both windows, so the two are told apart by the frame border: the main desktop
+        # window keeps it, the overlay does not. Each window is named once, so the close below is
+        # unambiguous, and anything other than one of each fails closed.
+        $mainWindow = [IntPtr]::Zero
         $overlay = [IntPtr]::Zero
-        $titled = [IntPtr]::Zero
-        for ($wait = 0; $wait -lt 40 -and $overlay.ToInt64() -eq 0; $wait++) {
+        for ($wait = 0; $wait -lt 40 -and ($overlay.ToInt64() -eq 0 -or $mainWindow.ToInt64() -eq 0); $wait++) {
             Start-Sleep -Milliseconds 250
             $windows = [WindowProbe]::WindowsOf($visuals.Id)
-            $found = @($windows | Where-Object { [WindowProbe]::HasCaption($_) })
-            if ($found.Count -gt 0) { $titled = $found[0] } else { $titled = $visuals.MainWindowHandle }
-            $candidate = @($windows | Where-Object { $_.ToInt64() -ne $titled.ToInt64() -and -not [WindowProbe]::HasCaption($_) })
-            if ($candidate.Count -gt 0) { $overlay = $candidate[0] }
+            if ($overlay.ToInt64() -eq 0) {
+                $borderless = @($windows | Where-Object { -not [WindowProbe]::HasBorder($_) })
+                if ($borderless.Count -eq 1) { $overlay = $borderless[0] }
+            }
+            if ($mainWindow.ToInt64() -eq 0) {
+                $bordered = @($windows | Where-Object { [WindowProbe]::HasBorder($_) })
+                if ($bordered.Count -eq 1) { $mainWindow = $bordered[0] }
+            }
         }
         if ($overlay.ToInt64() -eq 0) { Fail 'The visuals fullscreen overlay did not open from the launch switch.' }
+        if ($mainWindow.ToInt64() -eq 0) { Fail 'The visuals main window was not found beside the overlay.' }
         if (-not [WindowProbe]::IsZoomed($overlay)) { Fail 'The visuals overlay did not maximize.' }
         $bounds = [WindowProbe+RECT]::new()
         [WindowProbe]::GetWindowRect($overlay, [ref]$bounds) | Out-Null
@@ -363,7 +376,7 @@ public static class WindowProbe {
             Get-CimInstance Win32_Process -Filter "Name='Downpour.Service.exe' AND ParentProcessId=$($visuals.Id)" |
                 Select-Object -ExpandProperty ProcessId
         )
-        if (-not [WindowProbe]::RequestClose($titled)) { Fail 'Could not close the visuals main window.' }
+        if (-not [WindowProbe]::RequestClose($mainWindow)) { Fail 'Could not close the visuals main window.' }
         if (-not $visuals.WaitForExit(15000)) { Fail 'The visuals smoke did not close gracefully.' }
         if ($visuals.ExitCode -ne 0) { Fail "Visuals desktop exit failed: $($visuals.ExitCode)" }
         Start-Sleep -Seconds 1
@@ -373,6 +386,10 @@ public static class WindowProbe {
         Write-Host 'Visuals fullscreen smoke passed: launch switch opened a borderless maximized overlay, then closed cleanly.' -ForegroundColor DarkGray
     } finally {
         if ($visuals -and -not $visuals.HasExited) { Stop-Process -Id $visuals.Id -Force }
+        if ($visuals) {
+            Get-CimInstance Win32_Process -Filter "Name='Downpour.Service.exe' AND ParentProcessId=$($visuals.Id)" -ErrorAction SilentlyContinue |
+                ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        }
         foreach ($processId in $visualsOwned) {
             if (Get-Process -Id $processId -ErrorAction SilentlyContinue) { Stop-Process -Id $processId -Force }
         }
