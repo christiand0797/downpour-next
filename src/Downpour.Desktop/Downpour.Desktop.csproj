@@ -65,7 +65,7 @@
     <PropertyGroup> above to opt out.
   -->
   <ItemGroup>
-    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2705" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.5.1" />
     <!-- Cooling tab: Super I/O (Nuvoton), CPU and GPU fan access through the signed PawnIO driver. -->
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
