@@ -1,8 +1,8 @@
 # Downpour Next 0.1.45
 
-Packaged 2026-12-03; the release commit is the one tagged `v0.1.45`. Publishing is still pending the elevated
-packaged smoke, and the package must be rebuilt at the release commit because the 2026-12-07 native-import hardening
-landed after it was built.
+Packaged 2026-12-07 from `2f8206fd155eafbb02b8fee9c3ae6b4302e736b6`. No `v0.1.45` tag or release exists yet:
+publishing waits on the packaged route/window smoke, which cannot start until one administrator prompt is answered,
+because `Downpour.Desktop.exe` embeds `requireAdministrator`.
 
 ## Changes since v0.1.44
 
@@ -67,9 +67,21 @@ landed after it was built.
 
 ## Validation
 
-Filled in by `tools/release/Cut-Release.ps1` when this file is generated: Release build with 0
-warnings/errors, the full test suite, every packaged route, the YARA helper and the native window
-smoke must pass before the release is published.
+Release build at `2f8206fd155eafbb02b8fee9c3ae6b4302e736b6`: **0 warnings, 0 errors**; the full Release suite passed
+**1,597/1,597**. Portable staging is 988 MB across 1,097 files (1,100 archive entries), archived and re-hashed by
+`tools/release/Package-Portable.ps1`:
+
+- Archive: 377,136,252 bytes, SHA-256 `d430407333efd0084552c7d2648c03c5493258c013b405891be59da81b3bc814`
+- SBOM (CycloneDX, 65 runtime components): SHA-256 `9ac3ec12002cee15c55e196265e1b537a01a3eef9c425238f75019f21ef4a105`
+- SHA256SUMS: SHA-256 `3e5833388bf1205fc550209202a8c24be98399f09825fa9886da0550b96c3768`
+- Expanded size 1,033,016,882 bytes; `artifacts/v0.1.45-evidence.json` records `sourceCommit` `2f8206f` and 1,597 tests.
+
+Unelevated package smoke (`-SkipRoutes -SkipWindow`): the YARA helper loaded 179 rules and scanned a benign fixture;
+package smoke passed with exit 0.
+
+**Not run:** the 45-route packaged sweep and the native window smoke. They refuse to start unelevated, and the
+administrator prompt went unanswered in seven attempts. Nothing is tagged, pushed as a tag or published, and it must
+not be until those two checks pass.
 
 ## Remaining work
 

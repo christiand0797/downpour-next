@@ -23,8 +23,12 @@
   (`Microsoft.Data.Sqlite` 11.0.0) pull the .NET 11 wave into a net10.0 project; #10 fails restore with NU1605
   because `System.Diagnostics.EventLog` and `Microsoft.Extensions.Logging.Abstractions` remain on 10.0.12. Those
   need coordinated bumps before they can be merged.
-- **Release.** v0.1.45 is packaged from `64aca76` but not published, and that package predates this change, so it must
-  be rebuilt at the new HEAD. The elevated packaged smoke is still the only blocker on publishing.
+- **Release.** The v0.1.45 package was rebuilt at `2f8206f` on 2026-12-07: Release build 0 warnings/0 errors, 1,597
+  Release tests, 1,097 staged files (1,100 archive entries), archive 377,136,252 bytes, SHA-256 `d4304073`…, SBOM
+  `9ac3ec12`…, sums `3e583338`…, 65 runtime components, evidence `sourceCommit` = `2f8206f`. The unelevated package
+  smoke passed (YARA 179 rules, benign fixture clean). Still **not published**: the 45-route sweep and the native
+  window smoke refuse to start unelevated, and the administrator prompt went unanswered seven times. Run
+  `pwsh tools/release/Test-Portable.ps1 -Version 0.1.45` from an elevated shell, then tag and publish.
 
 
 ## Current state (2026-12-03)
