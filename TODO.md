@@ -360,7 +360,7 @@
 - [ ] Persisted destination history across service restarts (the Network page digests new remote destinations per page lifetime only; no persistence claim).
 - [ ] Sign releases: key custody, signed manifest, updater enforcement (see `docs/RELEASE_TRUST.md`).
 - [x] Settings accepts a free abuse.ch Auth-Key (DPAPI, feed-only so lookups never see it). ThreatFox, URLhaus and MalwareBazaar activate, download with the `Auth-Key` header and appear with their real state; without a key they are never requested and the snapshot says why. PhishTank stays retired because no key fixes its expiring redirect. Verified with a fake key against a recording handler; a real key is not exercised in CI.
-- [ ] Run the self-hosted workflow after registering a runner; hosted Actions remains billing-blocked.
+- [ ] Run the self-hosted workflow after registering a runner; hosted Actions is running again (47741004888 passed).
 
 ## 2026-11-19 feed truthfulness slice (buffy)
 
@@ -852,7 +852,12 @@ This checklist tracks current implementation state; the detailed order, dependen
 - [x] Add read-only Windows Services inventory with service state/startup type, bounded IPC, search, freshness, and explicit permission/partial status.
 - [ ] Visually and interactively validate online/offline dashboard, process, and driver pages on the native app.
 - [x] Configure Windows CI and Dependabot; pin wildcard package dependencies.
-- [ ] Resolve GitHub's account billing/spending-limit notice, then verify remote CI and Dependabot runs.
+- [x] Hosted CI is unblocked: GitHub Actions run 47741004888 (`Windows build and tests`) completed success on
+      `3e8c757` (2026-12-07), so remote CI and the local gates now agree. Dependabot is producing PRs again, but three
+      cannot be merged as proposed: #10 (`Microsoft.Extensions.Hosting` 11.0.0) fails restore with NU1605 because
+      `System.Diagnostics.EventLog` and `Microsoft.Extensions.Logging.Abstractions` stay on 10.0.12, #7
+      (`Microsoft.Data.Sqlite` 11.0.0) is the same .NET 11 wave for a net10.0 project, and #8 jumps coverlet from
+      6.0.4 to 10.1.1. They need coordinated bumps or to be closed.
 
 ## Feature parity
 

@@ -17,6 +17,12 @@
   their `HttpClient`.
 - **Docs.** `docs/CHANGELOG.md` is backfilled for 0.1.24-0.1.45 with real tag dates; the README no longer describes
   committed FULLSCREEN VISUALS work as uncommitted; `SECURITY.md` carries the import rule.
+- **Remote CI is back.** Hosted GitHub Actions run `47741004888` (`Windows build and tests`)
+  completed **success** on `3e8c757`, the first green run after the account billing lock, so the local gates and
+  the hosted job now agree. Six Dependabot PRs are open. #10 (`Microsoft.Extensions.Hosting` 11.0.0) and #7
+  (`Microsoft.Data.Sqlite` 11.0.0) pull the .NET 11 wave into a net10.0 project; #10 fails restore with NU1605
+  because `System.Diagnostics.EventLog` and `Microsoft.Extensions.Logging.Abstractions` remain on 10.0.12. Those
+  need coordinated bumps before they can be merged.
 - **Release.** v0.1.45 is packaged from `64aca76` but not published, and that package predates this change, so it must
   be rebuilt at the new HEAD. The elevated packaged smoke is still the only blocker on publishing.
 
