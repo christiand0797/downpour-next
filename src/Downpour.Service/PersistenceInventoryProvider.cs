@@ -388,14 +388,17 @@ public sealed class PersistenceInventoryProvider(string baselinePath, FileSignat
         public string Name;
     }
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("netapi32.dll", CharSet = CharSet.Unicode)]
     private static extern int NetUserEnum(string? serverName, int level, int filter, out IntPtr buffer, int preferredMaximumLength,
         out int entriesRead, out int totalEntries, ref int resumeHandle);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("netapi32.dll", CharSet = CharSet.Unicode)]
     private static extern int NetUserGetLocalGroups(string? serverName, string userName, int level, int flags, out IntPtr buffer,
         int preferredMaximumLength, out int entriesRead, out int totalEntries);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("netapi32.dll")]
     private static extern int NetApiBufferFree(IntPtr buffer);
 
@@ -488,6 +491,7 @@ public sealed class PersistenceInventoryProvider(string baselinePath, FileSignat
         return "Administrators";
     }
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool LookupAccountSid(string? systemName, byte[] sid, StringBuilder name, ref int nameLength,
         StringBuilder domain, ref int domainLength, out int sidUse);

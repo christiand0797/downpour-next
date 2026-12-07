@@ -46,6 +46,7 @@ public sealed class HostIsolationExecutor : IDisposable
     private CancellationTokenSource? _expiryCts;
     private HostIsolationRecord? _currentState;
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool LockWorkStation();

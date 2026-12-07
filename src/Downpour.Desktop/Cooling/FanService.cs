@@ -827,6 +827,7 @@ public sealed class FanService : IDisposable
 
     // ---- Environment probes ----
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern SafeFileHandle CreateFileW(
         string lpFileName,

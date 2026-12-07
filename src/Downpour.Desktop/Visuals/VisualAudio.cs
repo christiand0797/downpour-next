@@ -510,6 +510,7 @@ internal sealed class LoopbackAudioSource : IAudioSource
         }
     }
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("ole32.dll")]
     private static extern int PropVariantClear(ref PropVariant value);
 

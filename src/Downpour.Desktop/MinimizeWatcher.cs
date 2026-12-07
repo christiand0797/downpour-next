@@ -36,14 +36,17 @@ internal sealed class MinimizeWatcher : IDisposable
 
     private delegate IntPtr SubclassProcedure(IntPtr window, uint message, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr data);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("comctl32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetWindowSubclass(IntPtr window, SubclassProcedure procedure, UIntPtr id, UIntPtr data);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("comctl32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool RemoveWindowSubclass(IntPtr window, SubclassProcedure procedure, UIntPtr id);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("comctl32.dll")]
     private static extern IntPtr DefSubclassProc(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
 }

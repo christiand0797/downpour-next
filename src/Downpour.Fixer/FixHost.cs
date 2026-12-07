@@ -172,12 +172,15 @@ internal sealed class FixHost : IFixHost
     [StructLayout(LayoutKind.Sequential)]
     private struct UserInfo1008 { public uint Flags; }
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("netapi32.dll", CharSet = CharSet.Unicode)]
     private static extern int NetUserGetInfo(string? server, string user, int level, out IntPtr buffer);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("netapi32.dll", CharSet = CharSet.Unicode)]
     private static extern int NetUserSetInfo(string? server, string user, int level, ref UserInfo1008 info, out int parameterError);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("netapi32.dll")]
     private static extern int NetApiBufferFree(IntPtr buffer);
 }

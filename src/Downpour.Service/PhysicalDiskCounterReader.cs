@@ -169,21 +169,27 @@ internal sealed class PhysicalDiskCounterReader : IDisposable
         public double DoubleValue;
     }
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("pdh.dll", CharSet = CharSet.Unicode, EntryPoint = "PdhOpenQueryW")]
     private static extern uint PdhOpenQueryW(IntPtr dataSource, UIntPtr userData, out IntPtr query);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("pdh.dll", CharSet = CharSet.Unicode, EntryPoint = "PdhAddEnglishCounterW")]
     private static extern uint PdhAddEnglishCounterW(IntPtr query, string fullCounterPath, UIntPtr userData, out IntPtr counter);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("pdh.dll", EntryPoint = "PdhCollectQueryData")]
     private static extern uint PdhCollectQueryData(IntPtr query);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("pdh.dll", EntryPoint = "PdhGetFormattedCounterValue")]
     private static extern uint PdhGetFormattedCounterValue(IntPtr counter, uint format, out uint counterType, out FormattedCounterValue value);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("pdh.dll", EntryPoint = "PdhCloseQuery")]
     private static extern uint PdhCloseQuery(IntPtr query);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("pdh.dll", CharSet = CharSet.Unicode, EntryPoint = "PdhEnumObjectItemsW")]
     private static extern uint PdhEnumObjectItemsW(IntPtr dataSource, IntPtr machineName, string objectName, IntPtr counterBuffer, ref uint counterBufferSize, IntPtr instanceBuffer, ref uint instanceBufferSize, uint detailLevel, uint flags);
 }

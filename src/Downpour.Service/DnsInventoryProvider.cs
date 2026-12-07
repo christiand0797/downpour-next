@@ -34,6 +34,7 @@ public sealed class DnsInventoryProvider(string baselinePath)
         public uint dwFlags;
     }
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("dnsapi.dll", EntryPoint = "DnsGetCacheDataTable", SetLastError = true)]
     private static extern int DnsGetCacheDataTable(out IntPtr pHead);
 

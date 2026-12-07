@@ -36,15 +36,19 @@ public sealed class WindowsUsbDeviceBackend : IUsbDeviceBackend
     private const uint DN_HAS_PROBLEM = 0x00000400;
     private const uint CM_PROB_DISABLED = 22;
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("cfgmgr32.dll", EntryPoint = "CM_Locate_DevNodeW", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern int CM_Locate_DevNode(out uint devInst, string devId, uint flags);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("cfgmgr32.dll", SetLastError = true)]
     private static extern int CM_Disable_DevNode(uint devInst, uint flags);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("cfgmgr32.dll", SetLastError = true)]
     private static extern int CM_Enable_DevNode(uint devInst, uint flags);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("cfgmgr32.dll", SetLastError = true)]
     private static extern int CM_Get_DevNode_Status(out uint status, out uint problemNumber, uint devInst, uint flags);
 

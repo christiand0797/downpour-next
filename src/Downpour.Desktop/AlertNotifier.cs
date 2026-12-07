@@ -109,6 +109,7 @@ internal sealed class AlertNotifier : IDisposable
         }
     }
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool Beep(uint frequency, uint duration);

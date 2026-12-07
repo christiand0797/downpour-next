@@ -149,18 +149,23 @@ internal sealed class GpuThermalCounterReader : IDisposable
         public double DoubleValue;
     }
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("pdh.dll", EntryPoint = "PdhOpenQueryW")]
     private static extern uint PdhOpenQueryW(IntPtr dataSource, UIntPtr userData, out IntPtr query);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("pdh.dll", CharSet = CharSet.Unicode, EntryPoint = "PdhAddEnglishCounterW")]
     private static extern uint PdhAddEnglishCounterW(IntPtr query, string fullCounterPath, UIntPtr userData, out IntPtr counter);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("pdh.dll", EntryPoint = "PdhCollectQueryData")]
     private static extern uint PdhCollectQueryData(IntPtr query);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("pdh.dll", CharSet = CharSet.Unicode, EntryPoint = "PdhGetFormattedCounterArrayW")]
     private static extern uint PdhGetFormattedCounterArrayW(IntPtr counter, uint format, ref uint bufferSize, out uint itemCount, IntPtr itemBuffer);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("pdh.dll", EntryPoint = "PdhCloseQuery")]
     private static extern uint PdhCloseQuery(IntPtr query);
 }

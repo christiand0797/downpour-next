@@ -9,6 +9,7 @@ public static class EmailSecurityAnalyzer
     private const ushort DnsTypeText = 16;
     private static readonly string[] DkimSelectors = ["default", "google", "selector1", "selector2", "s1", "s2", "k1", "dkim"];
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("dnsapi.dll", EntryPoint = "DnsQuery_W", ExactSpelling = true, CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern int DnsQuery(
         string pszName,
@@ -18,6 +19,7 @@ public static class EmailSecurityAnalyzer
         out IntPtr ppQueryResults,
         IntPtr pReserved);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("dnsapi.dll", ExactSpelling = true)]
     private static extern void DnsRecordListFree(IntPtr pRecordList, int freeType);
 

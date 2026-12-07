@@ -166,13 +166,16 @@ public sealed class DriverInventoryProvider(FileSignatureChecker? signatures = n
 
     private static string Bound(string value) => value.Length <= MaximumTextLength ? value : value[..MaximumTextLength];
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("psapi.dll", SetLastError = true, EntryPoint = "EnumDeviceDrivers")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool EnumDeviceDrivers([Out] IntPtr[] imageBases, int bufferBytes, out int bytesNeeded);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("psapi.dll", CharSet = CharSet.Unicode, EntryPoint = "GetDeviceDriverBaseNameW")]
     private static extern int GetDeviceDriverBaseName(IntPtr imageBase, StringBuilder baseName, int size);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("psapi.dll", CharSet = CharSet.Unicode, EntryPoint = "GetDeviceDriverFileNameW")]
     private static extern int GetDeviceDriverFileName(IntPtr imageBase, StringBuilder fileName, int size);
 }

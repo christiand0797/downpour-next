@@ -49,6 +49,19 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "dotnet build failed with exit code $LASTEXITCODE" }
     }
 
+    Write-Output '==> Native import pins'
+    $importCheck = Join-Path $root 'tools/ci/harden-dllimports.py'
+    $pyLauncher = Get-Command py -ErrorAction SilentlyContinue
+    $python = Get-Command python -ErrorAction SilentlyContinue
+    if ((Test-Path -LiteralPath $importCheck) -and ($pyLauncher -or $python)) {
+        if ($pyLauncher) { & $pyLauncher.Source -3 $importCheck --check }
+        else { & $python.Source $importCheck --check }
+        if ($LASTEXITCODE -ne 0) { throw "Unpinned native imports found; run py -3 tools/ci/harden-dllimports.py (exit $LASTEXITCODE)" }
+    }
+    else {
+        Write-Output '    Import pin check skipped (python or the check script is unavailable).'
+    }
+
     if (-not $SkipTests) {
         Write-Output "==> Test ($Configuration)"
         dotnet test Downpour.slnx -c $Configuration --no-build
