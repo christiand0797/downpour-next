@@ -79,9 +79,19 @@ Release build at `2f8206fd155eafbb02b8fee9c3ae6b4302e736b6`: **0 warnings, 0 err
 Unelevated package smoke (`-SkipRoutes -SkipWindow`): the YARA helper loaded 179 rules and scanned a benign fixture;
 package smoke passed with exit 0.
 
-**Not run:** the 45-route packaged sweep and the native window smoke. They refuse to start unelevated, and the
-administrator prompt went unanswered in seven attempts. Nothing is tagged, pushed as a tag or published, and it must
-not be until those two checks pass.
+**Not run:** the 45-route packaged sweep, the native window smoke and the visuals fullscreen check. The script
+refuses a filtered token before it starts anything, because `Downpour.Desktop.exe` embeds `requireAdministrator` and
+the bundled service inherits that token: a filtered shell can neither post the window a close message nor stop a
+leaked child (verified: a direct launch produced a window and an elevated service that answered `Access denied` to
+`Stop-Process`). Every automated elevation attempt on this host was reported as approved but never started, so the
+sweep needs an elevated PowerShell the owner opens. From that shell, with leftover processes cleared first:
+
+```powershell
+Get-Process Downpour.Desktop, Downpour.Service -ErrorAction SilentlyContinue | Stop-Process -Force
+pwsh -NoProfile -File tools/release/Test-Portable.ps1 -Version 0.1.45
+```
+
+Nothing is tagged, pushed as a tag or published, and it must not be until those three checks pass.
 
 ## Remaining work
 

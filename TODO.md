@@ -43,9 +43,13 @@
 - [ ] Not verified: the 100 styles on the monitor by hand, and the fullscreen overlay. The packaged Release
       build now exists for v0.1.45, rebuilt on 2026-12-07 from `2f8206f` (Release 0 warnings/0 errors, 1,597 tests); its
       elevated route/window smoke is the remaining check.
-- [ ] v0.1.45 is not tagged, pushed or published yet: the only blocker is one approved UAC prompt for the
-      packaged smoke (`tools/release/Test-Portable.ps1`). The stale package from `610f555` was deleted and the package was rebuilt at `2f8206f` on 2026-12-07
-      (377,136,252 bytes, SHA-256 `d4304073…`); the unelevated smoke passed, the two elevated checks did not run.
+- [ ] v0.1.45 is not tagged, pushed or published yet: the only blocker is the packaged smoke
+      (`tools/release/Test-Portable.ps1`), which must run from an elevated PowerShell the owner opens, because the
+      packaged desktop embeds `requireAdministrator` and a filtered shell can neither close it nor stop its elevated
+      child service. Automated elevation on this host is reported approved and never starts. Stop leftover Downpour
+      processes first, then run `pwsh -NoProfile -File tools/release/Test-Portable.ps1 -Version 0.1.45`. The package
+      was rebuilt at `2f8206f` on 2026-12-07 (377,136,252 bytes, SHA-256 `d4304073…`); the unelevated smoke passed,
+      the three elevated checks (routes, native window, visuals fullscreen) did not run.
 
 ## 2026-12-03: Eight clock styles, a reserved clock zone and cheaper frames (buffy)
 

@@ -90,8 +90,11 @@ $package = (Resolve-Path -LiteralPath $PackagePath).Path
 $logs = Join-Path $artifacts "v$Label-smoke"
 [IO.Directory]::CreateDirectory($logs) | Out-Null
 
-if (Get-Process -Name Downpour.Desktop, Downpour.Service -ErrorAction SilentlyContinue) {
-    Fail 'An existing Downpour process is running; this smoke never stops a process it did not start.'
+$stale = @(Get-Process -Name Downpour.Desktop, Downpour.Service -ErrorAction SilentlyContinue)
+if ($stale.Count -gt 0) {
+    Fail ('An existing Downpour process is running (' + (($stale | ForEach-Object { "$($_.ProcessName):$($_.Id)" }) -join ', ') +
+        '); this smoke never stops a process it did not start. Close the app, or from an elevated PowerShell stop ' +
+        'the leftovers with: Get-Process Downpour.Desktop, Downpour.Service -ErrorAction SilentlyContinue | Stop-Process -Force')
 }
 
 if ((-not $SkipRoutes -or -not $SkipWindow) -and -not (Test-Elevated)) {
