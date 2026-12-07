@@ -1,5 +1,26 @@
 # Downpour Next shared context
 
+## 2026-12-07 whole-project analysis pass (buffy)
+
+- **Native imports are pinned.** Every `DllImport` of a system DLL now carries
+  `[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]` (CA5392): 139 declarations in 40 files, matching the
+  convention `AmsiSession` already used. A portable build lives in a user-writable folder, and `pdh.dll`, `psapi.dll`,
+  `tbs.dll`, `cfgmgr32.dll`, `netapi32.dll`, `setupapi.dll` and `comctl32.dll` are not KnownDLLs, so the default search
+  order was a real DLL-planting path. The bundled `yara_x_capi` helper is excluded on purpose — it resolves through
+  `NativeLibrary.SetDllImportResolver` and would break if pinned.
+- **Gates.** `tools/ci/harden-dllimports.py --check` reports drift and is wired into `tools/ci/run-gates.ps1` as a
+  guarded step (skipped when Python is absent). Debug build after the change: 0 warnings, 0 errors.
+- **Analysis.** `docs/ANALYSIS_2026-12-07.md` records the size inventory (536 C# files, 98,079 lines, 49 XAML), the
+  re-verified counts (45 routes, 59 active of 64 catalogued sources, 100 themes and clock styles), the analyzer
+  histogram and the deliberate non-changes: SHA-1/MD5 are detection hashes in `SafeFileSandbox`, revocation checking
+  would make five feed clients depend on CRL reachability, and the flagged `HttpClientHandler`s are already disposed by
+  their `HttpClient`.
+- **Docs.** `docs/CHANGELOG.md` is backfilled for 0.1.24-0.1.45 with real tag dates; the README no longer describes
+  committed FULLSCREEN VISUALS work as uncommitted; `SECURITY.md` carries the import rule.
+- **Release.** v0.1.45 is packaged from `64aca76` but not published, and that package predates this change, so it must
+  be rebuilt at the new HEAD. The elevated packaged smoke is still the only blocker on publishing.
+
+
 ## Current state (2026-12-03)
 
 - **Latest published release:** v0.1.44 (GitHub Latest). `main` now carries DN-108 through DN-114; none of that work is
@@ -11,10 +32,11 @@
 - **Build:** latest clean 2026-12-02 run: `dotnet build Downpour.slnx -c Debug -m:1` -> 0 warnings, 0 errors;
   `dotnet test Downpour.slnx -c Debug --no-build` -> 1,597/1,597 (one flaky service test passed in isolation). The suite stays load-sensitive: a single
   `ThreatDatabaseResilienceTests` timeout counts as environmental only after a focused rerun.
-- **Version:** `Directory.Build.props` remains 0.1.44. `Cut-Release.ps1 -Version 0.1.45 -DryRun` planned cleanly, but the
-  real cut could not start: elevation was approved twice and the elevated process never launched (tried from a one-line
-  command and a script file). Nothing was written; there is no `v0.1.45` tag or release note. The owner must run the cut
-  from an administrator shell.
+- **Version:** `Directory.Build.props` is 0.1.45. The v0.1.45 portable package was built from `64aca76` and passed
+  its unelevated checks (YARA helper loaded 179 rules), but the packaged route/window smoke needs an elevated shell
+  because `Downpour.Desktop.exe` embeds `requireAdministrator`, and unattended approval timed out. There is no
+  `v0.1.45` tag, push or release yet. The package also predates the 2026-12-07 native-import hardening, so rebuild it
+  at the new HEAD before publishing.
 - **Release tooling:** unchanged. `tools/release` owns the stable and nightly paths; the elevated smoke, Task Scheduler
   registration and online publish path still need the owner's UAC approval and network session.
 - **Audit:** DN-103 remains the last whole-project audit. The Visuals shortcut work (DN-114) has had three independent

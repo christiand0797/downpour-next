@@ -1,5 +1,95 @@
 # Downpour Next changelog
 
+## 0.1.45 — packaged 2026-12-03, not yet published
+
+The Visuals clock becomes a catalogue in its own right. It grew from eight styles to **one hundred**, one for every theme, and moved into `Visuals/VisualClock.cs`; `VisualPresentation` forwards `ClockStyle`, `CycleClockStyle` and `ClockStyleNames` and calls `VisualClock.Draw`. Indices 0-7 are unchanged, so a stored `AppPreferences.VisualsClockStyle` still selects the same clock. The ninety-two new styles add five digital, analog, Nixie, Sci-Fi, Steampunk and Flip treatments, four binary, Matrix and Roman treatments, four seven-segment skins, four dot-matrix inks, four orbit, BCD bar, word, Morse, hex, sundial, gauge and compass builds, four progress rings, two stacked builds and four neon signs. Every generator family also gained its own motion and evolution signature, the shared beat halo was replaced by an evolving reactive core (gyro arcs, wobble ring, spectrum spikes) that uses each theme's accent, and audio sync was tightened with a 120 ms beat gap, a 1.25x bass-flux threshold and an 8 ms level attack. N and P (and the arrow keys) change theme in the tab and in the fullscreen overlay, wrapping at both catalogue edges.
+
+All one hundred styles were rendered offscreen at 960 x 540 through the real `VisualPresentation.Render` path and checked for ink outside the 216 x 74 plate. The packaged build has not passed its elevated route/window smoke, so this version is packaged but not published.
+
+## 0.1.44 — 2026-11-27
+
+Local user accounts join the persistence baseline. Every local account is now a trust-on-first-use entry alongside Run keys, scheduled tasks, WMI subscriptions and drivers, and the first sweep records what exists without calling anything new. An account created afterwards is `CRITICAL` when it is an enabled administrator, `HIGH` when it is an enabled standard user and `MEDIUM` when it is disabled; an existing account added to Administrators is reported as a modification with the same `CRITICAL` finding, which is the local half of T1136.001. The Persistence page's category filter includes the new category and the accounts appear in the same list and change digest. Building it exposed and fixed two defects, and the feature deliberately records account names and group membership only.
+
+## 0.1.43 — 2026-11-22
+
+DNS baselines remember *when* a name was first seen. `DomainBaseline` stores SHA-256 hashes plus a first-seen and last-seen date, so the file on disk is still not a browsing history. At capacity it now evicts the least recently resolved name, breaking ties by hash, instead of saving an arbitrary `Take(20_000)` subset; that subset was the defect behind a DGA-like name alerting, dropping out and alerting again. The first capture remains a baseline and calls nothing new, and first sighting is shown on the DNS route.
+
+## 0.1.42 — 2026-11-22
+
+A connection is now described by more than its country. Spamhaus **ASN-DROP** names autonomous systems Spamhaus says should not be routed, is downloaded whole over HTTPS, parsed by a strict NDJSON parser and matched entirely offline. The listing is attached to every established TCP connection rather than only to rows that already matched an indicator, so a clean address on a listed network is visible for what it is; the Network page appends `ASN-DROP: <name>` and the case file records it.
+
+## 0.1.41 — 2026-11-22
+
+A rollback that cannot restore now says so. The update helper replaces every package file through `StagedUpdateApplier` and restores each touched file in reverse when a step fails, but that restore can itself be refused by another process holding the file. 0.1.39 counted those files and nothing reached the branch; the dialog still said "restored where possible" with no number. The counts now produce one factual sentence in `StagedUpdateApplyReport.Describe()`.
+
+## 0.1.40 — 2026-11-21
+
+The retention summary now mentions evictions. The read computed the evicted total one way and then handed an empty list to the code that writes the warnings, so the number was right and the sentence was missing. Storage that is actually managed — quarantine, caches and downloaded updates — reports its own retention where it is managed.
+
+## 0.1.39 — 2026-11-21
+
+A provable update rollback. `StagedUpdateApplier` in Core now owns the replacement step: every relative path is resolved and checked against the install, staging and backup roots and duplicates or missing staged files are refused before anything is written; existing destinations are backed up before the new bytes go in; and a failure restores each touched file in reverse. The step that could previously only be reasoned about can now be run in a test.
+
+## 0.1.38 — 2026-11-21
+
+Portable preferences export and import. Settings → **Storage & cache** gains a **Portable preferences** row with **Export…** and **Import…**, writing one `Downpour-preferences-<date>.dpnb` file containing the eight local appearance and alert switches (`RainEffectsEnabled`, `ReduceMotion`, `AutoStormCycle`, `NotificationsEnabled`, `MinimizeToTray`, `SoundAlarmEnabled`, `SoundAlarmIncludesHigh`, `RansomwareContentSampling`). `PortableSettingsBundle` was the last tested Core shape without a producer.
+
+## 0.1.37 — 2026-11-20
+
+A weekly summary written from the alert store. `WeeklyDigest` was a tested shape with no producer; the service now writes one Markdown file per ISO week to `%LOCALAPPDATA%\DownpourNext\reports\weekly-<ISO year>-W<week>.md`, at start + 2 minutes and then every 6 hours, and only after channel readability has been recorded for seven days so a fresh install is never described as a quiet week. The file is written to a temporary name and moved into place, is readable only by the current user, and is capped at 40 lines / 32 KiB.
+
+## 0.1.36 — 2026-11-20
+
+The two TCP listener enumerations are compared. The capture reads the managed `GetActiveTcpListeners()` list and the native `GetExtendedTcpTable(TCP_TABLE_OWNER_PID_LISTENER)` table, both keyed on `IPEndPoint.ToString()` so a difference is a real difference in the enumeration. One to ten one-sided endpoints produce one warning naming at most three; more than ten is treated as a view mismatch and stays silent.
+
+## 0.1.35 — 2026-11-20
+
+First-run guidance on the Dashboard. A new install is legitimately quiet, which reads as "it does not work". A **Setup** card under the sensor status card advances as feeds arrive and alerts start watching, and it distinguishes a first download that did not finish from the expected quiet of a working install.
+
+## 0.1.34 — 2026-11-20
+
+IDN and lookalike names in the DNS cache view. `mіcrosoft.com` with a Cyrillic `і` is a different domain from `microsoft.com`, and name-based blocks do not catch it. The resolver-cache capture now assesses every cached name through `DomainConfusables.Describe`, a bounded inventory wrapper around the tested `Assess`: empty, whitespace, over-253-character and unparseable names return nothing instead of throwing, so one hostile cache entry cannot fail the capture.
+
+## 0.1.33 — 2026-11-20
+
+The update staging journal is wired into the updater and its standalone helper. `UpdateJournalStore` persists the existing `UpdateStagingJournal` state machine, so a staged update that is interrupted can be identified and resumed or discarded rather than re-planned from scratch. No screen or detection rule changed.
+
+## 0.1.32 — 2026-11-20
+
+No runtime behaviour changed in this build. It adds the **offline alert replay gate** that release verification now runs: the alert store's event-to-alert identity moved into Core as `AlertProjection.DedupKey`, so recorded event batches can be replayed against the current projection and compared with `AlertReplayDiff`.
+
+## 0.1.31 — 2026-11-20
+
+Exploit mitigations are per image and now visible. The Hardening page checks machine-wide settings; none of them shows whether a browser was built with Control Flow Guard, whether a mail client still loads non-Microsoft DLLs, or whether an editor allows dynamically generated executable memory. The sensor reads six per-image controls with `GetProcessMitigationPolicy`, reports one row per image rather than one per process, and treats a refused read as an unreadable control rather than as exposure.
+
+## 0.1.30 — 2026-11-20
+
+A quiet rule and a blind rule are no longer the same thing. An event-ID rule that cannot read its channel produces exactly the same result as a rule that is working and finding nothing. Every capture now records whether each of the seven allow-listed channels could be opened, and the alert snapshot carries an `AlertRuleCoverageSummary` built by `RuleCoverageMap`, so Alerts can say a channel is unreadable instead of implying it is quiet.
+
+## 0.1.29 — 2026-11-20
+
+Listening ports name their owning process. The service resolves each listener's owner from the Windows TCP owner tables (`GetExtendedTcpTable` with `TCP_TABLE_OWNER_PID_LISTENER`) for IPv4 and IPv6 from the same table snapshot rather than a per-port query; each entry carries optional `OwningProcessId` and `ProcessName` and the Network page shows a `PROCESS` column. Image-name lookups are capped at 128 per snapshot.
+
+## 0.1.28 — 2026-11-20
+
+Listening ports on the Network page. The service snapshot carries a bounded list of up to 64 TCP listeners with local endpoint, address scope and port, and the page counts how many appeared after it was opened so a port that shows up while you watch is visible without a diff. It is read-only and, in this version, has no process attribution.
+
+## 0.1.27 — 2026-11-19
+
+Service and driver inventories are compared against a second view of the same data. The services inventory enumerates the Service Control Manager and the `Services` registry key independently and adds a bounded warning naming up to three of the 1-10 entries that exist in only one view, worded as a consistency anomaly and never as proof of tampering; more than 10 differences is treated as a view mismatch and stays silent. The driver inventory does the same for running driver services. This release also fixed a desktop crash and added the route smoke harness.
+
+## 0.1.26 — 2026-11-19
+
+Suppressions became visible and reversible, and detection continuity became a stated fact. Alerts lists active false-positive suppressions with their confirmation count, hidden-match count and expiry, and **Re-arm** clears the rule and reopens the alerts it hid. Per-channel event-log cursors are stored only after a successful ingest and can never rewind; on start each cursor is compared with the log's oldest surviving record, so a rolled-out or cleared window becomes a warning instead of a silent gap, a cleared channel that restarts its numbering is re-baselined, and a backwards clock jump of more than five minutes is reported. Pruning records evictions per day and the snapshot carries retained, capacity, oldest and eviction counts. Clicking an alert opens a "why this fired" explanation that names the rule, channel, record, first/last seen, occurrence count, unavailable evidence and the boundary that set the severity, and states plainly that no confidence score is inferred.
+
+## 0.1.25 — 2026-11-19
+
+Alerts groups repeated findings: rows that share a source and subject collapse into one line with severity, count and time span, and a Filter button narrows the list to that exact finding without touching individual triage state. Investigation draws an evidence graph for a correlation finding from the snapshot already loaded; it is bounded and never persisted. Persistence review reports added and removed autostart, scheduled-task and driver entries rather than only what the service baseline can see. False-positive suppressions expire after 90 days, every match a suppression hid is counted, and re-arming clears the count.
+
+## 0.1.24 — 2026-11-19
+
+The threat catalog became honest about which sources still work. Every catalogued endpoint was exercised end to end (download plus strict parse) rather than assumed to work; six **TweetFeed** CC0 lists were added for malicious and corroborated domains and IPs, full URLs and SHA-256 hashes; `threatfox`, `urlhaus` and `malwarebazaar` answer HTTP 410 without a free abuse.ch `Auth-Key` and PhishTank redirects to an expiring signed CDN URL, so those four are retired — still catalogued so historical alerts keep their source name, but never downloaded, cached or listed. A malformed URL can no longer escape the parser as `IndexOutOfRangeException`, and URL-column CSV parsing handles quoted fields containing commas so a URL cannot shift the host column.
+
 ## 0.1.23 — 2026-10-19
 
 Full HaGeZi domain coverage replaces the mini subset, with compact exact indexing and complete local feed pagination. Source publication age is distinct from download age; expired and historical network data remains browsable but is excluded from current matching. Preserves complete source IDs for overlapping matches and rejects results from obsolete index generations. Malformed manual URL lookups fail safely. The update installer requires complete successful searches before downloading/installing and no longer reports an incomplete search as no updates. See RELEASE_0.1.23.md for verification and limits.

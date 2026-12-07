@@ -1,6 +1,8 @@
 # Downpour Next 0.1.45
 
-Released 2026-12-03. The release commit is the one tagged `v0.1.45`.
+Packaged 2026-12-03; the release commit is the one tagged `v0.1.45`. Publishing is still pending the elevated
+packaged smoke, and the package must be rebuilt at the release commit because the 2026-12-07 native-import hardening
+landed after it was built.
 
 ## Changes since v0.1.44
 

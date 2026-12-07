@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-03",
+  "updatedAt": "2026-12-07T00:00:00Z",
   "agents": [
     {
       "id": "codex-primary",
@@ -225,6 +225,14 @@
       "status": "idle",
       "heartbeatUtc": "2026-12-03T17:30:00Z",
       "notes": "DN-119 complete: the clock catalogue is now 100 styles (one per theme) in Visuals/VisualClock.cs, with indices 0-7 unchanged so stored preferences keep their clock; VisualPresentation only forwards. Verified offscreen for all 100 styles (nothing painted outside the plate, every style visible); Debug build 0/0, 1597 tests pass. Not verified by hand: the monitor, the fullscreen overlay, the packaged Release build. Handoff recorded in SHARED_CONTEXT.md, WORK_QUEUE.json and TODO.md. v0.1.45 is rebuilt from eac680c and packaged (1,597 Release tests, zip sha256 8a80f2ce...); only the elevated packaged smoke is left, and two UAC approvals timed out unattended."
+    },
+    {
+      "id": "buffy-project-pass",
+      "role": "agent",
+      "taskId": "DN-120",
+      "status": "idle",
+      "heartbeatUtc": "2026-12-07T00:00:00Z",
+      "notes": "DN-120 complete: pinned every system P/Invoke to the System32 search path (139 declarations, 40 files, CA5392), kept the bundled yara_x_capi helper on its own resolver, added the idempotent tools/ci/harden-dllimports.py check and wired it into run-gates.ps1. Whole-project analysis written to docs/ANALYSIS_2026-12-07.md; changelog backfilled 0.1.24-0.1.45; README and SECURITY.md corrected. Debug build 0 warnings/0 errors and the full suite green after the change. Not verified: no packaged or elevated run; the v0.1.45 package predates this change and must be rebuilt before publishing."
     }
   ]
 }

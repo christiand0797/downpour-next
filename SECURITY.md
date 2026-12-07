@@ -12,6 +12,7 @@ Downpour Next is security-sensitive software. The repository is public and does 
 - Feed and rule inputs are untrusted. Require TLS, size/time limits, parser hardening, signature/integrity verification where available, and provenance metadata.
 - Quarantine and evidence require integrity manifests, access control, bounded storage, collision handling, verified restore, and recovery procedures.
 - Actions require policy authorization, operator preview where appropriate, audit records, bounded execution, a safe failure path, and tested rollback where possible.
+- Native imports resolve from System32 only. Every `DllImport` of a system DLL carries `[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]`, because a portable build is normally extracted into a user-writable folder and the default order would let a planted `pdh.dll`, `psapi.dll`, `tbs.dll` or `cfgmgr32.dll` load in place of the Windows one. A bundled native library (currently only the YARA-X helper) keeps the application-directory order and is loaded explicitly through `NativeLibrary.SetDllImportResolver`; never change that without re-checking the loader. `tools/ci/harden-dllimports.py` reports (and can apply) the pins, and analyzer rule CA5392 flags any new import that omits one.
 - Dependencies and GitHub Actions are supply-chain inputs. Pin versions, review updates, keep secrets out of CI, and generate an SBOM before release.
 
 ## User-approved data handling (2026-10-07)

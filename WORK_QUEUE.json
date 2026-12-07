@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-03",
+  "updatedAt": "2026-12-07T00:00:00Z",
   "tasks": [
     {
       "id": "DN-001",
@@ -2364,8 +2364,7 @@
         "Build and tests pass and no visual quality is reduced"
       ],
       "notes": "Done 2026-12-03: Digital, Analog, Nixie, Sci-Fi plus Steampunk, Flip, Binary and Matrix; a constant low-alpha plate owns a fixed top-centre zone, and the track title and right-hand readouts are trimmed to the columns beside it (cached per title/source). The style is saved in AppPreferences.VisualsClockStyle and the bottom hint names it. Per-frame allocations cut: reused stroke paints in the beat halo, two solid steps instead of a per-bar reflection shader, reused LED paints, clock strings formatted once per second. Verified with a throwaway offscreen harness that renders one PNG per style at 960 x 540 with a 47-character title, inspected at 4x; Debug build 0/0 and 1597 tests pass; the Debug app runs the Visuals route live (UI Automation STATUS Live). The monitor canvas was not viewed by hand and the packaged Release build was not run."
-    }
-    ,
+    },
     {
       "id": "DN-119",
       "title": "One hundred clock styles, one for every theme",
@@ -2385,6 +2384,26 @@
         "Build and tests pass and no visual quality is reduced"
       ],
       "notes": "Done 2026-12-03: the clock moved to Visuals/VisualClock.cs with 100 styles. Indices 0-7 stay Digital, Analog, Nixie, Sci-Fi, Steampunk, Flip, Binary and Matrix so stored preferences keep the same clock; the rest add five digital/analog/Nixie/Sci-Fi/Steampunk/Flip treatments, four binary/Matrix/Roman, four seven-segment skins, four dot-matrix inks, four orbit, BCD bar, word, Morse, hex, sundial, gauge and compass builds, four progress rings, two stacked builds and four neon signs. VisualPresentation forwards ClockStyle/CycleClockStyle/ClockStyleNames and calls VisualClock.Draw; the plate, zone trimming and photosafety are unchanged. Verified with a throwaway offscreen harness that links VisualClock.cs, renders all 100 styles at 960 x 540 and checks every frame: no style paints outside the 216 x 74 plate and each one has visible ink; two weak styles were fixed from the renders and the harness montage crop was corrected. Debug build 0/0, 1597 tests pass. Not verified: the styles on the monitor, the fullscreen overlay and the packaged Release build."
+    },
+    {
+      "id": "DN-120",
+      "title": "Pin native imports to System32 and record the whole-project analysis",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "tools/ci/harden-dllimports.py",
+        "tools/ci/run-gates.ps1",
+        "docs/ANALYSIS_2026-12-07.md",
+        "docs/CHANGELOG.md",
+        "SECURITY.md"
+      ],
+      "acceptance": [
+        "Every DllImport of a system DLL declares DefaultDllImportSearchPaths(System32)",
+        "The bundled YARA-X helper keeps its resolver-based loading",
+        "The check is idempotent and fails the gate when a new system import omits the pin",
+        "Build and tests pass and no behaviour changes"
+      ],
+      "notes": "Done 2026-12-07: 139 declarations in 40 files gained [DefaultDllImportSearchPaths(DllImportSearchPath.System32)] (CA5392); src/Downpour.Scanner/YaraX.cs was skipped because its 18 imports name the bundled yara_x_capi library, which is loaded through NativeLibrary.SetDllImportResolver. tools/ci/harden-dllimports.py reproduces the pass, preserves BOM and line endings, and exits non-zero from --check on drift; run-gates.ps1 runs it as a guarded step. Net diff is 157 insertions and 0 deletions. The analyzer histogram at latest-all (1,778 findings on Core) and the deliberate non-changes are recorded in docs/ANALYSIS_2026-12-07.md; the changelog was backfilled for 0.1.24-0.1.45 and the README's uncommitted FULLSCREEN VISUALS wording was corrected. Not verified: no packaged or elevated run, and the v0.1.45 package predates this change."
     }
   ]
 }

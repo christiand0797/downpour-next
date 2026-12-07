@@ -1,5 +1,28 @@
 # Downpour Next TODO
 
+## 2026-12-07: Whole-project analysis and native-import hardening (buffy)
+
+- [x] DN-120: every `DllImport` of a system DLL is pinned to `DllImportSearchPath.System32` (analyzer rule CA5392).
+      139 declarations across 40 files gained the attribute, matching what `AmsiSession` already did for `amsi.dll`.
+      The portable build is normally extracted into a user-writable folder, where the default order would let a planted
+      `pdh.dll`, `psapi.dll`, `tbs.dll` or `cfgmgr32.dll` load in place of the Windows one.
+- [x] `src/Downpour.Scanner/YaraX.cs` was deliberately left alone: it imports the bundled `yara_x_capi` helper through
+      `NativeLibrary.SetDllImportResolver`, and pinning it to System32 would break the scanner. The script skips any
+      import whose DLL name is not a string literal and reports the 18 declarations it skipped.
+- [x] Added `tools/ci/harden-dllimports.py` (idempotent, preserves BOM and line endings) and a guarded
+      **Native import pins** step in `tools/ci/run-gates.ps1` that fails the gate when a new system import omits the pin.
+      The step skips itself when Python is unavailable.
+- [x] Analyzer sweep: `AnalysisLevel=latest-recommended` over the solution reports 0 findings; `latest-all` on
+      `Downpour.Core` reports 1,778 style/validation findings, recorded with the reason each was left alone in
+      `docs/ANALYSIS_2026-12-07.md`.
+- [x] Docs: `docs/CHANGELOG.md` was 22 releases behind; it now carries entries for 0.1.24 through 0.1.45 with the real
+      tag dates. The README no longer calls committed FULLSCREEN VISUALS work "uncommitted", and `SECURITY.md` states the
+      native-import rule and the YARA exception.
+- [ ] Not verified: no packaged run. The v0.1.45 package was built from `64aca76` and therefore **predates this
+      change**; it must be rebuilt before anything is published, and the elevated route/window smoke is still the
+      blocker on publishing at all.
+
+
 ## 2026-12-03: One hundred clock styles, one per theme (buffy)
 
 - [x] DN-119: the Visuals clock grew from eight styles to a **one-hundred-style** catalogue, one for every theme.
