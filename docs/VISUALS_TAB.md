@@ -148,7 +148,7 @@ fires on a still scene.
 - **START VISUALS** on the Dashboard opens the Visuals tab and starts the show in one click (it navigates with a
   start flag that the page reads from `NavigationEventArgs.Parameter`). **FULLSCREEN VISUALS**, beside **Update
   Downpour** in the same Dashboard header (committed as a9ae0ae; not in v0.1.44), starts the show and
-  opens the borderless overlay immediately, with no second click; Esc or F11 returns to the page. Also **Start visuals** / **Stop visuals** in the tab; **Next theme**;
+  opens the borderless overlay immediately, with no second click; Esc or F11 returns to the page. Also **Start visuals** / **Stop visuals** in the tab; **Fullscreen** (the on-screen twin of F11: it starts the show if it is stopped, then opens the overlay; F11 or Esc returns); **Next theme**;
   theme picker ("All themes · shuffle" by default). **N** / **P**, or the right / left arrow keys, move the
   selection by one theme and wrap across the 100 themes (shuffle stays a picker choice) in the tab and
   inside the fullscreen overlay; **Next theme** does the same as N and works while the show is stopped;

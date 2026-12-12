@@ -36,6 +36,16 @@
                 <ComboBox x:Name="ThemePicker" MinWidth="196" VerticalAlignment="Center" SelectionChanged="ThemePicker_SelectionChanged" />
                 <Button x:Name="NextThemeButton" Content="Next theme" Click="NextTheme_Click" />
                 <Button x:Name="StartButton" Content="Start visuals" Click="Start_Click" Style="{StaticResource AccentButtonStyle}" />
+                <Button
+                    x:Name="FullscreenButton"
+                    Click="Fullscreen_Click"
+                    ToolTipService.ToolTip="Fill the screen with the show (F11). F11 or Esc returns here."
+                    AutomationProperties.Name="Fullscreen visuals">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xE740;" FontSize="14" />
+                        <TextBlock Text="Fullscreen" />
+                    </StackPanel>
+                </Button>
             </StackPanel>
         </Grid>
 

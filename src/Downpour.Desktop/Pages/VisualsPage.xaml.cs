@@ -93,6 +93,21 @@ public sealed partial class VisualsPage : Page, IRouteShortcuts
         StartVisuals();
     }
 
+    /// <summary>
+    /// The on-screen twin of F11: starts the show if it is stopped, then opens the same borderless overlay. It shares
+    /// F11's debounce so a click landing next to a key press cannot open and close the overlay in one go.
+    /// </summary>
+    private void Fullscreen_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isFullscreen) return;
+        var now = Environment.TickCount64;
+        if (now - _lastFullscreenToggle < FullscreenToggleDebounceMilliseconds) return;
+        _lastFullscreenToggle = now;
+
+        if (!_session.Running) StartVisuals();
+        if (_session.Running) EnterFullscreen();
+    }
+
     private void NextTheme_Click(object sender, RoutedEventArgs e) => StepTheme(ThemeCycle.Next);
 
     private void ThemePicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
