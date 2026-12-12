@@ -1,5 +1,18 @@
 # Downpour Next TODO
 
+
+## 2026-12-09: Stable display choice, gate gaps and a Dell launcher (DN-121)
+
+- [x] Display choices survive `\\.\DISPLAYn` renumbering and a moved cable; Settings shows EDID names and cannot throw on a
+  mismatched save.
+- [x] Five fully qualified system imports pinned; the gate recognises both spellings and hosted CI runs it.
+- [x] Two load-sensitive tests made robust to thread-pool starvation.
+- [x] `tools/launch` shortcut, launcher and icon; the shortcut is centred on the Dell and opens Visuals.
+- [ ] Look at Settings > Display on screen and confirm the Dell entry reads `DELL E2422HN` and is selected.
+- [ ] Coordinated .NET 11 package bump so Dependabot #10 and #7 restore (NU1605 on `System.Diagnostics.EventLog` and
+  `Microsoft.Extensions.Logging.Abstractions`).
+- [ ] Decide whether a minimized first show should still hide straight to the tray (see SHARED_CONTEXT 2026-12-09).
+
 ## 2026-12-07: Whole-project analysis and native-import hardening (buffy)
 
 - [x] DN-120: every `DllImport` of a system DLL is pinned to `DllImportSearchPath.System32` (analyzer rule CA5392).

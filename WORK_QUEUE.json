@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-07T00:00:00Z",
+  "updatedAt": "2026-12-09T00:00:00Z",
   "tasks": [
     {
       "id": "DN-001",
@@ -2404,6 +2404,38 @@
         "Build and tests pass and no behaviour changes"
       ],
       "notes": "Done 2026-12-07: 139 declarations in 40 files gained [DefaultDllImportSearchPaths(DllImportSearchPath.System32)] (CA5392); src/Downpour.Scanner/YaraX.cs was skipped because its 18 imports name the bundled yara_x_capi library, which is loaded through NativeLibrary.SetDllImportResolver. tools/ci/harden-dllimports.py reproduces the pass, preserves BOM and line endings, and exits non-zero from --check on drift; run-gates.ps1 runs it as a guarded step. Net diff is 157 insertions and 0 deletions. The analyzer histogram at latest-all (1,778 findings on Core) and the deliberate non-changes are recorded in docs/ANALYSIS_2026-12-07.md; the changelog was backfilled for 0.1.24-0.1.45 and the README's uncommitted FULLSCREEN VISUALS wording was corrected. Not verified: no packaged or elevated run, and the v0.1.45 package predates this change."
+    },
+    {
+      "id": "DN-121",
+      "title": "Stable display choice, gate gaps, flaky-test margins and a one-click Dell launcher",
+      "status": "completed",
+      "priority": "high",
+      "files": [
+        "src/Downpour.Core/DisplayIdentity.cs",
+        "src/Downpour.Desktop/Pages/MonitorLayout.cs",
+        "src/Downpour.Desktop/Pages/DisplayChoices.cs",
+        "src/Downpour.Desktop/Pages/SettingsPage.xaml.cs",
+        "src/Downpour.Desktop/MainWindow.xaml.cs",
+        "src/Downpour.Desktop/Pages/PerformancePage.xaml.cs",
+        "src/Downpour.UpdateHelper/Program.cs",
+        "tools/ci/harden-dllimports.py",
+        ".github/workflows/ci.yml",
+        "tests/Downpour.Tests/DisplayIdentityTests.cs",
+        "tests/Downpour.Tests/SnapshotPipeIntegrationTests.cs",
+        "tests/Downpour.Tests/ThreatDatabaseResilienceTests.cs",
+        "tools/launch/Start-Downpour.ps1",
+        "tools/launch/New-DownpourShortcut.ps1",
+        "tools/launch/DownpourLauncher.ico",
+        "docs/LAUNCHER.md"
+      ],
+      "acceptance": [
+        "A saved window/Visuals display survives Windows renumbering \\\\.\\DISPLAYn and a moved cable",
+        "Legacy device-name saves still match and are upgraded when Settings opens; Settings cannot throw on a mismatched save",
+        "Every system DllImport, including fully qualified spellings, is pinned and the hosted CI job enforces it",
+        "Build 0 warnings/0 errors and the full suite passes",
+        "A desktop shortcut starts the service and opens Visuals on the Dell"
+      ],
+      "notes": "Done 2026-12-09. Root cause of 'not on the Dell': preferences.v1.ini held WindowMonitor=\\\\.\\DISPLAY8 while the Dell is now \\\\.\\DISPLAY2, so the choice read as disconnected and Windows placed the window on the primary Vizio. Choices now save the monitor device-interface path from QueryDisplayConfig (DisplayIdentity matches exact path, then a unique hardware id, then legacy device name) and Settings labels show EDID names. harden-dllimports.py missed [System.Runtime.InteropServices.DllImport(...)]: 5 unpinned imports (GetSystemMetrics, ILCreateFromPathW, ILFree, SHOpenFolderAndSelectItems, MessageBoxW) are now pinned and ci.yml runs the check. Two load-sensitive tests got wider timing margins (stall window 400 ms -> 1.5 s; pipe snapshot budget 15 s -> 60 s). tools/launch adds the shortcut, launcher and icon (docs/LAUNCHER.md); the user's ini was edited to the Dell path with a .bak-20261209 copy. Verified: Debug build clean, full suite, 19 new DisplayIdentity tests, shortcut launch opened the maximized window and Visuals on the Dell (window rect 1912..3848). Not verified: the Settings picker labels on screen, packaged/elevated run."
     }
   ]
 }

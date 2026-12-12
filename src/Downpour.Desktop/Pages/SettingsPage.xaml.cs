@@ -202,11 +202,20 @@ public sealed partial class SettingsPage : Page
     {
         var appChoices = DisplayChoices.ForWindow(AppPreferences.WindowMonitorId);
         AppMonitorPicker.ItemsSource = appChoices;
-        AppMonitorPicker.SelectedItem = appChoices.First(choice => choice.Id == AppPreferences.WindowMonitorId);
+        var appSelected = DisplayChoices.Selected(appChoices, AppPreferences.WindowMonitorId);
+        AppMonitorPicker.SelectedItem = appSelected;
 
         var visualsChoices = DisplayChoices.ForVisuals(AppPreferences.VisualsMonitorId);
         VisualsMonitorPicker.ItemsSource = visualsChoices;
-        VisualsMonitorPicker.SelectedItem = visualsChoices.First(choice => choice.Id == AppPreferences.VisualsMonitorId);
+        var visualsSelected = DisplayChoices.Selected(visualsChoices, AppPreferences.VisualsMonitorId);
+        VisualsMonitorPicker.SelectedItem = visualsSelected;
+
+        // A save that still names the attached monitor the old way (\\.\DISPLAYn, or a port it has since left) is
+        // rewritten to that same monitor's stable id, so the next renumbering cannot lose it. Nothing else changes.
+        if (appSelected.Id.Length > 0 && !string.Equals(appSelected.Id, AppPreferences.WindowMonitorId, StringComparison.OrdinalIgnoreCase))
+            AppPreferences.WindowMonitorId = appSelected.Id;
+        if (visualsSelected.Id.Length > 0 && !string.Equals(visualsSelected.Id, AppPreferences.VisualsMonitorId, StringComparison.OrdinalIgnoreCase))
+            AppPreferences.VisualsMonitorId = visualsSelected.Id;
 
         DisplayState.Text = "";
     }

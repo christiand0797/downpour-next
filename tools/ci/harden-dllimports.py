@@ -21,16 +21,24 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ATTRIBUTE = "[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]"
-PINNED = "[DefaultDllImportSearchPaths"
-DLLIMPORT = re.compile(r"^(?P<indent>\s*)\[DllImport\(")
-SYSTEM_LITERAL = re.compile(r'^\s*\[DllImport\(\s*"')
+# Files that spell the attribute fully qualified usually have no `using System.Runtime.InteropServices;`, so the pin
+# added next to such an import is spelled the same way.
+QUALIFIED_ATTRIBUTE = (
+    "[System.Runtime.InteropServices.DefaultDllImportSearchPaths("
+    "System.Runtime.InteropServices.DllImportSearchPath.System32)]"
+)
+PINNED = re.compile(r"^\[(?:System\.Runtime\.InteropServices\.)?DefaultDllImportSearchPaths")
+QUALIFIER = r"(?P<qualifier>System\.Runtime\.InteropServices\.)?"
+DLLIMPORT = re.compile(r"^(?P<indent>\s*)\[" + QUALIFIER + r"DllImport\(")
+SYSTEM_LITERAL = re.compile(r'^\s*\[(?:System\.Runtime\.InteropServices\.)?DllImport\(\s*"')
+MENTION = re.compile(r"\[(?:System\.Runtime\.InteropServices\.)?DllImport\(")
 
 
 def targets() -> list[pathlib.Path]:
     return [
         path
         for path in sorted(ROOT.glob("src/**/*.cs"))
-        if path.is_file() and "[DllImport(" in path.read_text(encoding="utf-8-sig")
+        if path.is_file() and MENTION.search(path.read_text(encoding="utf-8-sig"))
     ]
 
 
@@ -50,14 +58,14 @@ def already_pinned(lines: list[str], start: int, end: int) -> bool:
         text = lines[cursor].strip()
         if not text:
             continue
-        if text.startswith(PINNED):
+        if PINNED.match(text):
             return True
         break
     for cursor in range(end + 1, min(end + 4, len(lines))):
         text = lines[cursor].strip()
         if not text:
             continue
-        return text.startswith(PINNED)
+        return bool(PINNED.match(text))
     return False
 
 
@@ -89,7 +97,8 @@ def process(path: pathlib.Path, apply: bool) -> tuple[int, int, int]:
         if already_pinned(lines, index, end):
             present += 1
         else:
-            out.append(f"{match.group('indent')}{ATTRIBUTE}")
+            attribute = QUALIFIED_ATTRIBUTE if match.group("qualifier") else ATTRIBUTE
+            out.append(f"{match.group('indent')}{attribute}")
             added += 1
         out.extend(lines[index : end + 1])
         index = end + 1

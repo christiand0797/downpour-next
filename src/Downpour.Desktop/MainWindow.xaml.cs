@@ -454,7 +454,6 @@ public sealed partial class MainWindow : Window
         menuItems.Add(item);
     }
 
-    /// <summary>Navigates to a route by id (used when a notification is clicked).</summary>
     /// <summary>
     /// Moves the maximized shell onto the requested display (1-based, in DisplayArea order) before a route is shown.
     /// A bad index leaves the window where Windows placed it; placement is never worth failing startup over.
@@ -519,9 +518,11 @@ public sealed partial class MainWindow : Window
     private const int SmCySizeFrame = 33;
     private const int SmCxPaddedBorder = 92;
 
+    [System.Runtime.InteropServices.DefaultDllImportSearchPaths(System.Runtime.InteropServices.DllImportSearchPath.System32)]
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern int GetSystemMetrics(int index);
 
+    /// <summary>Navigates to a route by id (used when a notification is clicked).</summary>
     internal bool ShowRoute(string routeId, object? parameter = null)
     {
         if (_closed) return false;
