@@ -31,7 +31,20 @@ public sealed record SystemHealthSnapshot(
     double? GpuPercent = null,
     ulong? GpuDedicatedMemoryBytes = null,
     ulong? GpuSharedMemoryBytes = null,
-    double? ThermalZoneCelsius = null);
+    double? ThermalZoneCelsius = null,
+    ulong? GpuDedicatedLimitBytes = null,
+    IReadOnlyList<GpuProcessUsageSnapshot>? GpuProcesses = null);
+
+/// <summary>One process's GPU work and GPU memory, as Windows GPU Engine and GPU Process Memory counters report it.</summary>
+/// <param name="GpuPercent">The busiest engine instance that belongs to this process.</param>
+/// <param name="Engines">Engine types this process used in the sample (3D, Copy, VideoDecode, Compute).</param>
+public sealed record GpuProcessUsageSnapshot(
+    int ProcessId,
+    string Name,
+    double? GpuPercent = null,
+    ulong? DedicatedMemoryBytes = null,
+    ulong? SharedMemoryBytes = null,
+    IReadOnlyList<string>? Engines = null);
 
 public sealed record PhysicalDiskSnapshot(
     string InstanceName,
