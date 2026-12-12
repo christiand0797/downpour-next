@@ -1,5 +1,22 @@
 # Downpour Next changelog
 
+## Unreleased
+
+A saved display now survives Windows renumbering its monitors. The window and fullscreen-Visuals display choices are
+stored as the monitor's stable device path instead of `\\.\DISPLAYn`, with a fallback for a cable moved to another port; older
+saves still match and are upgraded when Settings opens, and Settings lists monitors by name (DELL E2422HN). Five
+fully qualified system `DllImport`s that the pin check could not see are now pinned to System32, and the hosted CI job
+runs that check. `tools/launch` adds a one-click desktop shortcut with its own icon that starts the sensor service and
+opens Visuals (`docs/LAUNCHER.md`). Two load-sensitive tests were made robust to thread-pool starvation.
+
+The Performance tab now shows GPU work per process. Windows GPU Engine and GPU Process Memory counters give each process
+its GPU percentage (the busiest engine instance, as Task Manager reports it), its dedicated VRAM and shared GPU memory,
+and the engine types it used; the tab lists the top ten, draws VRAM against the adapter's dedicated limit, and adds a GPU
+line to the utilization history and the CSV export. Kernel GPU time, engine clocks, fan speed, power draw, and GPU die
+temperature have no standard read-only Windows counter and are still not collected. The per-core CPU WMI query no longer
+runs inline: a stalled provider used to hold the whole snapshot (and the snapshot pipe) open, and it now has a 750 ms
+wait with a 5 s stall limit, so a stuck query reports per-core CPU as unknown instead.
+
 ## 0.1.45 — packaged 2026-12-03, not yet published
 
 The Visuals clock becomes a catalogue in its own right. It grew from eight styles to **one hundred**, one for every theme, and moved into `Visuals/VisualClock.cs`; `VisualPresentation` forwards `ClockStyle`, `CycleClockStyle` and `ClockStyleNames` and calls `VisualClock.Draw`. Indices 0-7 are unchanged, so a stored `AppPreferences.VisualsClockStyle` still selects the same clock. The ninety-two new styles add five digital, analog, Nixie, Sci-Fi, Steampunk and Flip treatments, four binary, Matrix and Roman treatments, four seven-segment skins, four dot-matrix inks, four orbit, BCD bar, word, Morse, hex, sundial, gauge and compass builds, four progress rings, two stacked builds and four neon signs. Every generator family also gained its own motion and evolution signature, the shared beat halo was replaced by an evolving reactive core (gyro arcs, wobble ring, spectrum spikes) that uses each theme's accent, and audio sync was tightened with a 120 ms beat gap, a 1.25x bass-flux threshold and an 8 ms level attack. N and P (and the arrow keys) change theme in the tab and in the fullscreen overlay, wrapping at both catalogue edges.

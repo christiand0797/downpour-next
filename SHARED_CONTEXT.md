@@ -1,5 +1,57 @@
 # Downpour Next shared context
 
+## 2026-12-12 Performance tab: per-process GPU work (buffy)
+
+- **What was added.** The Performance tab lists GPU work per process, in the form of the `gputaskman` console tool the
+  owner pointed at: each process's GPU percentage (the busiest engine instance, as Task Manager reports it), dedicated
+  VRAM, shared GPU memory, and the engine types used (3D, Copy, VideoDecode, VideoEncode, Compute). The tab shows the top
+  ten with a meter, keeps VRAM in use against the adapter limit when Windows reports one, and adds a GPU line to the
+  utilisation history and a `gpu_percent` column to the CSV export.
+- **Where it lives.** `GpuThermalCounterReader` reads `GPU Engine(*)\Utilization Percentage`,
+  `GPU Process Memory(*)\Dedicated Usage` and `\Shared Usage`; `AggregatePerProcess` groups the counter instances by the
+  `pid_` prefix. `SystemHealthSnapshot` gains `GpuDedicatedLimitBytes` and `GpuProcesses` (bounded to 24 rows by the
+  provider), and `SystemSnapshotClient.IsValidSnapshot` validates both. The tab binds `GpuProcesses` to its own list.
+- **Not available on this PC.** `\GPU Adapter Memory(*)\Dedicated Limit` is missing here, so the VRAM ring has no total
+  and shows bytes only. Kernel GPU time, engine clocks, fan speed, power and GPU die temperature have no standard
+  read-only Windows counter and are still not collected; the sec-tion says so rather than showing a fake number.
+- **WMI bound.** `SystemSnapshotProvider.ReadPerCoreCpuPercent` ran its WMI query inline, and that query stalled inside the
+  test host (21 s, no snapshot, pipe starved). The query now runs on its own task: a pending query is reused, at most
+  750 ms is waited for, and a query stuck for 5 s is abandoned, so per-core CPU reads as unknown instead of holding the
+  whole snapshot and the pipe.
+- **Verified.** Debug build 0 warnings; the full suite passes 1,619 of 1,619 in 45 s (it used to stall for over 20 minutes
+  on the WMI hang). Four live `SystemSnapshotProvider.Capture()` runs returned 24 valid rows with GPU percentages and
+  engine types (3D, Copy) in 17–165 ms on this PC. Per-core CPU reads as unknown while the WMI query stalls. The tab
+  itself was not viewed on screen.
+- **Not done.** No packaged or elevated run, no screenshots, and the release stays at 0.1.45 pending the elevated smoke.
+
+## 2026-12-09 Dell launch, stable display choice and gate gaps (DN-121)
+
+- **Why the app was not on the Dell.** `%LOCALAPPDATA%\DownpourNext\preferences.v1.ini` held
+  `WindowMonitor=\\.\DISPLAY8`, but the Dell E2422HN is now `\\.\DISPLAY2` (the primary is a VIZIO M492i-B2). Windows renumbers GDI
+  device names when monitors reconnect, so the save read as "not connected" and Windows placed the window on the
+  primary. Display choices now save the monitor's device-interface path (`\\?\DISPLAY#DELF135#…`) from `QueryDisplayConfig`;
+  `Core/DisplayIdentity` matches the exact path, then a unique hardware id (cable moved to another port), then a legacy
+  device name. Settings labels show EDID names, upgrade a legacy save that still identifies an attached monitor, and
+  can no longer throw on a case-mismatched save (`DisplayChoices.Selected`). The owner's ini was set to the Dell path; the
+  original is `preferences.v1.ini.bak-20261209`.
+- **Import gate gap.** `harden-dllimports.py` matched only `[DllImport(`, so five fully qualified
+  `[System.Runtime.InteropServices.DllImport(` declarations were unpinned (`GetSystemMetrics`, `ILCreateFromPathW`,
+  `ILFree`, `SHOpenFolderAndSelectItems`, `MessageBoxW`). They are pinned, the script handles both spellings, and the
+  hosted `ci.yml` job now runs `--check` (before, only the self-hosted gate did).
+- **Load-sensitive tests.** `SlowButSteadyDownloadsFinishAndStalledOnesFail` failed from thread-pool starvation (the
+  stall timer fires on a timer thread, the next chunk needs a pool thread); it now runs 80 x 50 ms chunks against a 3 s
+  window and checks the stall on its own 400 ms downloader. The pipe snapshot test's budget is 60 s instead of 15 s.
+- **Launcher.** `tools/launch` adds `Start-Downpour.ps1`, `New-DownpourShortcut.ps1` and `DownpourLauncher.ico`
+  (`docs/LAUNCHER.md`). The `Downpour Next` shortcut is on the owner's Desktop, centred on the Dell through
+  `IFolderView.SelectAndPositionItems`, and opens the Debug build on Visuals. Launched through it, the window opened
+  maximized on the Dell (rect 1912..3848) with Visuals running. The shortcut passes no `--display`, so that placement came from matching the saved stable path: the `QueryDisplayConfig` lookup works on this hardware.
+- **Observed, not changed.** A desktop started with a minimized show state (as from the Claude terminal host) is
+  minimized at first paint and **Minimize to tray** hides it at once; a later cross-process `ShowWindow` restore of that
+  hidden window coincided with the process exiting without a crash log. The launcher passes `-WindowStyle Normal`.
+- **Not done.** Dependabot #10/#7 still need a coordinated .NET 11 bump of every `Microsoft.Extensions.*`/`System.*`
+  package; the Settings picker labels were not inspected on screen; no packaged or elevated run.
+
+
 ## 2026-12-07 whole-project analysis pass (buffy)
 
 - **Native imports are pinned.** Every `DllImport` of a system DLL now carries
