@@ -22,6 +22,8 @@
   on the WMI hang). Four live `SystemSnapshotProvider.Capture()` runs returned 24 valid rows with GPU percentages and
   engine types (3D, Copy) in 17–165 ms on this PC. Per-core CPU reads as unknown while the WMI query stalls. The tab
   itself was not viewed on screen.
+- **Committed.** `dbbc19c` (GPU work and the WMI bound) and `a5a3229` (docs) are on `main`; hosted "Build and test" run
+  49039576975 passed in 3m50s, including the native-import pin step.
 - **Not done.** No packaged or elevated run, no screenshots, and the release stays at 0.1.45 pending the elevated smoke.
 
 ## 2026-12-09 Dell launch, stable display choice and gate gaps (DN-121)
