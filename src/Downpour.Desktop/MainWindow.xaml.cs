@@ -152,6 +152,7 @@ public sealed partial class MainWindow : Window
             if (current is T match) return match;
         }
         return null;
+    }
 
     private void ShellRoot_SizeChanged(object sender, SizeChangedEventArgs e)
     {
