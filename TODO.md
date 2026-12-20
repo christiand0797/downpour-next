@@ -1,5 +1,13 @@
 # Downpour Next TODO
 
+## 2026-12-20 Merged to main and builds updated; stable publish waits on elevated smoke (buffy)
+
+- [x] Committed the Identity Theft tab, threat database refresh and CVE helper fix (`7435c6b`); merged `origin/main` (`9ff14e1`), fixed the merge-only MainWindow brace (`28bbb0e`) and pushed `main` to `origin`.
+- [x] Renumbered the branch's DN-120/DN-121 to DN-124 (ransomware posture) and DN-125 (threat databases/auto-start) because main already used those IDs; DN-122 (CVE helper) and DN-123 (Identity Theft) kept their IDs.
+- [x] Verified after merge: Debug build 0 warnings / 0 errors; 1,790 Debug tests pass; GitHub Actions "Build and test" on `28bbb0e` passed; `Build-Portable.ps1 -Configuration Release` passed (1,790 Release tests) and `Package-Portable.ps1` wrote the unsigned `DownpourNext-win-x64-0.1.45.zip` from `28bbb0e` (local `artifacts/`, not published).
+- [ ] Not published: no tag or GitHub release was created and the packaged route/window smoke was not run. `Test-Portable.ps1`/`Cut-Release.ps1` need an elevated shell and refuse while Downpour.Desktop/Downpour.Service are running; the owner's running apps were left alone. Next step for the owner: close both apps, then run an elevated `Cut-Release.ps1` (or `Test-Portable.ps1`) to publish.
+- [ ] The checkout at `C:\Users\purpl\Desktop\downpour v2` (junction to `D:\Moved\downpour\downpour v2`) was not changed: it is on `f96fda1` with unrelated Visuals WIP, and its running Debug build was not replaced.
+
 ## 2026-12-20 Identity Theft tab checks public breaches and leaked passwords (buffy, DN-123)
 
 - [x] Added the Protection route `identity-theft` ("Identity Theft") with `IdentityTheftPage`: a consented, locally encrypted watch list of up to 10 email addresses/usernames/phone numbers, HIBP breach and paste checks for the selected identifier (paste checks for email addresses only) using the user's HIBP subscription key, and a free password exposure check.
