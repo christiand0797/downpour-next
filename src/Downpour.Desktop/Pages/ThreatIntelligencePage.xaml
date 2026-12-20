@@ -38,7 +38,7 @@
                 <TextBlock Text="Threat Intel Feeds" Style="{StaticResource HudPageTitleStyle}" />
                 <Rectangle Height="2" Fill="{StaticResource HudHeaderRuleBrush}" Margin="0,4,0,2" />
                 <TextBlock Foreground="{StaticResource HudTextDimBrush}" TextWrapping="Wrap" MaxWidth="900" HorizontalAlignment="Left"
-                           Text="Browse and search every downloaded database: abuse.ch ThreatFox, URLhaus, MalwareBazaar and Feodo Tracker, Spamhaus, Emerging Threats, LOLDrivers, phishing and stalkerware lists and more. Searching happens on this PC; nothing is sent anywhere." />
+                           Text="Browse and search every downloaded database: Spamhaus, Emerging Threats, LOLDrivers, URLhaus and phishing host lists, scam and stalkerware lists and more. Saving a free abuse.ch Auth-Key in Settings adds ThreatFox, URLhaus and MalwareBazaar. Searching happens on this PC; nothing is sent anywhere." />
             </StackPanel>
             <Button Grid.Column="1" VerticalAlignment="Top" Click="OpenDatabases_Click">
                 <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE1D3;" FontSize="14" /><TextBlock Text="Database status &amp; matches" /></StackPanel>

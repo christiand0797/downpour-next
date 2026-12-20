@@ -15,6 +15,8 @@ public sealed class ThreatFeedFreshnessTests
     [InlineData("hagezi-tif", "# Last modified: 18 Oct 2026 12:00 UTC\nlisted.example")]
     [InlineData("urlhaus", "# Last updated: 2026-10-18 12:00:00 (UTC) #\n0.0.0.0 listed.example")]
     [InlineData("feodo", "# Last updated: 2026-10-18 12:00:00 UTC #\n2026-10-17,8.8.4.4,443,online,2026-10-18,Botnet")]
+    [InlineData("urlhaus-filter", "# Updated: 2026-10-18T12:00:00Z\n0.0.0.0 listed.example")]
+    [InlineData("phishing-filter", "# Updated: 2026-10-18T12:00:00Z\nlisted.example")]
     public void ProviderPublicationHeadersAreReadWithoutUsingDownloadTime(string id, string payload)
     {
         var parsed = Parse(id, payload);

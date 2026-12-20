@@ -75,6 +75,7 @@ public static class ThreatMatchPlaces
     public const string Dns = "DNS lookup";
     public const string Driver = "Loaded driver";
     public const string Program = "Running program";
+    public const string AutoStart = "Auto-start program";
 }
 
 /// <summary>A running living-off-the-land binary, shown as context (these are normal Windows tools that attackers also abuse).</summary>
@@ -86,7 +87,8 @@ public sealed record ThreatDatabaseCoverage(
     int DriversHashed,
     int ProgramsHashed,
     DateTimeOffset? LastSweepUtc,
-    TimeSpan? LastSweepDuration);
+    TimeSpan? LastSweepDuration,
+    int AutoStartFilesHashed = 0);
 
 public sealed record ThreatDatabaseSnapshot(
     int SchemaVersion,

@@ -35,6 +35,8 @@ dotnet run --project src/Downpour.Service/Downpour.Service.csproj
 dotnet run --project src/Downpour.Desktop/Downpour.Desktop.csproj
 ```
 
+The build copies the bundled sensor service, the elevated fixer and the standalone update helper next to `Downpour.Desktop.exe` (`service\`, `fixer\`, `update-helper\`). The desktop can start the bundled service itself, and the CVE Dashboard's update button, Hardening fixes and the in-app updater find their helper files in a source build too; starting `Downpour.Service` separately is optional.
+
 ## Architecture
 
 - `src/Downpour.Desktop`: WinUI 3 presentation, navigation, and dashboard.

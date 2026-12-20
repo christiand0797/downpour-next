@@ -344,8 +344,8 @@ public sealed class ThreatDatabaseTests : IDisposable
     public async Task PipeServesSnapshotAndLookups()
     {
         var pipe = "Downpour.Test.ThreatDb." + Guid.NewGuid().ToString("N");
-        new ThreatFeedCache(Path.Combine(_folder, "cache")).Write(Feed("feodo"),
-            Utf8($"# Last updated: {DateTimeOffset.UtcNow:yyyy-MM-dd HH:mm:ss} UTC\n\"a\",\"50.16.16.211\",\"443\",\"online\",\"b\",\"QakBot\"\n"), DateTimeOffset.UtcNow);
+        new ThreatFeedCache(Path.Combine(_folder, "cache")).Write(Feed("tweetfeed-ips"),
+            Utf8("50.16.16.211\n"), DateTimeOffset.UtcNow);
         using var service = CreateService(pipe);
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         await service.StartAsync(cts.Token);
@@ -358,7 +358,7 @@ public sealed class ThreatDatabaseTests : IDisposable
                 lookup = await client.LookupAsync("50.16.16.211", cts.Token);
                 if (lookup?.LookupHits is not { Count: > 0 }) await Task.Delay(100, cts.Token);
             }
-            Assert.Equal("Botnet C2 (QakBot)", Assert.Single(lookup!.LookupHits!).Label);
+            Assert.Equal("Community-reported malicious IP", Assert.Single(lookup!.LookupHits!).Label);
             var snapshot = await client.GetSnapshotAsync(cts.Token);
             Assert.NotNull(snapshot?.Snapshot);
             Assert.Null(await client.LookupAsync(new string('a', 3000), cts.Token));

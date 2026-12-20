@@ -53,18 +53,19 @@ public static class ThreatVerdictEngine
 {
     private static readonly HashSet<string> MalwareFeeds = new(StringComparer.Ordinal)
     {
-        "threatfox", "feodo", "malwarebazaar", "urlhaus", "c2intel-ips", "c2intel-domains", "threatview-cobaltstrike", "sigbase-c2",
-        "sigbase-hashes", "mandiant-redteam", "blp-ransomware", "shadowwhisperer-malware", "firehol-webclient",
+        "threatfox", "feodo", "malwarebazaar", "urlhaus", "c2intel-ips", "c2intel-domains", "c2intel-ips-90d", "c2intel-domains-90d",
+        "c2intel-dns-domains", "threatview-cobaltstrike", "sigbase-c2", "sigbase-hashes", "mandiant-redteam", "urlhaus-filter",
+        "shadowwhisperer-malware", "firehol-webclient",
     };
     private static readonly HashSet<string> ReputationFeeds = new(StringComparer.Ordinal)
     {
         "spamhaus-drop", "spamhaus-drop-v6", "et-compromised", "firehol-level1", "ipsum", "cins", "greensnow", "blocklist-de",
-        "et-block", "firehol-level2", "firehol-level3", "firehol-abusers", "dshield", "bruteforceblocker", "ipsum-5",
+        "et-block", "firehol-level2", "firehol-level3", "firehol-abusers", "firehol-abusers30", "dshield", "bruteforceblocker", "ipsum-5",
         "threatview-ip", "threatview-domain", "phishing-db-ip",
     };
     private static readonly HashSet<string> PhishingFeeds = new(StringComparer.Ordinal)
-        { "phishing-army", "openphish", "hagezi-tif", "cert-pl", "blp-scam", "scamblocklist", "spam404", "nocoin", "blp-crypto",
-          "blp-phishing", "blp-fraud", "phishing-db-domain" };
+        { "phishing-army", "phishing-filter", "openphish", "hagezi-tif", "cert-pl", "blp-scam", "scamblocklist", "spam404", "nocoin", "blp-crypto",
+          "blp-phishing", "blp-fraud", "phishing-db-domain", "shadowwhisperer-scam" };
     // This source reports full URLs, while our local DNS/connection observation identifies only their hosts.
     private static readonly HashSet<string> UrlHostFeeds = new(StringComparer.Ordinal) { "threatview-url" };
     /// <summary>Mercenary-spyware and stalkerware infrastructure: specific to spying, so weighted like stalkerware.</summary>
@@ -90,6 +91,7 @@ public static class ThreatVerdictEngine
             return new(ThreatVerdicts.Blocked, 2, "LOW", reasons);
         }
         if (e.Place is ThreatMatchPlaces.Program) return Program(e, feeds, reasons);
+        if (e.Place is ThreatMatchPlaces.AutoStart) return AutoStart(e, feeds, reasons);
 
         int score;
         if (feeds.Any(f => SpywareFeeds.Contains(f.Id))) { score = 60; reasons.Add("Stalkerware and mercenary-spyware server lists are specific to spying tools."); }
@@ -180,6 +182,19 @@ public static class ThreatVerdictEngine
             reasons.Add($"The file is validly signed{(e.Signer is { Length: > 0 } signer ? $" by {signer}" : "")}; signed malware exists, but double-check before acting (-15).");
         }
         if (IsUserWritable(e.ProgramPath)) reasons.Add("It runs from a user-writable folder.");
+        return Finish(score, feeds, reasons, critical: true);
+    }
+
+    private static ThreatAssessment AutoStart(ThreatEvidence e, ThreatFeedDefinition[] feeds, List<string> reasons)
+    {
+        reasons.Add("Exact SHA-256/SHA-1/MD5 match on a file that a Windows auto-start entry launches. It was not among the running processes checked at the same sweep.");
+        var score = 90;
+        if (e.Signed == true)
+        {
+            score -= 15;
+            reasons.Add($"The file is validly signed{(e.Signer is { Length: > 0 } signer ? $" by {signer}" : "")}; signed malware exists, but double-check the auto-start entry before acting (-15).");
+        }
+        if (IsUserWritable(e.ProgramPath)) reasons.Add("It is stored in a user-writable folder.");
         return Finish(score, feeds, reasons, critical: true);
     }
 

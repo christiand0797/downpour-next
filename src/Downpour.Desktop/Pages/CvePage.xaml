@@ -88,7 +88,7 @@
             </ListView.ItemTemplate>
             <ListView.Footer>
                 <TextBlock x:Name="FooterText" Padding="12" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}" TextWrapping="Wrap"
-                           Text="&#x201C;Likely missing&#x201D; means a Windows flaw was added to the catalog after the newest update on this PC; it is an estimate, not proof. Installed-app matches compare product names only. Click any entry for CISA&#x2019;s required action, deadline, exploit probability (EPSS) and advisories. Downpour does not install patches itself." />
+                           Text="&#x201C;Likely missing&#x201D; means a Windows flaw was added to the catalog after the newest update on this PC; it is an estimate, not proof. Installed-app matches compare product names only. Click any entry for CISA&#x2019;s required action, deadline, exploit probability (EPSS) and advisories. Install updates now asks Windows for permission, then installs pending Windows updates through Windows Update; Downpour never restarts the PC." />
             </ListView.Footer>
         </ListView>
     </Grid>

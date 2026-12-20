@@ -1,3 +1,4 @@
+using Downpour.Core;
 using Downpour.Service;
 
 // Scheduled automatic release of host isolation (registered by HostIsolationExecutor). Exactly one fixed switch,
@@ -44,6 +45,9 @@ builder.Services.AddSingleton(WeeklyDigestWriter.CreateForCurrentUser());
 builder.Services.AddSingleton(SensorSettingsStore.CreateForCurrentUser());
 builder.Services.AddSingleton(IntelKeyStore.CreateForCurrentUser());
 builder.Services.AddSingleton(IntelResultStore.CreateForCurrentUser());
+builder.Services.AddSingleton(IdentityWatchStore.CreateForCurrentUser());
+builder.Services.AddSingleton<HibpClient>();
+builder.Services.AddSingleton<IdentityWatchManager>();
 builder.Services.AddSingleton(QuarantineVault.CreateForCurrentUser());
 builder.Services.AddSingleton<QuarantineExecutor>();
 builder.Services.AddSingleton<ActionConsentStore>(_ => new ActionConsentStore());
@@ -97,6 +101,7 @@ builder.Services.AddHostedService<RemoteAccessPipeWorker>();
 builder.Services.AddHostedService<SensorSettingsPipeWorker>();
 builder.Services.AddHostedService<IntelLookupWorker>();
 builder.Services.AddHostedService<IntelPipeWorker>();
+builder.Services.AddHostedService<IdentityWatchPipeWorker>();
 builder.Services.AddHostedService<QuarantineActionPipeWorker>();
 builder.Services.AddHostedService<ProcessTerminationActionPipeWorker>();
 builder.Services.AddHostedService<FirewallActionPipeWorker>();

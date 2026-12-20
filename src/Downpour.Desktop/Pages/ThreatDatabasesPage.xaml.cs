@@ -120,8 +120,8 @@ public sealed partial class ThreatDatabasesPage : Page
 
         ConnectionsText.Text = s.Coverage.ConnectionsChecked.ToString("N0");
         DomainsText.Text = $"{s.Coverage.DomainsChecked:N0} DNS names checked";
-        FilesText.Text = (s.Coverage.DriversHashed + s.Coverage.ProgramsHashed).ToString("N0");
-        FilesDetail.Text = $"{s.Coverage.DriversHashed:N0} drivers · {s.Coverage.ProgramsHashed:N0} programs";
+        FilesText.Text = (s.Coverage.DriversHashed + s.Coverage.ProgramsHashed + s.Coverage.AutoStartFilesHashed).ToString("N0");
+        FilesDetail.Text = $"{s.Coverage.DriversHashed:N0} drivers · {s.Coverage.ProgramsHashed:N0} programs · {s.Coverage.AutoStartFilesHashed:N0} auto-start";
         SweepText.Text = s.Coverage.LastSweepUtc is { } sweep ? sweep.ToLocalTime().ToString("HH:mm:ss") : "pending";
         SweepDetail.Text = s.Coverage.LastSweepDuration is { } took ? $"took {took.TotalSeconds:0.0} s · repeats every 5 min" : "first sweep is running";
 

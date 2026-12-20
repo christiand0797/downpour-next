@@ -9,7 +9,7 @@ namespace Downpour.Core;
 public sealed class ThreatDatabaseClient(string pipeName = ThreatDatabaseClient.PipeName)
 {
     public const string PipeName = "Downpour.ThreatDatabases.v1";
-    public const int MaximumFeedProvenanceLength = 64 * 33 - 1;
+    public const int MaximumFeedProvenanceLength = 96 * 33 - 1;
 
     /// <summary>Why the last request returned null, in words a person can act on; null after a success.</summary>
     public string? LastFailure { get; private set; }
@@ -83,8 +83,9 @@ public sealed class ThreatDatabaseClient(string pipeName = ThreatDatabaseClient.
         && (r.Browse is null || r.Browse.Count <= 500 && r.BrowseOffset + r.Browse.Count <= r.BrowseTotal && r.Browse.All(b => b is not null && Text(b.Value, 253) && Text(b.Type, 16) && Text(b.Label, 200)));
 
     public static bool IsValid(ThreatDatabaseSnapshot s) =>
-        s is { SchemaVersion: 1 } && s.Feeds is { Count: <= 64 } && s.Matches is { Count: <= 300 } && s.Lolbins is { Count: <= 64 }
-        && s.Connections is { Count: <= 400 } && s.Warnings is { Count: <= 32 } && s.Coverage is not null && s.TotalIndicators >= 0
+        s is { SchemaVersion: 1 } && s.Feeds is { Count: <= 96 } && s.Matches is { Count: <= 300 } && s.Lolbins is { Count: <= 64 }
+        && s.Connections is { Count: <= 400 } && s.Warnings is { Count: <= 32 } && s.TotalIndicators >= 0
+        && s.Coverage is { ConnectionsChecked: >= 0, DomainsChecked: >= 0, DriversHashed: >= 0, ProgramsHashed: >= 0, AutoStartFilesHashed: >= 0 }
         && s.Feeds.All(f => f is not null && Text(f.Id, 32) && Text(f.Name, 64) && Text(f.Provider, 64) && Text(f.Kind, 16) && Text(f.Purpose, 300)
             && Text(f.License, 64) && Text(f.Homepage, 128) && Text(f.State, 16) && f.Entries >= 0 && f.Bytes >= 0 && (f.Error is null || Text(f.Error, 300))
             && ValidFreshness(f, s.CapturedAtUtc))
@@ -115,7 +116,7 @@ public sealed class ThreatDatabaseClient(string pipeName = ThreatDatabaseClient.
     {
         if (!Text(value, MaximumFeedProvenanceLength)) return false;
         var ids = value!.Split(',');
-        return ids.Length <= 64 && ids.All(id => id.Length is > 0 and <= 32 && id.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'))
+        return ids.Length <= 96 && ids.All(id => id.Length is > 0 and <= 32 && id.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'))
             && ids.Distinct(StringComparer.Ordinal).Count() == ids.Length;
     }
 }

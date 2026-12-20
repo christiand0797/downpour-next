@@ -48,12 +48,11 @@ internal static class PortableUpdateInstaller
             var manifest = new StagedUpdateManifest(check.Release.Tag, new Dictionary<string, string>(hashes, StringComparer.OrdinalIgnoreCase));
             await File.WriteAllTextAsync(Path.Combine(stateRoot, "manifest.json"), JsonSerializer.Serialize(manifest), cancellationToken).ConfigureAwait(false);
 
-            var helperSource = Path.Combine(installRoot, "update-helper", "Downpour.UpdateHelper.exe");
-            if (!File.Exists(helperSource)) throw new InvalidOperationException("The package is missing its standalone update helper. Download and extract the latest portable package once, then retry in-app updates.");
+            var helperSourceDirectory = Path.Combine(installRoot, "update-helper");
+            if (!File.Exists(Path.Combine(helperSourceDirectory, "Downpour.UpdateHelper.exe"))) throw new InvalidOperationException("The package is missing its standalone update helper. Download and extract the latest portable package once, then retry in-app updates.");
             var helperDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DownpourNext", "update-helper");
-            Directory.CreateDirectory(helperDirectory);
             var helperPath = Path.Combine(helperDirectory, "Downpour.UpdateHelper.exe");
-            File.Copy(helperSource, helperPath, overwrite: true);
+            UpdateHelperFiles.Copy(helperSourceDirectory, helperDirectory);
             UpdateJournalStore.Advance(journalPath, UpdateState.Staged, DateTimeOffset.UtcNow,
                 $"{hashes.Count} files staged for {check.Release.Tag}.");
 

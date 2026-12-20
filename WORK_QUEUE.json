@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "updatedAt": "2026-11-29",
+ "updatedAt": "2026-12-20",
  "tasks": [
   {
    "id": "DN-001",
@@ -260,7 +260,7 @@
     "Service lifecycle and least privilege documented",
     "Upgrade, rollback, uninstall, and data recovery checked"
    ],
-   "notes": "User-reported laptop update rollback was root-caused: a trailing-separator path check rejected destinations; the old helper also ran from the executable it needed to replace. Fixed in v0.1.12 from source commit bed15ca using an external self-contained helper, canonical relative-path containment, detailed errors/logs, and safe retry cleanup. Release build 0 warnings/errors, 107 tests pass. Disposable v0.1.11-to-v0.1.12 package apply completed; Desktop/service/helper SHA-256s matched the target package and the updated app relaunched. Latest stable v0.1.12 size 196,706,743, SHA-256 C696A091F78E43EA1B663716B25DEF0500533342E22C79F1C0554575D7B19FA5. v0.1.10/v0.1.11 need a one-time manual extraction of v0.1.12. Still required: laptop Update button click-through, locked-file/recovery injection, independent signed update provenance, signed installer/rollback/uninstall.\n\nProgress by opencode agent:\n- Verified all ReleaseUpdateClientTests (10/10 pass) and UpdatePathPolicyTests (2/2 pass)\n- Confirmed PortableUpdateInstaller flow: Update button \u2192 CheckAsync \u2192 DownloadVerifiedPackageAsync \u2192 ExtractToStage \u2192 copy helper to %LOCALAPPDATA%\\DownpourNext\\update-helper \u2192 launch helper with installRoot, parentPID, version \u2192 helper waits for parent exit, waits for bundled service, validates manifest/hashes, backs up files, applies staged files atomically, restarts app\n- Update button click-through: UpdateButton_Click in HomePage.xaml.cs calls PortableUpdateInstaller.CheckAndStageAsync with progress reporter; UI disables button, shows progress messages, handles errors with tooltip\n- Build verified: Release build 0 warnings/errors, 144 tests pass; self-contained publish works but requires Windows App Runtime framework on target (SelfContained=true only bundles .NET runtime)\n- MSIX packaging already enabled in project (EnableMsixTooling=true, win-x64.pubxml profile)\n- Signed installer requirements: Authenticode certificate for .exe signing, MSIX package signing, Windows App SDK framework package signing; currently unsigned portable bundle only suitable for local testing\n- Next: research code signing certificate options (EV vs standard), MSIX packaging with signed package, test update flow on clean Windows install | 2026-10-07 codex-primary claimed release continuation: owner explicitly authorized building and pushing the latest GitHub release. Package v0.1.16 from committed badcf28 plus reconciled handoff docs in a new clean detached checkout under artifacts; run restore/Release build/tests, desktop/service/scanner smoke, zip/content/hash/version checks, publish and verify GitHub digest. Do not include unverified DN-008/AntiStalker drafts.\n2026-10-07 codex-primary: code 1f7f539 adds Settings process/firewall/USB policy switches; 3f62c5d fixes portable PRI startup and embedded version. Debug clean, 879 working-tree tests pass. Final committed Release package pending; no v0.1.16 publication yet. Preserve all pre-existing drafts.\nFinal package verified at ffc241d: 856 committed Release tests, 879 working-tree Debug tests, final desktop/service/scanner smoke passed (179 YARA rules); 1062 ZIP entries verified, expanded bytes 660142004, ZIP bytes 259810553, SHA256 36503A9AEB68F67E763F13F4DACFC76C7161163F04A1C146FB071CBF085059EA. SBOM 52 runtime components. GitHub publication pending; task remains in_progress for signing/installer/recovery acceptance.\nPublished v0.1.16 at 2026-10-07T20:48:03Z; tag ffc241d; remote latest, ZIP/SBOM/checksum sizes and SHA256 digests verified. Main pushed through 5a5984a. Overall signing/installer/recovery work remains open.\nv0.1.17 packaging now claimed for e8ce959 CIS slice; clean Release build in progress. No v0.1.17 publication yet.\nv0.1.17 package fully verified at e8ce959: clean Release build zero warnings/errors, 870 tests pass; native lifecycle/YARA smoke pass; actual integrity inspector matches 1061 manifest files and live review/report works with visible partial health. ZIP 259783061 bytes, SHA256 B035C921C7F9A1BF1DB7222448EEECD6C3C5E43932A6F60B9BC8C77FA843DBB2; 1062 archive entries verified. Publication next.\nPublished/verified v0.1.17 at 2026-10-07T21:08:25Z. Tag e8ce959; latest endpoint and all ZIP/SBOM/checksum digests/sizes match; ZIP uploaded application/zip. Main pushed through 793725a plus final handoff docs. Exact files/commits/commands/results/failures/next task in docs/CONTINUATION_HANDOFF_2026-10-07.md. codex-primary idle; overall signing/installed-service/admin/recovery acceptance remains open. | codex-primary resumes after owner handoff at 6fbaf37: review new elevated fixer, fix release blockers, package all five executables, publish v0.1.20 with full clean checks. | Handoff 2026-10-08: v0.1.20 published Latest at 7af332e. 1196 Debug and Release tests, five executables, nine-route/YARA/integrity smoke, 1077 ZIP entries and GitHub digests verified. Fixer durability/storage corrections included. GitHub CI blocked by account billing; local checks passed. DN-010 remains for signing, clean-machine/install/update recovery acceptance; no active release claim remains. Next safe feature DN-040. | 2026-10-14 codex-primary final v0.1.22 package from d5fc63c: Debug isolated rerun 1250 passed; fresh Release 1250 passed. Native route/integrity verification and authorized publication active. Prior04fc460 failed chart smoke, preserved unpublished. | Release HOLD: d5fc63c native shutdown WER confirms dispatcher-timer callback during queue teardown (8000ffff). Root claims correction/native zero-exit acceptance; shutdown_review owns MainWindow cleanup. d5fc63c ZIP is not publishable until repaired. | 2026-10-16: f66619e timer cleanup resolves native shutdown; all43 diagnostic routes exit0. Ten-source expansion included in final v22; malformed IDN URL found by fuzzing fixed with regression. Final rebuild/publication pending. | v0.1.22 published Latest at 8fc67d3; 1308 Debug/Release tests,43 native routes,window/integrity/YARA,remote tag and3asset digests pass. CI billing lock,signing/clean-machine/elevated recovery remain open. | 2026-11-19 buffy: v0.1.23 published as Latest from 4dc86b7 (1,397 tests, five publishes, 43-route and window smoke); ZIP 305,811,034 bytes SHA-256 4327397a1d31772e9e6c19acd3800ce850f1388e5d12a2bf9538b4e51dbd2c33, SBOM and SHA256SUMS digests match the GitHub assets. Signing, installer and interactive update click-through remain open."
+   "notes": "User-reported laptop update rollback was root-caused: a trailing-separator path check rejected destinations; the old helper also ran from the executable it needed to replace. Fixed in v0.1.12 from source commit bed15ca using an external self-contained helper, canonical relative-path containment, detailed errors/logs, and safe retry cleanup. Release build 0 warnings/errors, 107 tests pass. Disposable v0.1.11-to-v0.1.12 package apply completed; Desktop/service/helper SHA-256s matched the target package and the updated app relaunched. Latest stable v0.1.12 size 196,706,743, SHA-256 C696A091F78E43EA1B663716B25DEF0500533342E22C79F1C0554575D7B19FA5. v0.1.10/v0.1.11 need a one-time manual extraction of v0.1.12. Still required: laptop Update button click-through, locked-file/recovery injection, independent signed update provenance, signed installer/rollback/uninstall.\n\nProgress by opencode agent:\n- Verified all ReleaseUpdateClientTests (10/10 pass) and UpdatePathPolicyTests (2/2 pass)\n- Confirmed PortableUpdateInstaller flow: Update button → CheckAsync → DownloadVerifiedPackageAsync → ExtractToStage → copy helper to %LOCALAPPDATA%\\DownpourNext\\update-helper → launch helper with installRoot, parentPID, version → helper waits for parent exit, waits for bundled service, validates manifest/hashes, backs up files, applies staged files atomically, restarts app\n- Update button click-through: UpdateButton_Click in HomePage.xaml.cs calls PortableUpdateInstaller.CheckAndStageAsync with progress reporter; UI disables button, shows progress messages, handles errors with tooltip\n- Build verified: Release build 0 warnings/errors, 144 tests pass; self-contained publish works but requires Windows App Runtime framework on target (SelfContained=true only bundles .NET runtime)\n- MSIX packaging already enabled in project (EnableMsixTooling=true, win-x64.pubxml profile)\n- Signed installer requirements: Authenticode certificate for .exe signing, MSIX package signing, Windows App SDK framework package signing; currently unsigned portable bundle only suitable for local testing\n- Next: research code signing certificate options (EV vs standard), MSIX packaging with signed package, test update flow on clean Windows install | 2026-10-07 codex-primary claimed release continuation: owner explicitly authorized building and pushing the latest GitHub release. Package v0.1.16 from committed badcf28 plus reconciled handoff docs in a new clean detached checkout under artifacts; run restore/Release build/tests, desktop/service/scanner smoke, zip/content/hash/version checks, publish and verify GitHub digest. Do not include unverified DN-008/AntiStalker drafts.\n2026-10-07 codex-primary: code 1f7f539 adds Settings process/firewall/USB policy switches; 3f62c5d fixes portable PRI startup and embedded version. Debug clean, 879 working-tree tests pass. Final committed Release package pending; no v0.1.16 publication yet. Preserve all pre-existing drafts.\nFinal package verified at ffc241d: 856 committed Release tests, 879 working-tree Debug tests, final desktop/service/scanner smoke passed (179 YARA rules); 1062 ZIP entries verified, expanded bytes 660142004, ZIP bytes 259810553, SHA256 36503A9AEB68F67E763F13F4DACFC76C7161163F04A1C146FB071CBF085059EA. SBOM 52 runtime components. GitHub publication pending; task remains in_progress for signing/installer/recovery acceptance.\nPublished v0.1.16 at 2026-10-07T20:48:03Z; tag ffc241d; remote latest, ZIP/SBOM/checksum sizes and SHA256 digests verified. Main pushed through 5a5984a. Overall signing/installer/recovery work remains open.\nv0.1.17 packaging now claimed for e8ce959 CIS slice; clean Release build in progress. No v0.1.17 publication yet.\nv0.1.17 package fully verified at e8ce959: clean Release build zero warnings/errors, 870 tests pass; native lifecycle/YARA smoke pass; actual integrity inspector matches 1061 manifest files and live review/report works with visible partial health. ZIP 259783061 bytes, SHA256 B035C921C7F9A1BF1DB7222448EEECD6C3C5E43932A6F60B9BC8C77FA843DBB2; 1062 archive entries verified. Publication next.\nPublished/verified v0.1.17 at 2026-10-07T21:08:25Z. Tag e8ce959; latest endpoint and all ZIP/SBOM/checksum digests/sizes match; ZIP uploaded application/zip. Main pushed through 793725a plus final handoff docs. Exact files/commits/commands/results/failures/next task in docs/CONTINUATION_HANDOFF_2026-10-07.md. codex-primary idle; overall signing/installed-service/admin/recovery acceptance remains open. | codex-primary resumes after owner handoff at 6fbaf37: review new elevated fixer, fix release blockers, package all five executables, publish v0.1.20 with full clean checks. | Handoff 2026-10-08: v0.1.20 published Latest at 7af332e. 1196 Debug and Release tests, five executables, nine-route/YARA/integrity smoke, 1077 ZIP entries and GitHub digests verified. Fixer durability/storage corrections included. GitHub CI blocked by account billing; local checks passed. DN-010 remains for signing, clean-machine/install/update recovery acceptance; no active release claim remains. Next safe feature DN-040. | 2026-10-14 codex-primary final v0.1.22 package from d5fc63c: Debug isolated rerun 1250 passed; fresh Release 1250 passed. Native route/integrity verification and authorized publication active. Prior04fc460 failed chart smoke, preserved unpublished. | Release HOLD: d5fc63c native shutdown WER confirms dispatcher-timer callback during queue teardown (8000ffff). Root claims correction/native zero-exit acceptance; shutdown_review owns MainWindow cleanup. d5fc63c ZIP is not publishable until repaired. | 2026-10-16: f66619e timer cleanup resolves native shutdown; all43 diagnostic routes exit0. Ten-source expansion included in final v22; malformed IDN URL found by fuzzing fixed with regression. Final rebuild/publication pending. | v0.1.22 published Latest at 8fc67d3; 1308 Debug/Release tests,43 native routes,window/integrity/YARA,remote tag and3asset digests pass. CI billing lock,signing/clean-machine/elevated recovery remain open. | 2026-11-19 buffy: v0.1.23 published as Latest from 4dc86b7 (1,397 tests, five publishes, 43-route and window smoke); ZIP 305,811,034 bytes SHA-256 4327397a1d31772e9e6c19acd3800ce850f1388e5d12a2bf9538b4e51dbd2c33, SBOM and SHA256SUMS digests match the GitHub assets. Signing, installer and interactive update click-through remain open."
   },
   {
    "id": "DN-011",
@@ -1701,7 +1701,7 @@
     "A wrong passphrase, foreign schema, unknown name or bad value refuses the whole document",
     "Every refusal says nothing was changed"
    ],
-   "notes": "buffy 2026-11-22: completed. New `PortablePreferences` owns the plaintext: schema `downpour-preferences.v1`, 8 KiB, 32 entries, letter-only names up to 64 characters, booleans only, names sorted. `PortableSettingsTransfer` adds the file picker, a passphrase dialog (typed twice on export, at least 12 characters), a 64 KiB size check, the confirmation from `DescribeChanges`, and the apply through `AppPreferences.ReadPortableValues`/`ApplyPortableValues`. Settings \u2192 Storage & cache has Export\u2026/Import\u2026 and a state line. Excluded on purpose: suppressions and cases (store-owned review decisions), feed credentials (refused by `Preview`), and the two setup acknowledgements (they mean seen on this PC). 1,538 Debug tests pass (7 new). The dialogs, pickers and a real two-machine round trip were not exercised by hand. Docs: `docs/PORTABLE_SETTINGS.md`."
+   "notes": "buffy 2026-11-22: completed. New `PortablePreferences` owns the plaintext: schema `downpour-preferences.v1`, 8 KiB, 32 entries, letter-only names up to 64 characters, booleans only, names sorted. `PortableSettingsTransfer` adds the file picker, a passphrase dialog (typed twice on export, at least 12 characters), a 64 KiB size check, the confirmation from `DescribeChanges`, and the apply through `AppPreferences.ReadPortableValues`/`ApplyPortableValues`. Settings → Storage & cache has Export…/Import… and a state line. Excluded on purpose: suppressions and cases (store-owned review decisions), feed credentials (refused by `Preview`), and the two setup acknowledgements (they mean seen on this PC). 1,538 Debug tests pass (7 new). The dialogs, pickers and a real two-machine round trip were not exercised by hand. Docs: `docs/PORTABLE_SETTINGS.md`."
   },
   {
    "id": "DN-085",
@@ -1779,7 +1779,7 @@
     "Settings shows retained/capacity, oldest alert, seven-day evictions and warnings, read-only",
     "An offline service is stated rather than shown as zeros"
    ],
-   "notes": "buffy 2026-11-22: completed. `ReadRetentionAsync` now selects `day,evicted` rows for the seven-day window, builds `RetentionDay` records and passes them to `StoreRetentionAccounting.Assess`, then reports `report.EvictedLast7Days` and `report.Warnings` instead of a separately computed sum and an empty day list. Unparseable days are skipped, counts clamped. Settings \u2192 Storage & cache adds an **Alert history** row with a Refresh action, amber when warnings exist and an explicit service-offline message. 1,545 Debug tests pass (1 new in `SecurityAlertRepositoryTests`). Row not viewed; no evictions exist on this machine. Docs: `docs/ALERT_RETENTION.md`."
+   "notes": "buffy 2026-11-22: completed. `ReadRetentionAsync` now selects `day,evicted` rows for the seven-day window, builds `RetentionDay` records and passes them to `StoreRetentionAccounting.Assess`, then reports `report.EvictedLast7Days` and `report.Warnings` instead of a separately computed sum and an empty day list. Unparseable days are skipped, counts clamped. Settings → Storage & cache adds an **Alert history** row with a Refresh action, amber when warnings exist and an explicit service-offline message. 1,545 Debug tests pass (1 new in `SecurityAlertRepositoryTests`). Row not viewed; no evictions exist on this machine. Docs: `docs/ALERT_RETENTION.md`."
   },
   {
    "id": "DN-089",
@@ -2444,6 +2444,108 @@
     "Focused ransomware tests pass; Debug build has 0 warnings and 0 errors"
    ],
    "notes": "2026-11-29 buffy: OverallStatus fell through to PROTECTED for any coverage gap, the notice and dialog claimed real-time monitoring, and 'canaries verified intact' appeared with zero decoys. ComputeOverallStatus adds LIMITED; VolumeShadowCopyPosture.AlertsChecked records whether the store answered; page and report wording now state what ran. 33 focused tests pass; Debug build 0 warnings/0 errors. UI not viewed."
+  },
+  {
+   "id": "DN-121",
+   "title": "Refresh the threat database catalog and fingerprint auto-start files",
+   "status": "completed",
+   "priority": "high",
+   "files": [
+    "src/Downpour.Core/ThreatFeedCatalog.cs",
+    "src/Downpour.Core/ThreatFeedFreshness.cs",
+    "src/Downpour.Core/ThreatVerdictEngine.cs",
+    "src/Downpour.Core/ThreatDatabaseClient.cs",
+    "src/Downpour.Core/CaseFileBuilder.cs",
+    "src/Downpour.Contracts/ThreatDatabases.cs",
+    "src/Downpour.Service/AutoStartInventory.cs",
+    "src/Downpour.Service/ThreatDatabaseService.cs",
+    "src/Downpour.Desktop/Pages/ThreatDatabasesPage.xaml",
+    "src/Downpour.Desktop/Pages/ThreatDatabasesPage.xaml.cs",
+    "src/Downpour.Desktop/Pages/SettingsPage.xaml",
+    "tests/Downpour.Tests/AutoStartFingerprintTests.cs",
+    "docs/RESEARCH_2026-12-20.md",
+    "docs/THREAT_INTELLIGENCE.md"
+   ],
+   "acceptance": [
+    "Every active catalog source downloads, parses and is enabled for matching, or is retired with a stated reason",
+    "No source is retired silently; historical alert labels keep their source id",
+    "New sources have a fixed HTTPS endpoint, a stated licence, a size bound, a strict parser and verdict classification",
+    "A file launched by an auto-start entry that matches a hash feed becomes a ThreatDatabase finding with its location",
+    "Auto-start enumeration is read-only, bounded and skips system, shortcut, running and driver paths",
+    "Debug build has 0 warnings and 0 errors; focused tests and the full suite pass"
+   ],
+   "notes": "2026-12-20 buffy: live audit found Feodo and the five Block List Project lists already excluded by the publication-age policy (Feodo export frozen 2026-03-04; Block List Project archived 2026-10-27, data frozen July 2026); both retired with the reason in Purpose. Threatview MD5 re-enabled (60 hashes). Added urlhaus-filter, phishing-filter, c2intel-ips-90d, c2intel-domains-90d, c2intel-dns-domains, shadowwhisperer-scam, shadowwhisperer-remote, firehol-abusers30; catalog 62 active + 10 retired; limits raised to 96. Added AutoStartInventory and ThreatMatchPlaces.AutoStart to the five-minute sweep with ThreatDatabaseCoverage.AutoStartFilesHashed. Live probe: 62/62 active feeds parse, 0 expired; 60 matching feeds, 2,188,968 indicators, index build 1.14 s. Audit follow-ups: Threat Intel Feeds banner updated, auto-start limits text names scheduled-task actions/scripts as skipped, FilesDetail wraps, ThreatMatch path extraction fixed for program and auto-start subjects, AutoStartInventory reuses PersistenceInventoryProvider Run/Winlogon lists and is virtual, shared FingerprintFile helper, research-doc arithmetic corrected. Full Debug suite 1,692 passed (adds end-to-end sweep test that stores an auto-start alert); Debug build 0 warnings/0 errors. Audit ran a real service sweep with a temp cache: 28 auto-start files hashed, one auto-start match (uTorrent.exe, Likely 75%, MEDIUM, signed), one alert stored. UI was not viewed; app and service not restarted."
+  },
+  {
+   "id": "DN-122",
+   "title": "Fix the CVE Dashboard missing fixer error and make desktop builds carry every helper",
+   "status": "completed",
+   "priority": "critical",
+   "files": [
+    "src/Downpour.Desktop/Downpour.Desktop.csproj",
+    "src/Downpour.Desktop/Pages/CvePage.xaml",
+    "src/Downpour.Desktop/Pages/CvePage.xaml.cs",
+    "src/Downpour.Desktop/FixerClient.cs",
+    "src/Downpour.Desktop/PortableUpdateInstaller.cs",
+    "src/Downpour.Core/UpdateHelperFiles.cs",
+    "tests/Downpour.Tests/UpdateHelperFilesTests.cs",
+    "src/Downpour.Fixer/Downpour.Fixer.csproj",
+    "src/Downpour.UpdateHelper/Downpour.UpdateHelper.csproj",
+    "README.md",
+    "docs/BUILD_WINDOWS.md"
+   ],
+   "acceptance": [
+    "A source build of the desktop contains service\\Downpour.Service.exe, fixer\\Downpour.Fixer.exe and update-helper\\Downpour.UpdateHelper.exe matching the current build",
+    "The build fails when a bundled helper executable is missing",
+    "Release publish output stays clean and packaging still produces the helper folders separately",
+    "CVE page text does not contradict the Install updates now button"
+   ],
+   "notes": "2026-12-20 buffy: root cause was that only the portable publish produced fixer\\Downpour.Fixer.exe and update-helper\\Downpour.UpdateHelper.exe; the desktop bin had neither and its service\\ folder was a Nov 29 stale copy. Added ProjectReferences (ReferenceOutputAssembly=false, Private=false) and a CopyBundledHelpers target that copies each project's GetTargetPath output folder into service\\, fixer\\ and update-helper\\ and fails if an exe is missing; Service reference removes RuntimeIdentifier;SelfContained, helper projects set ShouldBeValidatedAsExecutableReference=false, UpdateHelper pins win-x64. Fixed stale CVE footer text and missing-helper message; docs updated. Live checks: CISA KEV 2026.12.18 parsed (1,861 entries), EPSS lookup ok, service pipes HardeningPosture/InstalledSoftware/SystemSnapshot ok. Debug build 0 warnings/0 errors, full Debug suite 1,692 passed; Release, Platform=x64 and clean Release Desktop publish verified (publish output clean, no nested helpers). Audit follow-up: PortableUpdateInstaller now calls UpdateHelperFiles.Copy (Core) to copy the whole update-helper folder into the per-user cache and remove files left by an older layout, so the multi-file helper of a source build starts as well as the single-file portable helper; two new UpdateHelperFilesTests cover it. Full Debug suite 1,694 passed. Not exercised: elevated fixer/UAC run, in-app update run, CVE page UI after fix; app and service not restarted."
+  },
+  {
+   "id": "DN-123",
+   "title": "Add an Identity Theft tab for breach and leaked-password checks",
+   "status": "completed",
+   "priority": "high",
+   "files": [
+    "src/Downpour.Contracts/IdentityWatch.cs",
+    "src/Downpour.Contracts/SensorSettings.cs",
+    "src/Downpour.Core/HibpClient.cs",
+    "src/Downpour.Core/PwnedPasswordsClient.cs",
+    "src/Downpour.Core/BoundedHttpContent.cs",
+    "src/Downpour.Core/IdentityWatchClient.cs",
+    "src/Downpour.Core/BoundedJson.cs",
+    "src/Downpour.Core/SensorSettingsClient.cs",
+    "src/Downpour.Service/IdentityWatchStore.cs",
+    "src/Downpour.Service/IdentityWatchManager.cs",
+    "src/Downpour.Service/IdentityWatchPipeWorker.cs",
+    "src/Downpour.Service/IntelKeyStore.cs",
+    "src/Downpour.Service/IntelLookupWorker.cs",
+    "src/Downpour.Service/IntelPipeWorker.cs",
+    "src/Downpour.Service/Program.cs",
+    "src/Downpour.Desktop/Pages/IdentityTheftPage.xaml",
+    "src/Downpour.Desktop/Pages/IdentityTheftPage.xaml.cs",
+    "src/Downpour.Desktop/Pages/SettingsPage.xaml",
+    "src/Downpour.Desktop/Pages/SettingsPage.xaml.cs",
+    "src/Downpour.Desktop/MainWindow.xaml.cs",
+    "capabilities.json",
+    "parity-checklist.json",
+    "tests/Downpour.Tests/IdentityWatchTests.cs",
+    "tests/Downpour.Tests/CapabilityRegistryTests.cs",
+    "docs/IDENTITY_WATCH.md",
+    "SECURITY.md",
+    "docs/CHANGELOG.md"
+   ],
+   "acceptance": [
+    "A Protection route titled Identity Theft lets the user add, check, remove and clear email addresses, usernames or phone numbers",
+    "Account checks use fixed HIBP HTTPS endpoints with the user-supplied HIBP subscription key stored DPAPI-encrypted in the service and never returned over IPC or logged",
+    "Password checks hash locally and send only the first 5 SHA-1 characters to api.pwnedpasswords.com with padding; the password is never stored, logged or sent",
+    "The watch list and last results are stored encrypted for the current Windows user, bounded, and validated on load",
+    "Failure states (missing/invalid key, 403, 429 Retry-After, 400, 5xx, timeout, network, malformed response, unreadable store, save failure) are distinct and a failed check keeps earlier findings without looking clean",
+    "No Tor, dark-web market, criminal site or paste-dump crawling; no local password/browser secret reading; scope limits are stated in the UI, SECURITY.md and docs/IDENTITY_WATCH.md",
+    "Debug build has 0 warnings and 0 errors; focused tests and the full suite pass"
+   ],
+   "notes": "2026-12-20 buffy: New route identity-theft (Protection) with IdentityTheftPage: explicit encrypted watch list (max 10 identifiers), HIBP breachedaccount (truncateResponse=false&includeUnverified=true; unverified labelled; sensitive/retired excluded by HIBP) and pasteaccount checks (pastes for email-like identifiers only) with the user's paid HIBP key, and free Pwned Passwords k-anonymity password check. Key stored in IntelKeyStore (hibp, separate from IntelServices; settings pipe allows apiKey.hibp; Settings has a new row); IntelLookupWorker and IntelPipeWorker filter ConfiguredServices to lookup providers. Service pipe Downpour.IdentityWatch.v1: current-user ACL, framed JSON (client reads via BoundedJson.DeserializeFramedAsync), 1 KiB strict allow-listed requests, 4 MiB validated replies, 5 s I/O and 45 s check timeouts, 7 s spacing between HIBP calls (no 60 s window over 9 requests; under 10 RPM entry tier), 429 Retry-After blocked locally, fixed failure messages keeping last successful results, DPAPI-encrypted state at %LOCALAPPDATA%\\DownpourNext\\state\\identity-watch.v1.dat (8 MiB file / 4 MiB plaintext aligned with reply bound; unreadable -> store-unreadable, Clear resets unreadable state, save failure -> save-failed), clock-independent timestamp bounds, logs only operation + result code. Bounds: max 128 breaches / 64 pastes, 32 data classes; shared BoundedHttpContent reader. No dark-web/Tor/market/forum/paste-dump crawling; no HIBP stealer-log search (Pro + verified domain); no local password/browser secret access; no background checks. Price copy points to haveibeenpwned.com/API/Key (live Subscription page 2026-12-20: Core entry from $4.39/mo paid annually, up to 10 RPM). Live probe: Pwned Passwords password count 52,373,976 (prefix 5BAA6), random password 0; live HIBP /breach/Adobe parsed; in-process worker+client pipe round trip snapshot ok, add added, check without key key-missing (0 requests), check with fake key + live HIBP key-invalid (401), Clear reset verified (unreadable-store detection via fresh manager covered by unit test), encrypted state contained neither account nor key. Debug and Release builds 0 warnings/0 errors, 41 focused tests, full Debug suite 1,734 passed. Audit follow-ups applied (pacing, bounds/store alignment, clock-independent validation + Clear reset, includeUnverified, price copy, shared helper/framed reuse, WORK_QUEUE formatting). Not exercised: real paid HIBP key live lookup, UI not viewed, running desktop/service not restarted."
   }
  ]
 }

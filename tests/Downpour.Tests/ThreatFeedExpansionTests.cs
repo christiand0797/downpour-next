@@ -14,7 +14,7 @@ public sealed class ThreatFeedExpansionTests
     public void CatalogIdsAreUniqueAndFitTheSnapshotLimits()
     {
         Assert.Equal(ThreatFeedCatalog.All.Count, ThreatFeedCatalog.All.Select(f => f.Id).Distinct().Count());
-        Assert.InRange(ThreatFeedCatalog.All.Count, 40, 64);
+        Assert.InRange(ThreatFeedCatalog.All.Count, 40, 96);
         Assert.All(ThreatFeedCatalog.All, f =>
         {
             Assert.StartsWith("https://", f.Url);
@@ -150,12 +150,41 @@ public sealed class ThreatFeedExpansionTests
     public void RetiredSourcesKeepTheirOfficialEntryButOnlyKeyedOnesCanActivate()
     {
         var retired = ThreatFeedCatalog.All.Where(f => f.Retired).Select(f => f.Id).ToHashSet();
-        Assert.Equal(new[] { "malwarebazaar", "phishtank", "threatfox", "threatview-md5", "urlhaus" }, retired.OrderBy(id => id));
+        Assert.Equal(new[] { "blp-crypto", "blp-fraud", "blp-phishing", "blp-ransomware", "blp-scam", "feodo", "malwarebazaar", "phishtank", "threatfox", "urlhaus" },
+            retired.OrderBy(id => id));
         Assert.StartsWith("Retired:", ThreatFeedCatalog.All.Single(f => f.Id == "phishtank").Purpose);
-        Assert.StartsWith("Retired:", ThreatFeedCatalog.All.Single(f => f.Id == "threatview-md5").Purpose);
-        Assert.All(ThreatFeedCatalog.All.Where(f => f.Retired && f.Id is not ("phishtank" or "threatview-md5")),
-            f => Assert.Contains("abuse.ch Auth-Key", f.Purpose));
-        Assert.Equal(59, ThreatFeedCatalog.All.Count(f => !f.Retired));
+        Assert.All(ThreatFeedCatalog.All.Where(f => f.Retired && f.AuthKeyService is null), f => Assert.StartsWith("Retired:", f.Purpose));
+        Assert.All(ThreatFeedCatalog.All.Where(f => f.Retired && f.AuthKeyService is not null), f => Assert.Contains("Auth-Key", f.Purpose));
+        Assert.False(ThreatFeedCatalog.Find("threatview-md5")!.Retired);
+        Assert.Equal(62, ThreatFeedCatalog.All.Count(f => !f.Retired));
+    }
+
+    [Theory]
+    [InlineData("urlhaus-filter")]
+    [InlineData("phishing-filter")]
+    [InlineData("c2intel-ips-90d")]
+    [InlineData("c2intel-domains-90d")]
+    [InlineData("c2intel-dns-domains")]
+    [InlineData("shadowwhisperer-scam")]
+    [InlineData("shadowwhisperer-remote")]
+    [InlineData("firehol-abusers30")]
+    public void RefreshAuditSourcesAreActiveLicensedHttpsFeeds(string id)
+    {
+        var feed = Feed(id);
+        Assert.False(feed.Retired);
+        Assert.StartsWith("https://", feed.Url);
+        Assert.False(string.IsNullOrWhiteSpace(feed.License));
+        Assert.InRange(feed.RefreshInterval, TimeSpan.FromHours(6), TimeSpan.FromDays(7));
+    }
+
+    [Fact]
+    public void DnsC2FeedIndexesOnlyTheDomainColumn()
+    {
+        var parsed = Parse("c2intel-dns-domains", "#domain,ioc,IPs,C2Domains\n\"0o0.foo\",\"Possible Cobaltstrike DNS C2 Domain\",\"47.129.171.26\",\"ns.1.3.0o0.foo\"\n");
+
+        var indicator = Assert.Single(parsed.Indicators);
+        Assert.Equal("0o0.foo", indicator.Value);
+        Assert.Equal("Possible Cobaltstrike DNS C2 Domain", indicator.Label);
     }
 
     [Fact]

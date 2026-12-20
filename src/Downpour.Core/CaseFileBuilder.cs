@@ -67,7 +67,7 @@ public static class CaseFileBuilder
         {
             md.AppendLine($"## Threat database matches ({db.Matches.Count})");
             md.AppendLine();
-            md.AppendLine($"{db.TotalIndicators:N0} indicators from {db.Feeds.Count(f => f.Entries > 0)} databases. Last sweep {db.Coverage.LastSweepUtc?.ToString("u") ?? "pending"}: {db.Coverage.ConnectionsChecked} connections, {db.Coverage.DomainsChecked} DNS names, {db.Coverage.DriversHashed} drivers, {db.Coverage.ProgramsHashed} programs checked.");
+            md.AppendLine($"{db.TotalIndicators:N0} indicators from {db.Feeds.Count(f => f.Entries > 0)} databases. Last sweep {db.Coverage.LastSweepUtc?.ToString("u") ?? "pending"}: {db.Coverage.ConnectionsChecked} connections, {db.Coverage.DomainsChecked} DNS names, {db.Coverage.DriversHashed} drivers, {db.Coverage.ProgramsHashed} programs, {db.Coverage.AutoStartFilesHashed} auto-start files checked.");
             md.AppendLine();
             foreach (var m in db.Matches)
             {

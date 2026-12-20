@@ -569,6 +569,8 @@ public sealed partial class MainWindow : Window
             NavFrame.Navigate(typeof(VpnPage));
         else if (capability.RouteId.Equals("anti-stalker", StringComparison.OrdinalIgnoreCase))
             NavFrame.Navigate(typeof(AntiStalkerPage));
+        else if (capability.RouteId.Equals("identity-theft", StringComparison.OrdinalIgnoreCase))
+            NavFrame.Navigate(typeof(IdentityTheftPage));
         else if (capability.RouteId.Equals("audio", StringComparison.OrdinalIgnoreCase))
             NavFrame.Navigate(typeof(AudioPage));
         else if (capability.RouteId.Equals("devices", StringComparison.OrdinalIgnoreCase))
@@ -671,6 +673,7 @@ public sealed partial class MainWindow : Window
         if (routeId is null && args.Content is VpnPage) routeId = "vpn";
         if (routeId is null && args.Content is RemediationPage) routeId = "remediation";
         if (routeId is null && args.Content is AntiStalkerPage) routeId = "anti-stalker";
+        if (routeId is null && args.Content is IdentityTheftPage) routeId = "identity-theft";
         if (routeId is null && args.Content is AudioPage) routeId = "audio";
         if (routeId is null && args.Content is DevicesPage) routeId = "devices";
         if (routeId is null && args.Content is CvePage) routeId = "cve";

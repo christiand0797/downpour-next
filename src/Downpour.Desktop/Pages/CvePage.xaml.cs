@@ -11,7 +11,8 @@ namespace Downpour_Desktop.Pages;
 /// <summary>
 /// v29's CVE dashboard: the CISA KEV catalog related to this PC. Windows flaws added after the newest installed update
 /// are flagged as likely missing, installed apps are matched by product name, and each entry opens CISA's required
-/// action, deadline, EPSS exploit probability and the NVD and Microsoft advisories. Read-only.
+/// action, deadline, EPSS exploit probability and the NVD and Microsoft advisories. The page only reads data;
+/// "Install updates now" hands off to the elevated fixer after Windows' permission prompt.
 /// </summary>
 public sealed partial class CvePage : Page
 {

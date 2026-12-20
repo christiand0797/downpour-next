@@ -32,7 +32,9 @@ public sealed class PersistenceInventoryProvider(string baselinePath, FileSignat
         return new PersistenceInventoryProvider(path, signatures);
     }
 
-    private static readonly (RegistryHive Hive, string HiveName, string Path)[] RunKeys =
+    internal const string WinlogonPath = @"Software\Microsoft\Windows NT\CurrentVersion\Winlogon";
+
+    internal static readonly (RegistryHive Hive, string HiveName, string Path)[] RunKeys =
     [
         (RegistryHive.CurrentUser, "HKCU", @"Software\Microsoft\Windows\CurrentVersion\Run"),
         (RegistryHive.CurrentUser, "HKCU", @"Software\Microsoft\Windows\CurrentVersion\RunOnce"),
@@ -147,7 +149,7 @@ public sealed class PersistenceInventoryProvider(string baselinePath, FileSignat
 
         foreach (var (hive, hiveName) in new[] { (RegistryHive.LocalMachine, "HKLM"), (RegistryHive.CurrentUser, "HKCU") })
         {
-            const string winlogon = @"Software\Microsoft\Windows NT\CurrentVersion\Winlogon";
+            const string winlogon = WinlogonPath;
             try
             {
                 using var root = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);

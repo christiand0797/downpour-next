@@ -37,21 +37,21 @@ public static class BoundedJson
     /// DNS, USB, Wi-Fi, and driver-package pipe workers write. Reading such a stream with <see cref="DeserializeAsync{T}"/>
     /// treats the prefix as JSON and always fails.
     /// </summary>
-    public static async Task<T?> DeserializeFramedAsync<T>(Stream source, CancellationToken cancellationToken)
+    public static async Task<T?> DeserializeFramedAsync<T>(Stream source, CancellationToken cancellationToken, int maximumBytes = MaximumPayloadBytes)
     {
         var lengthBytes = new byte[4];
         await source.ReadExactlyAsync(lengthBytes, cancellationToken).ConfigureAwait(false);
         var length = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(lengthBytes);
-        if (length is <= 0 or > MaximumPayloadBytes)
+        if (length is <= 0 || length > maximumBytes)
             throw new InvalidDataException("The framed JSON message length is outside the configured limit.");
         var payload = new byte[length];
         await source.ReadExactlyAsync(payload, cancellationToken).ConfigureAwait(false);
-        return Deserialize<T>(payload);
+        return Deserialize<T>(payload, maximumBytes);
     }
 
-    public static T? Deserialize<T>(ReadOnlyMemory<byte> payload)
+    public static T? Deserialize<T>(ReadOnlyMemory<byte> payload, int maximumBytes = MaximumPayloadBytes)
     {
-        if (payload.Length is 0 or > MaximumPayloadBytes)
+        if (payload.Length is 0 || payload.Length > maximumBytes)
             throw new InvalidDataException("The JSON payload is empty or exceeds the configured size limit.");
 
         try

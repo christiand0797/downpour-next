@@ -57,8 +57,9 @@ public sealed class IntelLookupWorker(
             store.CompleteRun(now, "Automatic lookups are off.");
             return 0;
         }
-        var services = keys.ConfiguredServices;
-        if (services.Count == 0)
+        // Only lookup providers participate here; feed (abuse.ch) and Identity Theft (HIBP) keys stay separate.
+        var services = keys.ConfiguredServices.Where(IntelServices.All.Contains).ToArray();
+        if (services.Length == 0)
         {
             store.CompleteRun(now, "No API keys are configured.");
             return 0;

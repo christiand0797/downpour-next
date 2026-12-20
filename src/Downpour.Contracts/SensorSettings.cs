@@ -28,11 +28,14 @@ public static class SensorSettingKeys
     public static readonly IReadOnlySet<string> Writable = new HashSet<string>(StringComparer.Ordinal) { ScriptBlockAnalysis, IntelLookups, QuarantineActions, ProcessTerminationActions, FirewallActions, UsbActions, HostIsolationActions, ThreatDatabases, LocalLearning, ScheduledTaskActions };
     public const string ApiKeyPrefix = "apiKey.";
 
+    /// <summary>Services whose API keys the settings pipe may store: lookup providers plus the Identity Theft HIBP key.</summary>
+    public static readonly IReadOnlyList<string> ApiKeyServices = [IntelServices.VirusTotal, IntelServices.AbuseIpDb, IntelServices.GreyNoise, IdentityServices.Hibp];
+
     public static string ApiKey(string service) => ApiKeyPrefix + service;
 
     public static bool IsApiKey(string key, out string service)
     {
         service = key.StartsWith(ApiKeyPrefix, StringComparison.Ordinal) ? key[ApiKeyPrefix.Length..] : "";
-        return IntelServices.All.Contains(service);
+        return ApiKeyServices.Contains(service);
     }
 }

@@ -15,6 +15,8 @@ public sealed class ThreatVerdictBreadthTests
     [InlineData("blp-phishing")]
     [InlineData("blp-fraud")]
     [InlineData("phishing-db-domain")]
+    [InlineData("phishing-filter")]
+    [InlineData("shadowwhisperer-scam")]
     public void NewPhishingReportsUsePhishingEvidenceWithoutTreatingALookupAsProof(string id)
     {
         var evidence = new ThreatEvidence(ThreatMatchPlaces.Dns, "example.test", [Hit(id)], ConnectionObserved: false);
@@ -31,6 +33,7 @@ public sealed class ThreatVerdictBreadthTests
     [InlineData("threatview-ip")]
     [InlineData("threatview-domain")]
     [InlineData("phishing-db-ip")]
+    [InlineData("firehol-abusers30")]
     public void BroadReputationMatchesStayContextualWhenAConnectionIsObserved(string id)
     {
         var result = ThreatVerdictEngine.Assess(new ThreatEvidence(ThreatMatchPlaces.Connection, "203.0.113.3", [Hit(id)], "updater.exe", RemotePort: 443));
@@ -98,6 +101,28 @@ public sealed class ThreatVerdictBreadthTests
 
         Assert.Equal(ThreatVerdicts.Likely, result.Verdict);
         Assert.DoesNotContain(result.Reasons, r => r.Contains("LOLDrivers classifies"));
+    }
+
+    [Theory]
+    [InlineData("urlhaus-filter")]
+    [InlineData("c2intel-ips-90d")]
+    [InlineData("c2intel-domains-90d")]
+    [InlineData("c2intel-dns-domains")]
+    public void NewMalwareSourcesAreMalwareSpecificEvidence(string id)
+    {
+        var result = ThreatVerdictEngine.Assess(new ThreatEvidence(ThreatMatchPlaces.Connection, "203.0.113.9", [Hit(id)], "updater.exe", RemotePort: 443));
+
+        Assert.Contains(result.Reasons, r => r.Contains("malware-specific database"));
+        Assert.NotEqual(ThreatVerdicts.LikelyBenign, result.Verdict);
+    }
+
+    [Fact]
+    public void RemoteAccessDomainListStaysContextOnly()
+    {
+        var result = ThreatVerdictEngine.Assess(new ThreatEvidence(ThreatMatchPlaces.Dns, "teamviewer.com", [Hit("shadowwhisperer-remote")], ConnectionObserved: false));
+
+        Assert.Equal(ThreatVerdicts.LikelyBenign, result.Verdict);
+        Assert.Contains(result.Reasons, r => r.Contains("informational list"));
     }
 
     [Fact]

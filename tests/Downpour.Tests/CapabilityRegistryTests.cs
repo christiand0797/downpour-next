@@ -15,7 +15,7 @@ public sealed class CapabilityRegistryTests
             "driver-packages", "network", "security-events", "alerts", "scanner", "intel", "threat-intel", "vulnerabilities",
             "hardening", "performance", "ransomware", "firewall", "wifi", "dns", "aegis", "memory", "forensics", "hunt",
             "sandbox", "services", "usb", "iot", "timeline", "remote-access", "cleanup", "vpn", "parental-controls",
-            "emergency", "defense", "tools", "settings", "cognitive-immune-system"];
+            "emergency", "defense", "tools", "settings", "cognitive-immune-system", "identity-theft"];
         Assert.All(requiredRoutes, route => Assert.Contains(capabilities, item => item.RouteId == route));
         Assert.Equal(capabilities.Count, capabilities.Select(item => item.RouteId).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.Equal(capabilities.Count, capabilities.Select(item => item.Title).Distinct(StringComparer.OrdinalIgnoreCase).Count());
@@ -26,5 +26,6 @@ public sealed class CapabilityRegistryTests
         Assert.Contains(capabilities, item => item.RouteId == "network" && item.Status == "in-progress");
         Assert.Contains(capabilities, item => item.RouteId == "security-events" && item.Status == "in-progress");
         Assert.Contains(capabilities, item => item.RouteId == "alerts" && item.Status == "in-progress");
+        Assert.Contains(capabilities, item => item.RouteId == "identity-theft" && item.Title == "Identity Theft" && item.Group == "Protection");
     }
 }

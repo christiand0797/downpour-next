@@ -28,7 +28,8 @@ public sealed class ThreatDatabaseService(
     string pipeName = ThreatDatabaseClient.PipeName,
     IAuthenticodeVerifier? signatures = null,
     TimeProvider? timeProvider = null,
-    IntelKeyStore? feedKeys = null) : BackgroundService
+    IntelKeyStore? feedKeys = null,
+    AutoStartInventory? autoStarts = null) : BackgroundService
 {
     public static readonly TimeSpan SweepInterval = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan RetryAfterFailure = TimeSpan.FromMinutes(30);
@@ -41,6 +42,7 @@ public sealed class ThreatDatabaseService(
     private readonly ThreatFeedCache _cache = cache ?? ThreatFeedCache.CreateForCurrentUser();
     private readonly IntelKeyStore? _feedKeys = feedKeys;
     private readonly ThreatFeedDownloader _downloader = downloader ?? new ThreatFeedDownloader(apiKeyProvider: service => feedKeys?.Get(service));
+    private readonly AutoStartInventory _autoStarts = autoStarts ?? new AutoStartInventory();
     private readonly object _gate = new();
     private readonly object _indexBuildGate = new();
     private readonly TimeProvider _time = timeProvider ?? TimeProvider.System;
@@ -335,30 +337,34 @@ public sealed class ThreatDatabaseService(
         foreach (var driver in driverSnapshot.Drivers)
         {
             token.ThrowIfCancellationRequested();
-            if (DriverPath(driver.ImagePath) is not { } path || Hash(path) is not { } hashes) continue;
+            if (DriverPath(driver.ImagePath) is not { } path) continue;
+            var (hashed, match) = FingerprintFile(index, ThreatMatchPlaces.Driver, path, driver.Name, $"{driver.Name} ({path})", now);
+            if (!hashed) continue;
             driverCount++;
-            var hits = HashHits(index, hashes).ToArray();
-            if (hits.Length == 0) continue;
-            var (signed, signer) = Signature(path);
-            found.Add(Assess(now, new ThreatEvidence(ThreatMatchPlaces.Driver, hashes.Sha256, hits, driver.Name, path, signed, signer), $"{driver.Name} ({path})"));
+            if (match is not null) found.Add(match);
         }
 
         // Running programs outside the Windows folder against malware hash feeds; LOLBins as context.
         var programs = 0;
         var lolbins = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows).TrimEnd('\\') + "\\";
         foreach (var (pid, path) in processPaths.Select(p => (p.Key, p.Value)).DistinctBy(p => p.Value, StringComparer.OrdinalIgnoreCase).Take(MaximumProgramsPerSweep))
         {
             token.ThrowIfCancellationRequested();
             var name = Path.GetFileName(path);
             if (index.Lolbin(name) is not null) lolbins[name] = lolbins.GetValueOrDefault(name) + 1;
-            if (path.StartsWith(windows, StringComparison.OrdinalIgnoreCase) || Hash(path) is not { } hashes) continue;
+            if (path.StartsWith(WindowsFolder, StringComparison.OrdinalIgnoreCase)) continue;
+            var (hashed, match) = FingerprintFile(index, ThreatMatchPlaces.Program, path, name, $"{name} (PID {pid}, {path})", now);
+            if (!hashed) continue;
             programs++;
-            var hits = HashHits(index, hashes).ToArray();
-            if (hits.Length == 0) continue;
-            var (signed, signer) = Signature(path);
-            found.Add(Assess(now, new ThreatEvidence(ThreatMatchPlaces.Program, hashes.Sha256, hits, name, path, signed, signer), $"{name} (PID {pid}, {path})"));
+            if (match is not null) found.Add(match);
         }
+
+        // Auto-start entries (Run keys, Winlogon, startup folders, Win32 services) against hash feeds: finds a listed
+        // file that Windows is configured to start even when it is not running at sweep time.
+        var runningPaths = processPaths.Values.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var autoStartEntries = await Task.Run(() => _autoStarts.Capture(), token);
+        var (autoStartMatches, autoStartHashed) = MatchAutoStartFiles(autoStartEntries, now, index, runningPaths, token);
+        found.AddRange(autoStartMatches);
 
         if (!await PublishMatchesAsync(found, now, index, token)) return;
         lock (_gate)
@@ -368,7 +374,7 @@ public sealed class ThreatDatabaseService(
                 .OfType<LolbinObservation>().OrderBy(l => l.Name).Take(64).ToArray();
             _connections = origin.Select(c => c with { Listed = ThreatFeedParser.TryClassify(c.RemoteAddress, out var indicator) && index.Lookup(indicator).Count > 0 })
                 .OrderByDescending(c => c.Listed).ThenBy(c => c.Program).Take(MaximumConnections).ToArray();
-            _coverage = new ThreatDatabaseCoverage(origin.Count, domains, driverCount, programs, now, started.Elapsed);
+            _coverage = new ThreatDatabaseCoverage(origin.Count, domains, driverCount, programs, now, started.Elapsed, autoStartHashed);
             _warnings.Clear();
             _warnings.AddRange(warnings.Take(16));
         }
@@ -477,6 +483,40 @@ public sealed class ThreatDatabaseService(
         {
             return (null, null);
         }
+    }
+
+    /// <summary>
+    /// Fingerprints files launched by auto-start entries against every loaded hash feed. Files in the Windows folder are
+    /// skipped like running programs, and a path already fingerprinted as a running program is counted once.
+    /// </summary>
+    internal (IReadOnlyList<ThreatMatch> Matches, int Hashed) MatchAutoStartFiles(IReadOnlyList<AutoStartEntry> entries, DateTimeOffset now,
+        ThreatIndex index, IReadOnlySet<string> alreadyChecked, CancellationToken token)
+    {
+        var matches = new List<ThreatMatch>();
+        var hashed = 0;
+        foreach (var entry in entries.Take(AutoStartInventory.MaximumEntries))
+        {
+            token.ThrowIfCancellationRequested();
+            if (entry.Path.StartsWith(WindowsFolder, StringComparison.OrdinalIgnoreCase) || alreadyChecked.Contains(entry.Path)) continue;
+            var name = Path.GetFileName(entry.Path);
+            var (fileHashed, match) = FingerprintFile(index, ThreatMatchPlaces.AutoStart, entry.Path, name,
+                $"{name} ({entry.Location}: {entry.Name}, {entry.Path})", now);
+            if (fileHashed) hashed++;
+            if (match is not null) matches.Add(match);
+        }
+        return (matches, hashed);
+    }
+
+    private static string WindowsFolder => Environment.GetFolderPath(Environment.SpecialFolder.Windows).TrimEnd('\\') + "\\";
+
+    /// <summary>Hashes one file (cached by length and write time) and assesses it against the loaded hash feeds.</summary>
+    private (bool Hashed, ThreatMatch? Match) FingerprintFile(ThreatIndex index, string place, string path, string name, string subject, DateTimeOffset now)
+    {
+        if (Hash(path) is not { } hashes) return (false, null);
+        var hits = HashHits(index, hashes).ToArray();
+        if (hits.Length == 0) return (true, null);
+        var (signed, signer) = Signature(path);
+        return (true, Assess(now, new ThreatEvidence(place, hashes.Sha256, hits, name, path, signed, signer), subject));
     }
 
     private static IEnumerable<(ThreatFeedDefinition, string)> HashHits(ThreatIndex index, FileHashes hashes) =>

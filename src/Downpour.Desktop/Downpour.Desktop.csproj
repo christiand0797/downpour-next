@@ -90,4 +90,49 @@
     <!-- WinUI, reflection-based capability loading, and pipe JSON models are not trim-safe yet. -->
     <PublishTrimmed>false</PublishTrimmed>
   </PropertyGroup>
+
+  <!--
+    A source build (dotnet build, F5, or Start-Downpour-Next.cmd) must be as complete as the portable package: the
+    desktop starts service\Downpour.Service.exe, elevates fixer\Downpour.Fixer.exe for hardening fixes and Windows
+    Update, and runs update-helper\Downpour.UpdateHelper.exe for in-app updates. Each helper is built first and copied
+    into its subfolder of the desktop output. Release packaging still publishes each project into its own folder.
+  -->
+  <ItemGroup>
+    <!-- The service is framework-dependent and RID-less, even when the desktop is published with -r; keep its build
+         output at bin\<Configuration>\<TargetFramework>\ so CopyBundledHelpers always finds service\Downpour.Service.exe. -->
+    <ProjectReference Include="..\Downpour.Service\Downpour.Service.csproj" ReferenceOutputAssembly="false" Private="false"
+                      GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained" />
+    <ProjectReference Include="..\Downpour.Fixer\Downpour.Fixer.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\Downpour.UpdateHelper\Downpour.UpdateHelper.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CopyBundledHelpers" AfterTargets="Build">
+    <!-- Ask each project where its output went instead of assuming bin\<Configuration>\<TargetFramework>: this keeps working
+         with a Platform (bin\x64\...) or a publish RID, where the same global properties apply as in the reference build. -->
+    <MSBuild Projects="..\Downpour.Service\Downpour.Service.csproj" Targets="GetTargetPath" RemoveProperties="RuntimeIdentifier;SelfContained">
+      <Output TaskParameter="TargetOutputs" ItemName="_BundledServiceTarget" />
+    </MSBuild>
+    <MSBuild Projects="..\Downpour.Fixer\Downpour.Fixer.csproj" Targets="GetTargetPath">
+      <Output TaskParameter="TargetOutputs" ItemName="_BundledFixerTarget" />
+    </MSBuild>
+    <MSBuild Projects="..\Downpour.UpdateHelper\Downpour.UpdateHelper.csproj" Targets="GetTargetPath">
+      <Output TaskParameter="TargetOutputs" ItemName="_BundledUpdateHelperTarget" />
+    </MSBuild>
+    <PropertyGroup>
+      <_BundledServiceDir>@(_BundledServiceTarget->'%(RootDir)%(Directory)')</_BundledServiceDir>
+      <_BundledFixerDir>@(_BundledFixerTarget->'%(RootDir)%(Directory)')</_BundledFixerDir>
+      <_BundledUpdateHelperDir>@(_BundledUpdateHelperTarget->'%(RootDir)%(Directory)')</_BundledUpdateHelperDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <BundledServiceFiles Include="$(_BundledServiceDir)**\*" />
+      <BundledFixerFiles Include="$(_BundledFixerDir)**\*" />
+      <BundledUpdateHelperFiles Include="$(_BundledUpdateHelperDir)**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(BundledServiceFiles)" DestinationFiles="@(BundledServiceFiles->'$(OutDir)service\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(BundledFixerFiles)" DestinationFiles="@(BundledFixerFiles->'$(OutDir)fixer\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(BundledUpdateHelperFiles)" DestinationFiles="@(BundledUpdateHelperFiles->'$(OutDir)update-helper\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Error Condition="!Exists('$(OutDir)service\Downpour.Service.exe')" Text="Bundled helper copy failed: service\Downpour.Service.exe is missing." />
+    <Error Condition="!Exists('$(OutDir)fixer\Downpour.Fixer.exe')" Text="Bundled helper copy failed: fixer\Downpour.Fixer.exe is missing." />
+    <Error Condition="!Exists('$(OutDir)update-helper\Downpour.UpdateHelper.exe')" Text="Bundled helper copy failed: update-helper\Downpour.UpdateHelper.exe is missing." />
+  </Target>
 </Project>

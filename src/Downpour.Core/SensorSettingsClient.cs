@@ -23,12 +23,12 @@ public sealed class SensorSettingsClient(string pipeName = SensorSettingsClient.
 
     /// <summary>Stores an API key in the service (DPAPI). The key is sent once over the local ACL'd pipe and never returned.</summary>
     public Task<SensorSettingResponse?> SetApiKeyAsync(string service, string key, CancellationToken cancellationToken = default) =>
-        IntelServices.All.Contains(service) && key.Length is > 0 and <= 256
+        SensorSettingKeys.ApiKeyServices.Contains(service) && key.Length is > 0 and <= 256
             ? SendAsync(new SensorSettingRequest(1, Guid.NewGuid(), SensorSettingKeys.ApiKey(service), true, key), cancellationToken)
             : Task.FromResult<SensorSettingResponse?>(null);
 
     public Task<SensorSettingResponse?> ClearApiKeyAsync(string service, CancellationToken cancellationToken = default) =>
-        IntelServices.All.Contains(service)
+        SensorSettingKeys.ApiKeyServices.Contains(service)
             ? SendAsync(new SensorSettingRequest(1, Guid.NewGuid(), SensorSettingKeys.ApiKey(service), false), cancellationToken)
             : Task.FromResult<SensorSettingResponse?>(null);
 

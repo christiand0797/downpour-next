@@ -51,7 +51,8 @@ public static class ThreatFeedFreshness
     internal static (DateTimeOffset? Published, string? Error) ReadHeader(ThreatFeedDefinition feed, ReadOnlySpan<byte> payload)
     {
         var prefix = feed.Id.StartsWith("blp-", StringComparison.Ordinal) || feed.Id == "hagezi-tif" ? "# Last modified:"
-            : feed.Id is "feodo" or "urlhaus" or "malwarebazaar" ? "# Last updated:" : null;
+            : feed.Id is "feodo" or "urlhaus" or "malwarebazaar" ? "# Last updated:"
+            : feed.Id is "urlhaus-filter" or "phishing-filter" ? "# Updated:" : null;
         if (prefix is null) return (null, null);
         var header = Encoding.UTF8.GetString(payload[..Math.Min(payload.Length, 8192)]);
         using var reader = new StringReader(header);
@@ -65,6 +66,7 @@ public static class ThreatFeedFreshness
             if (line.Length > 256 || result is not null) return (null, "Invalid or duplicate publication header.");
             var value = line[prefix.Length..].Trim().TrimEnd('#').TrimEnd();
             string[] formats = feed.Id == "hagezi-tif" ? ["dd MMM yyyy HH:mm 'UTC'"]
+                : feed.Id is "urlhaus-filter" or "phishing-filter" ? ["yyyy-MM-dd'T'HH:mm:ss'Z'"]
                 : ["yyyy-MM-dd HH:mm:ss 'UTC'", "yyyy-MM-dd HH:mm:ss '(UTC)'"];
             if (!DateTimeOffset.TryParseExact(value, formats, CultureInfo.InvariantCulture,
                     DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var parsed))

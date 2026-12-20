@@ -54,10 +54,18 @@ internal static class DetailDescriptions
 
     public static DetailEntity ThreatMatch(ThreatMatch m)
     {
-        // Driver and program subjects are "name (path)"; connections carry the address as the indicator.
+        // Driver subjects are "name (path)", program subjects "name (PID n, path)" and auto-start subjects
+        // "name (Location: entry, path)": the executable is the last comma-separated segment when it is a full path.
+        // Connections carry the address as the indicator.
         string? path = null;
         var open = m.Subject.IndexOf(" (", StringComparison.Ordinal);
-        if (open > 0 && m.Subject.EndsWith(')')) path = m.Subject[(open + 2)..^1];
+        if (open > 0 && m.Subject.EndsWith(')'))
+        {
+            var inside = m.Subject[(open + 2)..^1];
+            var comma = inside.LastIndexOf(", ", StringComparison.Ordinal);
+            var candidate = m.Where is ThreatMatchPlaces.Program or ThreatMatchPlaces.AutoStart && comma >= 0 ? inside[(comma + 2)..] : inside;
+            if (Path.IsPathFullyQualified(candidate)) path = candidate;
+        }
         var address = m.Where == ThreatMatchPlaces.Connection && IPAddress.TryParse(m.Indicator, out _) ? m.Indicator : null;
         var domain = m.Where == ThreatMatchPlaces.Dns ? m.Indicator : null;
         return new DetailEntity($"{m.Label}: {m.Subject}", $"{ThreatVerdicts.Label(m.Verdict)} · {m.Confidence}% confidence",

@@ -16,12 +16,12 @@ public sealed class IntelKeyStore(string path)
     private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("Downpour.Next.IntelKeys.v1");
 
     /// <summary>
-    /// Services this store accepts: the interactive lookup providers plus the bulk-download keys that activate catalogued
-    /// feeds. The feed keys are deliberately separate from <see cref="IntelServices"/> so the lookup coordinator never
-    /// treats an abuse.ch download key as a lookup provider.
+    /// Services this store accepts: the interactive lookup providers, the bulk-download keys that activate catalogued
+    /// feeds, and the Have I Been Pwned key used by Identity Theft checks. Feed and identity keys are deliberately
+    /// separate from <see cref="IntelServices"/> so the lookup coordinator never treats them as lookup providers.
     /// </summary>
     public static readonly IReadOnlySet<string> SupportedServices =
-        new HashSet<string>(IntelServices.All.Append(ThreatFeedAuth.AbuseCh), StringComparer.Ordinal);
+        new HashSet<string>(IntelServices.All.Append(ThreatFeedAuth.AbuseCh).Append(IdentityServices.Hibp), StringComparer.Ordinal);
 
     private readonly object _gate = new();
 

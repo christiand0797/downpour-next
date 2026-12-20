@@ -148,7 +148,7 @@
                     </Grid>
                     <Grid ColumnSpacing="16">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                        <StackPanel Spacing="2"><TextBlock Text="Threat database updates" FontWeight="SemiBold" /><TextBlock Text="Downloads 59 public threat databases (LOLDrivers, abuse.ch Feodo, Spamhaus DROP and ASN-DROP, OffSeq honeypot attackers, attack-framework command servers, APT and red-team tool hashes, Pegasus and Predator spyware, ransomware, scam, phishing, cryptominer and stalkerware lists, remote-access tools, IP origin data and more) in full over HTTPS and checks this PC against them locally. These need no key; nothing about this PC is sent. Saving a free abuse.ch Auth-Key below adds ThreatFox, URLhaus and MalwareBazaar. When off, saved copies are still used until they expire." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" /></StackPanel>
+                        <StackPanel Spacing="2"><TextBlock Text="Threat database updates" FontWeight="SemiBold" /><TextBlock Text="Downloads 62 public threat databases (LOLDrivers, Spamhaus DROP and ASN-DROP, OffSeq honeypot attackers, URLhaus and phishing host lists, attack-framework command servers, APT and red-team tool hashes, Pegasus and Predator spyware, scam, phishing, cryptominer and stalkerware lists, remote-access tools, IP origin data and more) in full over HTTPS and checks this PC against them locally. These need no key; nothing about this PC is sent. Saving a free abuse.ch Auth-Key below adds ThreatFox, URLhaus and MalwareBazaar. When off, saved copies are still used until they expire." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" /></StackPanel>
                         <ToggleSwitch x:Name="ThreatDatabasesToggle" Grid.Column="1" IsOn="True" IsEnabled="False" OnContent="On" OffContent="Off" />
                     </Grid>
                     <Grid ColumnSpacing="10">
@@ -182,6 +182,14 @@
                         <Button Grid.Column="2" Content="Save" Tag="abuse.ch" Click="SaveIntelKey_Click" />
                         <Button Grid.Column="3" Content="Remove" Tag="abuse.ch" Click="RemoveIntelKey_Click" />
                         <TextBlock x:Name="AbuseChKeyState" Grid.Column="4" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="Not configured" />
+                    </Grid>
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="110" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="140" /></Grid.ColumnDefinitions>
+                        <TextBlock Text="Have I Been Pwned" VerticalAlignment="Center" FontWeight="SemiBold" ToolTipService.ToolTip="Paid HIBP subscription key; used only by the Identity Theft tab for account checks" />
+                        <PasswordBox x:Name="HibpKeyBox" Grid.Column="1" PlaceholderText="Paste HIBP API key (from haveibeenpwned.com/API/Key)" MaxLength="256" />
+                        <Button Grid.Column="2" Content="Save" Tag="hibp" Click="SaveIntelKey_Click" />
+                        <Button Grid.Column="3" Content="Remove" Tag="hibp" Click="RemoveIntelKey_Click" />
+                        <TextBlock x:Name="HibpKeyState" Grid.Column="4" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="Not configured" />
                     </Grid>
                     <StackPanel Spacing="4">
                         <TextBlock x:Name="IntelRunState" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
@@ -250,7 +258,7 @@
             <Border Padding="18" CornerRadius="12" Background="{StaticResource DownpourSurfaceBrush}" BorderBrush="{StaticResource DownpourStrokeBrush}" BorderThickness="1">
                 <StackPanel Spacing="8">
                     <TextBlock Text="Privacy &amp; data" FontSize="18" FontWeight="SemiBold" />
-                    <TextBlock Text="Preferences, sensor settings, alert metadata, action records, and configured threat-intelligence keys are stored locally for your Windows account. Saved API keys are encrypted. User-selected scans read file contents; quarantine retains the selected file locally. PowerShell script text is analyzed in memory only when its setting is on and is never stored. Clipboard contents, browser secrets, and usage analytics are not collected." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                    <TextBlock Text="Preferences, sensor settings, alert metadata, action records, and configured threat-intelligence keys are stored locally for your Windows account. Saved API keys are encrypted. User-selected scans read file contents; quarantine retains the selected file locally. PowerShell script text is analyzed in memory only when its setting is on and is never stored. Clipboard contents, browser secrets, and usage analytics are not collected. The Identity Theft tab stores the identifiers you add, encrypted for your Windows account, and sends only the identifier you choose to Have I Been Pwned with your key; password checks send only a five-character SHA-1 prefix to Pwned Passwords and never store the password." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                     <TextBlock Text="Threat Intelligence uses the configured feed and lookup services. Automatic enrichment can send public IP addresses, hashes, and domains as described above. Turn automatic lookups off to stop background enrichment; manually requested network checks remain explicit." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                 </StackPanel>
             </Border>

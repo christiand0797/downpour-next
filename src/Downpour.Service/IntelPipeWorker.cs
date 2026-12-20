@@ -27,7 +27,8 @@ public sealed class IntelPipeWorker(
                 timeout.CancelAfter(TimeSpan.FromSeconds(5));
                 await pipe.WaitForConnectionAsync(timeout.Token);
                 var now = DateTimeOffset.UtcNow;
-                var snapshot = new IntelSnapshot(1, now, settings.Current.IntelLookups, keys.ConfiguredServices, store.LastRunUtc, store.LastRunStatus,
+                var snapshot = new IntelSnapshot(1, now, settings.Current.IntelLookups,
+                    keys.ConfiguredServices.Where(IntelServices.All.Contains).ToArray(), store.LastRunUtc, store.LastRunStatus,
                     store.Results(now).OrderByDescending(result => result.CheckedAtUtc).Take(IntelClient.MaximumResults).ToArray(),
                     store.RecentLookups(IntelClient.MaximumLog), []);
                 await JsonSerializer.SerializeAsync(pipe, snapshot, JsonOptions, stoppingToken);

@@ -108,12 +108,14 @@ public sealed partial class SettingsPage : Page
         Downpour.Contracts.IntelServices.GreyNoise => (GreyNoiseKeyBox, GreyNoiseKeyState),
         // Feed key, not a lookup provider: it activates ThreatFox, URLhaus and MalwareBazaar.
         "abuse.ch" => (AbuseChKeyBox, AbuseChKeyState),
+        // Identity Theft only; never used by automatic threat-intelligence lookups.
+        Downpour.Contracts.IdentityServices.Hibp => (HibpKeyBox, HibpKeyState),
         _ => null
     };
 
     private void ShowConfiguredKeys(IReadOnlyList<string> configured)
     {
-        foreach (var service in Downpour.Contracts.IntelServices.All.Append("abuse.ch"))
+        foreach (var service in Downpour.Contracts.SensorSettingKeys.ApiKeyServices.Append("abuse.ch"))
             if (KeyControls(service) is { } controls)
                 controls.State.Text = configured.Contains(service) ? "Configured" : "Not configured";
     }

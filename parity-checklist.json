@@ -416,6 +416,18 @@
         "Container in v29: Remote, VPN, Parental, Emergency, Cleanup, USB, IoT, Services, Settings sub-views"
       ]
     },
+    "identity-theft": {
+      "title": "Identity Theft",
+      "currentStatus": "in-progress",
+      "v29Workflows": [
+        "New route (v29 had no identity tab; Settings listed Dark-web leak check and Pwned password check, and dark_web_intel.py was an orphaned module)",
+        "Explicit encrypted watch list of up to 10 email addresses, usernames or phone numbers",
+        "Have I Been Pwned breach and paste lookup per identifier with the user's paid HIBP subscription key (stored encrypted in the service)",
+        "Free Pwned Passwords check with k-anonymity: local SHA-1, only the 5-character prefix sent, padded replies, password never stored or logged",
+        "Failure states keep previous results and show the error; 429 Retry-After blocks further checks locally",
+        "Declined: crawling Tor, dark-web markets, criminal forums, ransomware leak sites or paste dumps; HIBP stealer-log search (Pro key plus verified domain) is not included"
+      ]
+    },
     "settings": {
       "title": "Settings",
       "currentStatus": "in-progress",

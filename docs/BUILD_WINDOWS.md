@@ -29,7 +29,7 @@ The UI/Core JSON path uses pinned Newtonsoft.Json 13.0.4, with JSON type-name ha
 
 ## Run the portable build
 
-Extract the full `DownpourNext-win-x64.zip`, then double-click `Start-Downpour-Next.bat`, `Start-Downpour-Next.cmd`, or `Downpour.Desktop.exe`. Both launchers start the desktop directly; it auto-starts the bundled `service\Downpour.Service.exe` when needed and shuts down the child it owns on close. A source-build started with `dotnet run` still requires starting `Downpour.Service` separately from the development instructions above.
+Extract the full `DownpourNext-win-x64.zip`, then double-click `Start-Downpour-Next.bat`, `Start-Downpour-Next.cmd`, or `Downpour.Desktop.exe`. Both launchers start the desktop directly; it auto-starts the bundled `service\Downpour.Service.exe` when needed and shuts down the child it owns on close. A source build (`dotnet build`) puts the same `service\`, `fixer\` and `update-helper\` folders next to `Downpour.Desktop.exe`, so the desktop starts its bundled service, applies hardening fixes and installs Windows updates, and the in-app updater has its helper files; starting `Downpour.Service` separately still works.
 
 The Settings route now attaches toggle handlers after its XAML controls are initialized, avoiding early toggle events during page construction. Build/test and desktop startup are verified; an interactive click-through of the Settings route remains to be checked on the target desktop session.
 

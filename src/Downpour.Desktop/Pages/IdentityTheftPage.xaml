@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="Downpour_Desktop.Pages.IdentityTheftPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:pages="using:Downpour_Desktop.Pages"
+    Background="Transparent">
+    <Page.Resources>
+        <DataTemplate x:Key="AccountTemplate" x:DataType="pages:WatchedAccountRow">
+            <Grid Padding="0,6" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Background="{x:Bind StateTint}" BorderBrush="{x:Bind StateBrush}" BorderThickness="1" CornerRadius="2" Padding="8,2" VerticalAlignment="Top" MinWidth="86">
+                    <TextBlock Text="{x:Bind State}" FontSize="11" FontWeight="SemiBold" CharacterSpacing="120" Foreground="{x:Bind StateBrush}" HorizontalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="{x:Bind Account}" FontWeight="SemiBold" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                    <TextBlock Text="{x:Bind Summary}" Foreground="{StaticResource HudTextDimBrush}" FontSize="12" TextWrapping="Wrap" />
+                    <TextBlock Text="{x:Bind Checked}" Foreground="{StaticResource HudTextFaintBrush}" FontSize="11" TextWrapping="Wrap" />
+                </StackPanel>
+                <Button Grid.Column="2" Content="Check" Tag="{x:Bind Account}" Click="CheckAccount_Click" IsEnabled="{x:Bind CanCheck}" VerticalAlignment="Center"
+                        ToolTipService.ToolTip="Ask Have I Been Pwned about this identifier now" />
+                <Button Grid.Column="3" Content="Remove" Tag="{x:Bind Account}" Click="RemoveAccount_Click" IsEnabled="{x:Bind CanRemove}" VerticalAlignment="Center"
+                        ToolTipService.ToolTip="Remove this identifier from the saved list" />
+            </Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="BreachTemplate" x:DataType="pages:ExposureBreachRow">
+            <StackPanel Padding="0,7" Spacing="2">
+                <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Bind Meta}" Foreground="{StaticResource HudAmberBrush}" FontSize="12" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Bind Classes}" Foreground="{StaticResource HudTextDimBrush}" FontSize="12" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="PasteTemplate" x:DataType="pages:ExposurePasteRow">
+            <StackPanel Padding="0,7" Spacing="2">
+                <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Bind Meta}" Foreground="{StaticResource HudTextDimBrush}" FontSize="12" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Bind Detail}" Foreground="{StaticResource HudTextFaintBrush}" FontSize="11" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+            </StackPanel>
+        </DataTemplate>
+    </Page.Resources>
+
+    <ScrollViewer>
+        <StackPanel Padding="28,22,28,40" Spacing="18" MaxWidth="1500">
+            <!-- Header -->
+            <StackPanel Spacing="4">
+                <TextBlock Text="IDENTITY PROTECTION" Style="{StaticResource HudEyebrowStyle}" />
+                <TextBlock Text="Identity Theft" Style="{StaticResource HudPageTitleStyle}" />
+                <Rectangle Height="2" Fill="{StaticResource HudHeaderRuleBrush}" HorizontalAlignment="Stretch" Margin="0,4,0,2" />
+                <TextBlock Foreground="{StaticResource HudTextDimBrush}" TextWrapping="Wrap" MaxWidth="980" HorizontalAlignment="Left"
+                           Text="Checks whether the email addresses, usernames and phone numbers you add appear in publicly reported data breaches and pastes, and whether a password you type has leaked. Account checks use the Have I Been Pwned API with your subscription key; password checks use the free Pwned Passwords service. It does not crawl Tor, dark-web markets, criminal forums or paste dumps." />
+            </StackPanel>
+
+            <InfoBar x:Name="StatusBar" IsOpen="False" IsClosable="True" />
+
+            <!-- Watched accounts -->
+            <Border Style="{StaticResource HudCardStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="WATCHED IDENTIFIERS" Style="{StaticResource HudSectionTitleStyle}" />
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="KeyStateText" TextWrapping="Wrap" Foreground="{StaticResource HudTextDimBrush}" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Content="Open Settings" Click="OpenSettings_Click" VerticalAlignment="Center"
+                                ToolTipService.ToolTip="Add or remove the Have I Been Pwned key in Settings" />
+                    </Grid>
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="AddAccountBox" PlaceholderText="Email address, username or phone number" MaxLength="254" KeyDown="AddAccountBox_KeyDown" />
+                        <Button x:Name="AddAccountButton" Grid.Column="1" Content="Add to watch list" Click="AddAccount_Click" />
+                    </Grid>
+                    <TextBlock Foreground="{StaticResource HudTextFaintBrush}" FontSize="12" TextWrapping="Wrap"
+                               Text="Adding saves the identifier in an encrypted list for your Windows account on this PC. Pressing Check sends only that one identifier to haveibeenpwned.com with your HIBP subscription key. A failed check keeps the previous results and shows the error instead of reporting a clean result." />
+                    <ListView x:Name="AccountList" ItemTemplate="{StaticResource AccountTemplate}" SelectionMode="Single" MaxHeight="360"
+                              SelectionChanged="AccountList_SelectionChanged" />
+                    <TextBlock x:Name="AccountsEmpty" Foreground="{StaticResource HudTextFaintBrush}" TextWrapping="Wrap" />
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="CheckAllButton" Content="Check all" Click="CheckAll_Click" Style="{StaticResource AccentButtonStyle}"
+                                ToolTipService.ToolTip="Check every saved identifier in turn. HIBP requests are paced under the lowest tier (10 per minute), so several email checks can take a minute or more." />
+                        <Button x:Name="ClearListButton" Grid.Column="1" Content="Clear list" Click="ClearList_Click"
+                                ToolTipService.ToolTip="Remove every saved identifier and its stored results from this PC" />
+                        <TextBlock x:Name="AccountStateText" Grid.Column="2" Foreground="{StaticResource HudTextDimBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Exposure details -->
+            <Border Style="{StaticResource HudCardStyle}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="EXPOSURE DETAILS" Style="{StaticResource HudSectionTitleStyle}" />
+                    <TextBlock x:Name="DetailsTitle" FontWeight="SemiBold" TextWrapping="Wrap" Text="Select an account to see its details." />
+                    <TextBlock x:Name="DetailsState" TextWrapping="Wrap" />
+                    <TextBlock x:Name="BreachesHeading" Text="BREACHES" Style="{StaticResource HudCaptionStyle}" Visibility="Collapsed" />
+                    <TextBlock x:Name="BreachesEmpty" TextWrapping="Wrap" Visibility="Collapsed" />
+                    <ItemsControl x:Name="BreachList" ItemTemplate="{StaticResource BreachTemplate}" Visibility="Collapsed" />
+                    <TextBlock x:Name="PastesHeading" Text="PASTES" Style="{StaticResource HudCaptionStyle}" Visibility="Collapsed" />
+                    <TextBlock x:Name="PastesEmpty" TextWrapping="Wrap" Visibility="Collapsed" />
+                    <ItemsControl x:Name="PasteList" ItemTemplate="{StaticResource PasteTemplate}" Visibility="Collapsed" />
+                </StackPanel>
+            </Border>
+
+            <!-- Password check -->
+            <Border Style="{StaticResource HudCardStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="CHECK A PASSWORD" Style="{StaticResource HudSectionTitleStyle}" />
+                    <TextBlock Foreground="{StaticResource HudTextDimBrush}" TextWrapping="Wrap"
+                               Text="See whether a password appears in known data leaks. The password is hashed on this PC with SHA-1 and only the first five characters of the hash go to api.pwnedpasswords.com (k-anonymity, with padded replies). The password is never sent, saved or logged, and the box is cleared after each check." />
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <PasswordBox x:Name="PasswordCheckBox" PlaceholderText="Type a password (never saved)" MaxLength="256" KeyDown="PasswordCheckBox_KeyDown" />
+                        <Button x:Name="CheckPasswordButton" Grid.Column="1" Content="Check password" Click="CheckPassword_Click" Style="{StaticResource AccentButtonStyle}" />
+                    </Grid>
+                    <TextBlock x:Name="PasswordResult" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                </StackPanel>
+            </Border>
+
+            <TextBlock Foreground="{StaticResource HudTextFaintBrush}" FontSize="12" TextWrapping="Wrap"
+                       Text="Scope and limits: Have I Been Pwned collects publicly disclosed breaches and pastes, including leaked credential dumps that circulate online; it is not a live dark-web crawler, and Downpour never contacts Tor, dark-web markets, criminal sites or paste dumps. Sensitive and retired breaches are not returned by the HIBP account API; unverified breaches are included and labelled unverified. Stealer-log search (a Pro HIBP feature tied to a verified domain) is not included. Password checks only look up whether a password appears in the Pwned Passwords list; absence is not proof of safety. A check sends only the one identifier you choose; the watch list and last results are stored encrypted for your Windows account on this PC. If a password was exposed, change it on that site and anywhere you reused it and turn on two-step verification; Downpour never logs in to or changes your accounts." />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

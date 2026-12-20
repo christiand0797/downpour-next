@@ -79,7 +79,7 @@
                     <TextBlock Text="Threat Databases" Style="{StaticResource HudPageTitleStyle}" />
                     <Rectangle Height="2" Fill="{StaticResource HudHeaderRuleBrush}" HorizontalAlignment="Stretch" Margin="0,4,0,2" />
                     <TextBlock Foreground="{StaticResource HudTextDimBrush}" TextWrapping="Wrap" MaxWidth="900" HorizontalAlignment="Left"
-                               Text="Public threat databases are downloaded whole and checked here on this PC against your connections, DNS lookups, loaded drivers and running programs. Nothing about this PC is sent to any of them." />
+                               Text="Public threat databases are downloaded whole and checked here on this PC against your connections, DNS lookups, loaded drivers, running programs and files Windows starts automatically (Run keys, Winlogon, services and startup folders). Nothing about this PC is sent to any of them." />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
                     <Button x:Name="RefreshButton" Click="Refresh_Click" Style="{StaticResource AccentButtonStyle}" ToolTipService.ToolTip="Download any database that is out of date or failed">
@@ -126,7 +126,7 @@
                         <StackPanel Margin="0,0,12,12" Spacing="2">
                             <TextBlock Text="FILES FINGERPRINTED" Style="{StaticResource HudCaptionStyle}" />
                             <TextBlock x:Name="FilesText" Text="—" Style="{StaticResource HudMetricStyle}" Foreground="{StaticResource HudVioletBrush}" />
-                            <TextBlock x:Name="FilesDetail" Text="" Foreground="{StaticResource HudTextFaintBrush}" FontSize="12" />
+                            <TextBlock x:Name="FilesDetail" Text="" Foreground="{StaticResource HudTextFaintBrush}" FontSize="12" TextWrapping="Wrap" />
                         </StackPanel>
                         <StackPanel Margin="0,0,12,12" Spacing="2">
                             <TextBlock Text="LAST SWEEP" Style="{StaticResource HudCaptionStyle}" />
@@ -198,7 +198,7 @@
 
             <TextBlock x:Name="WarningsText" Foreground="{StaticResource HudAmberBrush}" TextWrapping="Wrap" />
             <TextBlock Foreground="{StaticResource HudTextFaintBrush}" FontSize="12" TextWrapping="Wrap"
-                       Text="Limits: databases list known threats, so a clean result is not proof that nothing is wrong. Lists of attacking addresses can include shared or recycled addresses. Programs inside the Windows folder are not fingerprinted. Matches are recorded in Triage; nothing is blocked or removed automatically." />
+                       Text="Limits: databases list known threats, so a clean result is not proof that nothing is wrong. Lists of attacking addresses can include shared or recycled addresses. Programs inside the Windows folder, auto-start shortcuts (.lnk) and scripts, and scheduled-task actions are not fingerprinted. Matches are recorded in Triage; nothing is blocked or removed automatically." />
         </StackPanel>
     </ScrollViewer>
 </Page>

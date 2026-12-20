@@ -32,7 +32,7 @@ internal static class FixerClient
         var requestId = Guid.NewGuid().ToString("N");
         string[] args = [verb, requestId, argument];
         if (!FixerProtocol.IsValidCommand(args, out var error)) return Failure(verb, error);
-        if (FixerPath is not { } path) return Failure(verb, "The fixer is missing from this Downpour folder. Extract the complete package again.");
+        if (FixerPath is not { } path) return Failure(verb, "The fixer (fixer\\Downpour.Fixer.exe) is missing from this Downpour folder. Rebuild Downpour or extract the complete package again.");
 
         Process? process;
         try

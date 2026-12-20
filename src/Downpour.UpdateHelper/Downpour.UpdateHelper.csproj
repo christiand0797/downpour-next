@@ -7,6 +7,10 @@
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
     <PublishTrimmed>false</PublishTrimmed>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <!-- Bundled as a separate executable, never referenced as an assembly. The desktop references this project only to
+         build it first and copy its output into update-helper\ next to the desktop; no desktop code calls into it. -->
+    <ShouldBeValidatedAsExecutableReference>false</ShouldBeValidatedAsExecutableReference>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Downpour.Core\Downpour.Core.csproj" />
