@@ -40,6 +40,28 @@ public sealed class HostIsolationTests : IDisposable
         Path.Combine(_folder, "isolation.json"), lockWorkstationDelegate: () => { }, releaseScheduler: _scheduler);
 
     [Fact]
+    public void ReleaseRefusesWhenAuditCannotBeWritten()
+    {
+        var auditPath = Path.Combine(_folder, "audit.jsonl");
+        using var executor = new HostIsolationExecutor(_firewall, new ActionAuditLog(auditPath),
+            Path.Combine(_folder, "isolation.json"), lockWorkstationDelegate: () => { }, releaseScheduler: _scheduler);
+        Assert.True(executor.Isolate(30, false, "test").Succeeded);
+        File.SetAttributes(auditPath, FileAttributes.ReadOnly);
+        try
+        {
+            var release = executor.Release("test");
+            Assert.False(release.Succeeded);
+            Assert.Equal("denied-audit-unavailable", release.ResultCode);
+            Assert.True(executor.IsIsolated);
+            Assert.True(_firewall.HasRule(HostIsolationExecutor.RuleBlockOut));
+        }
+        finally
+        {
+            File.SetAttributes(auditPath, FileAttributes.Normal);
+        }
+    }
+
+    [Fact]
     public void FailedReleasePreservesRecoveryAndCanBeRetried()
     {
         var firewall = new FailingFirewall();

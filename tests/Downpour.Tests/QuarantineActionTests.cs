@@ -76,6 +76,25 @@ public sealed class QuarantineActionTests : IDisposable
     }
 
     [Fact]
+    public async Task ActionIsRefusedWhenItsAuditRecordCannotBeWritten()
+    {
+        var path = CreateFile("audit-blocked.txt", "MZ fake");
+        var blocker = Path.Combine(_root, "blocked-audit");
+        File.WriteAllText(blocker, "not a directory");
+        var handler = new QuarantineActionHandler(
+            _executor, _vault, _settings, new ActionConsentStore(_time),
+            new ActionAuditLog(Path.Combine(blocker, "audit.jsonl")));
+
+        var response = await handler.HandleAsync(
+            new QuarantineRequest(1, Guid.NewGuid(), QuarantineOperations.Quarantine, path, null, null, new string('a', 64)),
+            callerDenial: null, CancellationToken.None);
+
+        Assert.False(response.Accepted);
+        Assert.Equal("denied-audit-unavailable", response.ResultCode);
+        Assert.True(File.Exists(path), "The file must not be quarantined when the audit record cannot be written.");
+    }
+
+    [Fact]
     public async Task ActionWithoutConsentIsDeniedAndAudited()
     {
         var path = CreateFile("a.txt", "a");

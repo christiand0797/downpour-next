@@ -9,7 +9,7 @@
         <StackPanel Padding="28,24,28,36" Spacing="18" MaxWidth="1120" HorizontalAlignment="Left">
             <StackPanel Spacing="5">
                 <TextBlock Text="TRIAGE  /  RESPONSE ACTIONS" Style="{StaticResource SubtitleTextBlockStyle}" />
-                <TextBlock Text="Remediation" Style="{StaticResource TitleTextBlockStyle}" />
+                <TextBlock Text="Remediation" Style="{StaticResource HudPageTitleStyle}" />
                 <TextBlock Text="Quarantine a file you choose, or restore one you quarantined earlier. The file is encrypted into Downpour's protected store and removed only after the encrypted copy verifies. Every action needs your confirmation and is recorded." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
             </StackPanel>
             <Border Padding="14" CornerRadius="10" Background="{StaticResource HudPanelBrush}" BorderBrush="{StaticResource HudEdgeBrush}" BorderThickness="1">

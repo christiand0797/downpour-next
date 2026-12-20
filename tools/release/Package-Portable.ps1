@@ -32,6 +32,11 @@
     Names the SBOM, checksum and evidence files. Defaults to the version; the nightly uses
     nightly-YYYYMMDD so its assets never collide with a stable release of the same version.
 
+.PARAMETER SigningKeyPath
+    Optional offline RSA-3072 private key in PEM form. When supplied, release-manifest.json is signed before the
+    archive is written and release-manifest.json.sig travels with the package. The key is only read, never copied,
+    printed or recorded. Without it the package is unsigned and the evidence says so.
+
 .PARAMETER AllowExistingArchive
     Overwrite an existing archive instead of refusing.
 
@@ -48,6 +53,7 @@ param(
     [int]$TestCount = 0,
     [string]$StagePath,
     [string]$Label,
+    [string]$SigningKeyPath,
     [switch]$AllowExistingArchive
 )
 
@@ -224,7 +230,7 @@ Validation: $validation
 
 See the release page and docs/RELEASE_$Version.md in the repository for what changed and what remains open.
 
-Every response action needs your confirmation and is audited; no remediation runs automatically. Binaries and updater metadata are unsigned. User state remains under LOCALAPPDATA/DownpourNext; elevated fixer backups, results and audit records use the protected ProgramData/DownpourNext/fixer folder. This package includes a CycloneDX runtime dependency inventory and a SHA-256 file manifest.
+Every response action needs your confirmation and is audited; no remediation runs automatically. $(if ($SigningKeyPath) { 'release-manifest.json carries a detached RSA signature from the offline release key; the executables themselves are not Authenticode-signed.' } else { 'Binaries and updater metadata are unsigned.' }) User state remains under LOCALAPPDATA/DownpourNext; elevated fixer backups, results and audit records use the protected ProgramData/DownpourNext/fixer folder. This package includes a CycloneDX runtime dependency inventory and a SHA-256 file manifest.
 "@
 [IO.File]::WriteAllText((Join-Path $stage 'RELEASE-README.txt'), $readme + [Environment]::NewLine)
 
@@ -232,7 +238,7 @@ Every response action needs your confirmation and is audited; no remediation run
 
 $files = @(
     Get-ChildItem -LiteralPath $stage -Recurse -File |
-        Where-Object { $_.Name -ne 'release-manifest.json' } |
+        Where-Object { $_.Name -ne 'release-manifest.json' -and $_.Name -ne 'release-manifest.json.sig' } |
         ForEach-Object {
             [ordered]@{
                 path   = [IO.Path]::GetRelativePath($stage, $_.FullName).Replace('\', '/')
@@ -248,7 +254,24 @@ $manifest = [ordered]@{
     sourceCommit  = $Commit
     files         = $files
 }
-$manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $stage 'release-manifest.json') -Encoding utf8
+$manifestPath = Join-Path $stage 'release-manifest.json'
+$manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifestPath -Encoding utf8
+
+# --- Signature (optional) ---------------------------------------------------
+
+$signaturePath = $null
+if ($SigningKeyPath) {
+    $signer = Join-Path $repo 'tools/release/sign-release.ps1'
+    if (-not (Test-Path -LiteralPath $signer -PathType Leaf)) { Fail 'tools/release/sign-release.ps1 is missing.' }
+    if (-not (Test-Path -LiteralPath $SigningKeyPath -PathType Leaf)) { Fail "Signing key not found: $SigningKeyPath" }
+    & pwsh -NoProfile -File $signer -ManifestPath $manifestPath -KeyPath $SigningKeyPath
+    if ($LASTEXITCODE -ne 0) { Fail "Manifest signing failed with exit code $LASTEXITCODE" }
+    $signaturePath = "$manifestPath.sig"
+    if (-not (Test-Path -LiteralPath $signaturePath -PathType Leaf)) { Fail 'The signer did not produce release-manifest.json.sig.' }
+    Write-Host 'Signed release-manifest.json with the supplied offline key.' -ForegroundColor DarkGray
+} else {
+    Write-Host 'Package is unsigned: no -SigningKeyPath was supplied.' -ForegroundColor Yellow
+}
 
 $archiveName = "DownpourNext-win-x64-$Version.zip"
 if ($Label -ne $Version) { $archiveName = "DownpourNext-$Label.zip" }
@@ -267,6 +290,10 @@ try {
     foreach ($file in $files) { $expected[$file.path] = $file }
     $manifestInfo = Get-Item -LiteralPath (Join-Path $stage 'release-manifest.json')
     $expected['release-manifest.json'] = @{ sha256 = (Get-FileSha256 $manifestInfo.FullName); bytes = $manifestInfo.Length }
+    if ($signaturePath) {
+        $signatureInfo = Get-Item -LiteralPath $signaturePath
+        $expected['release-manifest.json.sig'] = @{ sha256 = (Get-FileSha256 $signatureInfo.FullName); bytes = $signatureInfo.Length }
+    }
 
     if ($archive.Entries.Count -ne $expected.Count -or $archive.Entries.Count -gt 2000) {
         Fail "Invalid archive entry count: $($archive.Entries.Count) entries for $($expected.Count) files."
@@ -302,7 +329,11 @@ $zipHash = Get-FileSha256 $zip
 $bomHash = Get-FileSha256 $bomPath
 $sumsName = "DownpourNext-$Label-SHA256SUMS.txt"
 $sumsPath = Join-Path $artifacts $sumsName
-[IO.File]::WriteAllText($sumsPath, "$zipHash  $archiveName`n$bomHash  $bomName`n")
+$sumsText = "$zipHash  $archiveName`n$bomHash  $bomName`n"
+if ($signaturePath) {
+    $sumsText += "$(Get-FileSha256 $signaturePath)  $(Split-Path -Leaf $signaturePath)`n"
+}
+[IO.File]::WriteAllText($sumsPath, $sumsText)
 
 $evidence = [ordered]@{
     version            = $Version
@@ -319,10 +350,14 @@ $evidence = [ordered]@{
     expandedBytes      = $total
     runtimeComponents  = $components.Count
     testCount          = $TestCount
+    signed             = [bool]$signaturePath
+    signature          = $signaturePath
+    signatureSha256    = if ($signaturePath) { Get-FileSha256 $signaturePath } else { $null }
     verifiedUtc        = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
 }
 $evidencePath = Join-Path $artifacts "v$Label-evidence.json"
 $evidence | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $evidencePath -Encoding utf8
 
 $evidence | ConvertTo-Json -Depth 6
+if ($signaturePath) { Write-Host "Signature: $signaturePath" -ForegroundColor DarkGray }
 Write-Host "Package ready: $zip" -ForegroundColor Green

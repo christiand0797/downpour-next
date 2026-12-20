@@ -11,7 +11,7 @@
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel Spacing="4">
                     <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Foreground="{StaticResource HudCyanBrush}" Text="DOWNPOUR  /  MONITORING  /  NETWORK" />
-                    <TextBlock Style="{StaticResource TitleTextBlockStyle}" FontSize="30" Text="Network activity" />
+                    <TextBlock Style="{StaticResource HudPageTitleStyle}" FontSize="30" Text="Network activity" />
                     <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Inspect adapter throughput and current TCP connections. Collection is local and read-only." TextWrapping="Wrap" />
                 </StackPanel>
                 <Button Grid.Column="1" Content="Refresh" Click="Refresh_Click" VerticalAlignment="Top" />

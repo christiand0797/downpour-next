@@ -27,6 +27,8 @@ public sealed partial class SettingsPage : Page
         StormIntensitySlider.ValueChanged += StormIntensity_ValueChanged;
         Loaded += SettingsPage_Loaded;
         Unloaded += SettingsPage_Unloaded;
+        AppMonitorPicker.SelectionChanged += AppMonitor_SelectionChanged;
+        VisualsMonitorPicker.SelectionChanged += VisualsMonitor_SelectionChanged;
         NotificationsToggle.Toggled += (_, _) => Save(() => AppPreferences.NotificationsEnabled = NotificationsToggle.IsOn);
         MinimizeToTrayToggle.Toggled += (_, _) => Save(() => AppPreferences.MinimizeToTray = MinimizeToTrayToggle.IsOn);
         SoundAlarmToggle.Toggled += (_, _) => Save(() => AppPreferences.SoundAlarmEnabled = SoundAlarmToggle.IsOn);
@@ -264,6 +266,7 @@ public sealed partial class SettingsPage : Page
             AutoStormToggle.IsOn = AppPreferences.AutoStormCycle;
             StormIntensitySlider.Value = StormModeController.CurrentMode;
             StormIntensityLabel.Text = StormModeController.Modes[StormModeController.CurrentMode];
+            LoadDisplayPickers();
             NotificationsToggle.IsOn = AppPreferences.NotificationsEnabled;
             MinimizeToTrayToggle.IsOn = AppPreferences.MinimizeToTray;
             SoundAlarmToggle.IsOn = AppPreferences.SoundAlarmEnabled;
@@ -278,6 +281,48 @@ public sealed partial class SettingsPage : Page
         {
             _loading = false;
         }
+        ShowSaveState();
+    }
+
+    private void LoadDisplayPickers()
+    {
+        var appChoices = DisplayChoices.ForWindow(AppPreferences.WindowMonitorId);
+        AppMonitorPicker.ItemsSource = appChoices;
+        var appSelected = DisplayChoices.Selected(appChoices, AppPreferences.WindowMonitorId);
+        AppMonitorPicker.SelectedItem = appSelected;
+
+        var visualsChoices = DisplayChoices.ForVisuals(AppPreferences.VisualsMonitorId);
+        VisualsMonitorPicker.ItemsSource = visualsChoices;
+        var visualsSelected = DisplayChoices.Selected(visualsChoices, AppPreferences.VisualsMonitorId);
+        VisualsMonitorPicker.SelectedItem = visualsSelected;
+
+        // A save that still names the attached monitor the old way (\\.\DISPLAYn, or a port it has since left) is
+        // rewritten to that same monitor's stable id, so the next renumbering cannot lose it. Nothing else changes.
+        if (appSelected.Id.Length > 0 && !string.Equals(appSelected.Id, AppPreferences.WindowMonitorId, StringComparison.OrdinalIgnoreCase))
+            AppPreferences.WindowMonitorId = appSelected.Id;
+        if (visualsSelected.Id.Length > 0 && !string.Equals(visualsSelected.Id, AppPreferences.VisualsMonitorId, StringComparison.OrdinalIgnoreCase))
+            AppPreferences.VisualsMonitorId = visualsSelected.Id;
+
+        DisplayState.Text = "";
+    }
+
+    private void AppMonitor_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || AppMonitorPicker.SelectedItem is not DisplayChoice choice) return;
+        AppPreferences.WindowMonitorId = choice.Id;
+        DisplayState.Text = choice.Id.Length == 0
+            ? "The Downpour window will keep opening where Windows places it."
+            : $"The Downpour window will open on {choice.Label} next time it starts.";
+        ShowSaveState();
+    }
+
+    private void VisualsMonitor_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || VisualsMonitorPicker.SelectedItem is not DisplayChoice choice) return;
+        AppPreferences.VisualsMonitorId = choice.Id;
+        DisplayState.Text = choice.Id.Length == 0
+            ? "Fullscreen Visuals will keep following the Downpour window."
+            : $"Fullscreen Visuals will open on {choice.Label} from now on.";
         ShowSaveState();
     }
 

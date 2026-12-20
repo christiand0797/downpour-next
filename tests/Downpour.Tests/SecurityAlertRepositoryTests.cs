@@ -300,7 +300,7 @@ public sealed class SecurityAlertRepositoryTests
     }
 
     [Fact]
-    public async Task ExistingVersionOneAlertDatabaseMigratesToVersionTwo()
+    public async Task ExistingVersionOneAlertDatabaseMigratesToVersionThree()
     {
         using var database = new TemporaryAlertDatabase();
         await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={database.Path};Pooling=False"))
@@ -317,7 +317,7 @@ public sealed class SecurityAlertRepositoryTests
             await migrated.OpenAsync();
             await using var verify = migrated.CreateCommand();
             verify.CommandText = "SELECT MAX(version) FROM alert_schema;";
-            Assert.Equal(2L, (long)(await verify.ExecuteScalarAsync())!);
+            Assert.Equal(3L, (long)(await verify.ExecuteScalarAsync())!);
         }
     }
 

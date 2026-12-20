@@ -234,12 +234,15 @@ public sealed class AuthenticodeVerifier : IAuthenticodeVerifier, IDisposable
         public IntPtr pSignatureSettings;
     }
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("wintrust.dll", SetLastError = true)]
     private static extern int WinVerifyTrust(IntPtr hwnd, ref Guid action, ref WintrustData data);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("wintrust.dll", SetLastError = true)]
     private static extern IntPtr WTHelperProvDataFromStateData(IntPtr stateData);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("wintrust.dll", SetLastError = true)]
     private static extern IntPtr WTHelperGetProvSignerFromChain(IntPtr providerData, int signerIndex, [MarshalAs(UnmanagedType.Bool)] bool counterSigner, int counterSignerIndex);
 }

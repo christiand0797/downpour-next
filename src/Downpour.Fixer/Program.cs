@@ -1,3 +1,4 @@
+using System.Threading;
 using Downpour.Core;
 using Downpour.Fixer;
 
@@ -22,10 +23,12 @@ try
     // No privileged writer, including the watchdog, may use storage until validation succeeds.
     // No job may run forever: updates get three hours, setting changes five minutes.
     var limit = verb == FixerProtocol.Updates ? TimeSpan.FromHours(3) : TimeSpan.FromMinutes(5);
+    using var timeoutCts = new CancellationTokenSource();
     _ = Task.Delay(limit).ContinueWith(_ =>
     {
         try
         {
+            timeoutCts.Cancel();
             FixerStore.Write(FixerProtocol.ResultPath(requestId), new FixRunResult(verb, null, [new("timeout", false, "Stopped: the job took too long.")], false, DateTimeOffset.UtcNow));
             FixerStore.Audit(verb, requestId, "timed out");
         }
@@ -60,7 +63,7 @@ try
             break;
         }
         default:
-            result = WindowsUpdateInstaller.Run(argument, status => FixerStore.Write(FixerProtocol.StatusPath(requestId), status));
+            result = WindowsUpdateInstaller.Run(argument, status => FixerStore.Write(FixerProtocol.StatusPath(requestId), status), timeoutCts.Token);
             break;
     }
     FixerStore.Write(FixerProtocol.ResultPath(requestId), result);

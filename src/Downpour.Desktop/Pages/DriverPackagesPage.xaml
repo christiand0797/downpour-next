@@ -9,7 +9,7 @@
         <StackPanel Padding="28,24,28,36" Spacing="16" MaxWidth="1280" HorizontalAlignment="Left">
             <StackPanel Spacing="5">
                 <TextBlock Text="ANALYSIS  /  DRIVER STORE  /  PACKAGE INVENTORY" Style="{StaticResource SubtitleTextBlockStyle}" />
-                <TextBlock Text="Driver packages" Style="{StaticResource TitleTextBlockStyle}" />
+                <TextBlock Text="Driver packages" Style="{StaticResource HudPageTitleStyle}" />
                 <TextBlock Text="Installed driver packages bound to devices, plus unbound third-party (oem*.inf) packages, with catalog signature status." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
             </StackPanel>
 

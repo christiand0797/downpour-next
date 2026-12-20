@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="Downpour_Desktop.Pages.VisualsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:skia="using:SkiaSharp.Views.Windows"
+    mc:Ignorable="d"
+    Background="Transparent">
+
+    <Grid Padding="24,16,24,18" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Row="0" Grid.Column="0" Spacing="5">
+                <TextBlock Text="WORKSPACE  /  VISUALS" Style="{StaticResource HudEyebrowStyle}" />
+                <TextBlock Text="Keep an eye on everything" Style="{StaticResource HudPageTitleStyle}" />
+                <TextBlock
+                    Text="Native, beat-reactive scenes."
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+
+            <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                <ComboBox x:Name="ThemePicker" MinWidth="196" VerticalAlignment="Center" SelectionChanged="ThemePicker_SelectionChanged" />
+                <Button x:Name="NextThemeButton" Content="Next theme" Click="NextTheme_Click" />
+                <Button x:Name="StartButton" Content="Start visuals" Click="Start_Click" Style="{StaticResource AccentButtonStyle}" />
+                <Button
+                    x:Name="FullscreenButton"
+                    Click="Fullscreen_Click"
+                    ToolTipService.ToolTip="Fill the screen with the show (F11). F11 or Esc returns here."
+                    AutomationProperties.Name="Fullscreen visuals">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xE740;" FontSize="14" />
+                        <TextBlock Text="Fullscreen" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <Border
+            Grid.Row="1"
+            Style="{StaticResource HudCardStyle}"
+            Padding="12,10"
+            Background="{StaticResource HudPanelBrush}">
+            <StackPanel Orientation="Horizontal" Spacing="14">
+                <TextBlock Text="STATUS" Style="{StaticResource HudCaptionStyle}" VerticalAlignment="Center" />
+                <TextBlock x:Name="StatusText" Text="Stopped" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock
+                    x:Name="DetailText"
+                    Text="Press Start visuals to draw inside this tab."
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    VerticalAlignment="Center"
+                    TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </Border>
+
+        <Border
+            Grid.Row="2"
+            MinHeight="260"
+            CornerRadius="12"
+            Background="#05060B"
+            BorderThickness="1"
+            BorderBrush="{StaticResource HudCyanBrush}">
+            <Grid>
+                <skia:SKXamlCanvas x:Name="Surface" PaintSurface="Surface_PaintSurface" />
+                <StackPanel
+                    x:Name="StagePlaceholder"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Spacing="6"
+                    IsHitTestVisible="False">
+                    <TextBlock
+                        Text="Native visuals appear here"
+                        HorizontalAlignment="Center"
+                        FontSize="16"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock
+                        Text="Play something, then press Start visuals."
+                        HorizontalAlignment="Center"
+                        FontSize="12"
+                        Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <TextBlock
+            Grid.Row="3"
+            Text="Rendered with Skia at up to 60 fps and scaled to this panel; themes fade every 42 s. N / P or ← / → change theme, in this tab and in fullscreen. If loopback is unavailable the show keeps running on a generated demo track."
+            FontSize="11"
+            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+            TextWrapping="Wrap" />
+    </Grid>
+</Page>

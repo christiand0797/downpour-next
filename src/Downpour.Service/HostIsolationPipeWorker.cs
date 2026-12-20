@@ -43,6 +43,11 @@ public sealed class HostIsolationHandler(
         // Turning off new isolation must never disable recovery from an existing one.
         if (!enabled && request.Operation is not (HostIsolationOperations.GetStatus or HostIsolationOperations.PreviewRelease or HostIsolationOperations.Release))
             return Respond(false, "disabled", "Host isolation actions are turned off in Settings.", executor.IsIsolated, executor.ActiveUntilUtc);
+        if (request.Operation is HostIsolationOperations.Isolate or HostIsolationOperations.Release &&
+            !audit.TryRecordIntent(request.Operation, "host", request.Reason, out var auditProblem))
+            return new HostIsolationResponse(1, request.RequestId, false, "denied-audit-unavailable",
+                $"The action was not attempted because its audit record could not be written ({auditProblem}).", enabled,
+                executor.IsIsolated, executor.ActiveUntilUtc);
 
         switch (request.Operation)
         {
@@ -174,7 +179,7 @@ public sealed class HostIsolationHandler(
                     return Respond(false, "denied-consent", "Consent token is missing, expired, or does not match this operation.", executor.IsIsolated, executor.ActiveUntilUtc);
                 }
 
-                var outcome = executor.Release(request.Reason);
+                var outcome = executor.Release(request.Reason, intentAlreadyRecorded: true);
                 return Respond(outcome.Succeeded, outcome.ResultCode, outcome.Message, executor.IsIsolated, executor.ActiveUntilUtc);
             }
 
@@ -241,7 +246,15 @@ public sealed class HostIsolationPipeWorker(
                     }
                     else
                     {
-                        response = await handler.HandleAsync(request, callerDenial, stoppingToken);
+                        try
+                        {
+                            response = await handler.HandleAsync(request, callerDenial, stoppingToken);
+                        }
+                        catch (ActionAuditUnavailableException exception)
+                        {
+                            logger.LogCritical(exception, "The action outcome could not be written to the audit log; disconnecting the client.");
+                            continue;
+                        }
                     }
                 }
 

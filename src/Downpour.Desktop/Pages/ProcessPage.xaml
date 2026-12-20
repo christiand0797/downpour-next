@@ -11,7 +11,7 @@
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <StackPanel Spacing="5">
                 <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="LIVE SYSTEM INVENTORY" />
-                <TextBlock Style="{StaticResource TitleTextBlockStyle}" Text="Processes" />
+                <TextBlock Style="{StaticResource HudPageTitleStyle}" Text="Processes" />
                 <TextBlock x:Name="SnapshotStatus" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Waiting for the Downpour service…" />
             </StackPanel>
             <Button Grid.Column="1" Content="Refresh" Click="Refresh_Click" VerticalAlignment="Center">

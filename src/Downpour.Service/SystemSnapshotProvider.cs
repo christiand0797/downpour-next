@@ -11,6 +11,7 @@ public sealed class SystemSnapshotProvider : IDisposable
 {
     public const int MaximumProcessRows = 512;
     public const int MaximumProcessNameLength = 128;
+    public const int MaximumGpuProcessRows = 24;
     private ulong? _previousIdle;
     private ulong? _previousKernel;
     private ulong? _previousUser;
@@ -115,6 +116,21 @@ public sealed class SystemSnapshotProvider : IDisposable
         double? cpuPercent = ReadCpuPercent();
         var perCoreCpu = ReadPerCoreCpuPercent();
         var gpuThermal = _gpuThermal.Read();
+        var processNames = processes
+            .GroupBy(process => process.ProcessId)
+            .ToDictionary(group => group.Key, group => group.First().Name);
+        var gpuProcesses = (gpuThermal.Processes ?? Array.Empty<GpuProcessReading>())
+            .Select(row => new GpuProcessUsageSnapshot(
+                row.ProcessId,
+                processNames.TryGetValue(row.ProcessId, out var processName) ? processName : $"PID {row.ProcessId}",
+                row.GpuPercent,
+                row.DedicatedBytes,
+                row.SharedBytes,
+                row.Engines))
+            .OrderByDescending(row => row.GpuPercent ?? -1)
+            .ThenByDescending(row => row.DedicatedMemoryBytes ?? 0)
+            .Take(MaximumGpuProcessRows)
+            .ToArray();
         return new SystemHealthSnapshot(
             1,
             DateTimeOffset.UtcNow,
@@ -136,7 +152,9 @@ public sealed class SystemSnapshotProvider : IDisposable
             gpuThermal.GpuPercent,
             gpuThermal.GpuDedicatedBytes,
             gpuThermal.GpuSharedBytes,
-            gpuThermal.ThermalZoneCelsius);
+            gpuThermal.ThermalZoneCelsius,
+            gpuThermal.GpuDedicatedLimitBytes,
+            gpuProcesses);
     }
 
     public void Dispose()
@@ -201,7 +219,38 @@ public sealed class SystemSnapshotProvider : IDisposable
 
     private sealed record ProcessCpuSample(long CpuTimeTicks, long StartTimeUtcTicks, long CapturedTimestamp);
 
+    private static readonly TimeSpan PerCoreCpuWait = TimeSpan.FromMilliseconds(750);
+    private static readonly TimeSpan PerCoreCpuStallLimit = TimeSpan.FromSeconds(5);
+    private static Task<double?[]?>? _perCoreCpuQuery;
+    private static long _perCoreCpuStartedAt;
+
+    /// <summary>
+    /// The WMI per-core query can stall when the provider is busy, and a stalled call used to hold the whole snapshot
+    /// (and the snapshot pipe) open. The query now runs on its own task: a pending query is reused, at most 750 ms is
+    /// waited for, and a query stuck for 5 s is abandoned so later samples report per-core CPU as unknown.
+    /// </summary>
     private static double?[]? ReadPerCoreCpuPercent()
+    {
+        if (_perCoreCpuQuery is not { IsCompleted: false } pending)
+        {
+            pending = _perCoreCpuQuery = Task.Run(QueryPerCoreCpuPercent);
+            _perCoreCpuStartedAt = Stopwatch.GetTimestamp();
+        }
+        if (Stopwatch.GetElapsedTime(_perCoreCpuStartedAt) > PerCoreCpuStallLimit) return null;
+        try
+        {
+            if (!pending.Wait(PerCoreCpuWait)) return null;
+        }
+        catch (AggregateException)
+        {
+            _perCoreCpuQuery = null;
+            return null;
+        }
+        _perCoreCpuQuery = null;
+        return pending.IsCompletedSuccessfully ? pending.Result : null;
+    }
+
+    private static double?[]? QueryPerCoreCpuPercent()
     {
         try
         {
@@ -265,14 +314,17 @@ public sealed class SystemSnapshotProvider : IDisposable
         public uint ThreadCount;
     }
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GlobalMemoryStatusEx(ref MemoryStatus buffer);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("psapi.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetPerformanceInfo(ref PerformanceInformation performanceInformation, uint size);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetSystemTimes(out SystemFileTime idleTime, out SystemFileTime kernelTime, out SystemFileTime userTime);

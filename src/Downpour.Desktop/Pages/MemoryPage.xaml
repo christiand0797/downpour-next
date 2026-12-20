@@ -15,7 +15,7 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Spacing="4">
                     <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Foreground="{StaticResource HudVioletBrush}" Text="DOWNPOUR  /  FORENSICS  /  PROCESS MEMORY &amp; INJECTION MONITOR" />
-                    <TextBlock Style="{StaticResource TitleTextBlockStyle}" FontSize="30" Text="Memory Forensics &amp; Process Injection Watch" />
+                    <TextBlock Style="{StaticResource HudPageTitleStyle}" FontSize="30" Text="Memory Forensics &amp; Process Injection Watch" />
                     <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Live volatile memory review, process hollowing detection (T1055.012), path masquerading analysis, thread execution hijacking, and injection pattern scoring." TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">

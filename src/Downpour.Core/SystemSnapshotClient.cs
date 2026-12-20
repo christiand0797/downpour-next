@@ -64,5 +64,12 @@ public sealed class SystemSnapshotClient
         (snapshot.PerCoreCpuPercent is null || snapshot.PerCoreCpuPercent.All(c => c is null || (c >= 0 && c <= 100))) &&
         (snapshot.GpuPercent is null || (snapshot.GpuPercent >= 0 && snapshot.GpuPercent <= 100)) &&
         (snapshot.ThermalZoneCelsius is null || (snapshot.ThermalZoneCelsius > 0 && snapshot.ThermalZoneCelsius < 125)) &&
+        (snapshot.GpuDedicatedLimitBytes is null || snapshot.GpuDedicatedLimitBytes > 0) &&
+        (snapshot.GpuProcesses is null || (snapshot.GpuProcesses.Count <= 64 &&
+            snapshot.GpuProcesses.All(row => row is not null && row.ProcessId > 0 && row.Name is { Length: > 0 and <= 128 } &&
+                !row.Name.Any(char.IsControl) && (row.GpuPercent is null || (row.GpuPercent >= 0 && row.GpuPercent <= 100)) &&
+                (row.DedicatedMemoryBytes is null || row.DedicatedMemoryBytes >= 0) &&
+                (row.SharedMemoryBytes is null || row.SharedMemoryBytes >= 0) &&
+                (row.Engines is null || (row.Engines.Count <= 8 && row.Engines.All(engine => engine is { Length: > 0 and <= 32 })))))) &&
         snapshot.Warnings.All(warning => warning is not null && warning.Length <= 512);
 }

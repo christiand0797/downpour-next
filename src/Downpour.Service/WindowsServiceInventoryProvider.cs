@@ -264,9 +264,11 @@ public sealed class WindowsServiceInventoryProvider
 
     private static string BoundWarning(string value) => value.Length <= MaximumWarningLength ? value : value[..MaximumWarningLength];
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "OpenSCManagerW")]
     private static extern SafeServiceControlHandle OpenSCManager(string? machineName, string? databaseName, uint desiredAccess);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "EnumServicesStatusExW")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool EnumServicesStatusEx(
@@ -281,13 +283,16 @@ public sealed class WindowsServiceInventoryProvider
         ref int resumeHandle,
         string? groupName);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "OpenServiceW")]
     private static extern SafeServiceControlHandle OpenService(SafeServiceControlHandle manager, string serviceName, uint desiredAccess);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "QueryServiceConfigW")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool QueryServiceConfig(SafeServiceControlHandle service, IntPtr configuration, uint bufferSize, out uint bytesNeeded);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("advapi32.dll", SetLastError = true, EntryPoint = "CloseServiceHandle")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CloseServiceHandle(IntPtr handle);

@@ -13,7 +13,7 @@
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <StackPanel Spacing="4">
                 <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Foreground="{StaticResource HudCyanBrush}" Text="DOWNPOUR  /  ANALYSIS  /  CVE DASHBOARD" />
-                <TextBlock Style="{StaticResource TitleTextBlockStyle}" FontSize="30" Text="CVE Dashboard" />
+                <TextBlock Style="{StaticResource HudPageTitleStyle}" FontSize="30" Text="CVE Dashboard" />
                 <TextBlock x:Name="CatalogStatus" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
                            Text="Every vulnerability CISA has confirmed is being exploited in the wild, related to this PC: Windows flaws published after your last update, and apps you have installed." />
             </StackPanel>

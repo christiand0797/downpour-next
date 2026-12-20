@@ -126,11 +126,15 @@ public sealed class ThreatDatabaseResilienceTests : IDisposable
     public async Task SlowButSteadyDownloadsFinishAndStalledOnesFail()
     {
         var feed = ThreatFeedCatalog.Find("cins")!;
-        var steady = new ThreatFeedDownloader(new HttpClient(new TrickleHandler(12, TimeSpan.FromMilliseconds(80))), stallTimeout: TimeSpan.FromMilliseconds(400));
+        // 80 chunks 50 ms apart take about 4 s in total, longer than the 3 s stall window, so finishing proves the window
+        // restarts with every chunk. Each gap still has ~3 s of slack: the stall timer fires on a timer thread while the
+        // next chunk needs a thread-pool thread, and the parallel suite can starve the pool for over a second.
+        var steady = new ThreatFeedDownloader(new HttpClient(new TrickleHandler(80, TimeSpan.FromMilliseconds(50))), stallTimeout: TimeSpan.FromSeconds(3));
         var payload = await steady.FetchAsync(feed, default);
-        Assert.Equal(12 * 8, payload.Length);
+        Assert.Equal(80 * 8, payload.Length);
 
-        var stalled = new ThreatFeedDownloader(new HttpClient(new TrickleHandler(5, TimeSpan.FromMilliseconds(10), TimeSpan.FromSeconds(5))), stallTimeout: TimeSpan.FromMilliseconds(400));
+        // A source that goes silent for far longer than its window is cancelled.
+        var stalled = new ThreatFeedDownloader(new HttpClient(new TrickleHandler(5, TimeSpan.FromMilliseconds(10), TimeSpan.FromSeconds(30))), stallTimeout: TimeSpan.FromMilliseconds(400));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => stalled.FetchAsync(feed, default));
     }
 

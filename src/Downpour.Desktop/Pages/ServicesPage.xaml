@@ -11,7 +11,7 @@
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <StackPanel Spacing="4">
                 <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Foreground="{StaticResource HudCyanBrush}" Text="DOWNPOUR  /  MONITORING  /  WINDOWS SERVICES" />
-                <TextBlock Style="{StaticResource TitleTextBlockStyle}" FontSize="30" Text="Services" />
+                <TextBlock Style="{StaticResource HudPageTitleStyle}" FontSize="30" Text="Services" />
                 <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Inspect installed Windows services, current state, and startup type. Collection is local and read-only." TextWrapping="Wrap" />
             </StackPanel>
             <Button Grid.Column="1" Content="Refresh now" Click="Refresh_Click" VerticalAlignment="Center" />

@@ -111,6 +111,31 @@ function Remove-IfExists {
     Write-Host "    removed $Path" -ForegroundColor DarkGray
 }
 
+function Stop-LeftoverPackagedProcesses {
+    param([string]$Folder)
+    # A packaged desktop or service left running from an earlier build keeps its DLLs locked, and
+    # deleting that folder then fails with access denied. Only processes whose own executable lives
+    # inside this staging folder are stopped, so a live install and a Debug build are untouched.
+    $folderFull = [System.IO.Path]::GetFullPath($Folder).TrimEnd('\') + '\'
+    $names = @('Downpour.Desktop.exe', 'Downpour.Service.exe', 'Downpour.Scanner.exe')
+    $leftovers = @(
+        Get-CimInstance Win32_Process |
+            Where-Object {
+                $names -contains $_.Name -and
+                $_.ExecutablePath -and
+                $_.ExecutablePath.StartsWith($folderFull, [System.StringComparison]::OrdinalIgnoreCase)
+            }
+    )
+    foreach ($process in ($leftovers | Sort-Object { if ($_.Name -eq 'Downpour.Desktop.exe') { 0 } else { 1 } })) {
+        try {
+            Stop-Process -Id $process.ProcessId -Force -ErrorAction Stop
+            Write-Host ("    stopped leftover {0} (pid {1})" -f $process.Name, $process.ProcessId) -ForegroundColor DarkGray
+        } catch {
+            Fail ("A leftover {0} (pid {1}) from {2} could not be stopped, so its DLLs stay locked: {3}" -f $process.Name, $process.ProcessId, $Folder, $_.Exception.Message)
+        }
+    }
+}
+
 # --- Preflight -------------------------------------------------------------
 
 $repoRoot = $PSScriptRoot
@@ -174,6 +199,7 @@ try {
         Remove-IfExists -Path (Join-Path $repoRoot "src\Downpour.Desktop\obj\$Configuration") -Parent $repoRoot -Label 'Desktop obj'
     }
 
+    Stop-LeftoverPackagedProcesses -Folder $staging
     Remove-IfExists -Path $staging -Parent $artifacts -Label 'Staging folder'
 
     $yaraArgs = @()

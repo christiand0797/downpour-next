@@ -19,7 +19,9 @@ public sealed class SnapshotPipeIntegrationTests
     [Fact]
     public async Task AuthenticatedLocalClientReadsSchemaVersionedSnapshot()
     {
-        using var shutdown = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        // A full process snapshot can take well over 15 s while the rest of the suite saturates the CPU; the test
+        // checks the authenticated pipe contract, not collection latency.
+        using var shutdown = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         var pipeName = $"Downpour.Test.{Guid.NewGuid():N}";
         using var service = new SnapshotPipeWorker(new SystemSnapshotProvider(), NullLogger<SnapshotPipeWorker>.Instance, pipeName);
         var client = new SystemSnapshotClient(pipeName);

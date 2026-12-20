@@ -31,7 +31,20 @@ public sealed record SystemHealthSnapshot(
     double? GpuPercent = null,
     ulong? GpuDedicatedMemoryBytes = null,
     ulong? GpuSharedMemoryBytes = null,
-    double? ThermalZoneCelsius = null);
+    double? ThermalZoneCelsius = null,
+    ulong? GpuDedicatedLimitBytes = null,
+    IReadOnlyList<GpuProcessUsageSnapshot>? GpuProcesses = null);
+
+/// <summary>One process's GPU work and GPU memory, as Windows GPU Engine and GPU Process Memory counters report it.</summary>
+/// <param name="GpuPercent">The busiest engine instance that belongs to this process.</param>
+/// <param name="Engines">Engine types this process used in the sample (3D, Copy, VideoDecode, Compute).</param>
+public sealed record GpuProcessUsageSnapshot(
+    int ProcessId,
+    string Name,
+    double? GpuPercent = null,
+    ulong? DedicatedMemoryBytes = null,
+    ulong? SharedMemoryBytes = null,
+    IReadOnlyList<string>? Engines = null);
 
 public sealed record PhysicalDiskSnapshot(
     string InstanceName,
@@ -139,7 +152,17 @@ public sealed record SecurityAlert(
     string State,
     bool IsVerified = false,
     string? IndicatorKind = null,
-    string? Indicator = null);
+    string? Indicator = null,
+    /// <summary>The allow-listed source that produced this alert (e.g. a threat database feed id). Null for Windows event alerts.</summary>
+    string? SourceId = null,
+    /// <summary>Human-readable name of the source.</summary>
+    string? SourceName = null,
+    /// <summary>When the source snapshot was published (provider metadata, not when each indicator was last seen).</summary>
+    DateTimeOffset? SourcePublishedAtUtc = null,
+    /// <summary>When the source's publication-age policy expires this copy.</summary>
+    DateTimeOffset? SourceExpiresAtUtc = null,
+    /// <summary>Source freshness at ingest time: fresh, expired, historical, or unknown.</summary>
+    string? SourceFreshnessState = null);
 
 public sealed record SecurityAlertSnapshot(
     int SchemaVersion,

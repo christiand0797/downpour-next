@@ -29,6 +29,9 @@ public sealed class HostIsolationExecutor : IDisposable
     public const string RuleAllowLoopbackIn = "DownpourNext_Isolation_Allow_Loopback_In";
     public const string RuleAllowLoopbackOut = "DownpourNext_Isolation_Allow_Loopback_Out";
 
+    /// <summary>Documented administrator route when the audit store cannot authorize an automatic release.</summary>
+    public const string ManualReleaseHint = "An administrator can restore connectivity with: netsh advfirewall firewall delete rule name=DownpourNext_Isolation_Block_Out; netsh advfirewall firewall delete rule name=DownpourNext_Isolation_Block_In";
+
     public const int MinimumDurationMinutes = 5;
     public const int MaximumDurationMinutes = 1440; // 24 hours
     public const int DefaultDurationMinutes = 30;
@@ -43,6 +46,7 @@ public sealed class HostIsolationExecutor : IDisposable
     private CancellationTokenSource? _expiryCts;
     private HostIsolationRecord? _currentState;
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool LockWorkStation();
@@ -192,10 +196,13 @@ public sealed class HostIsolationExecutor : IDisposable
         return (true, "isolated", $"Host has been isolated for {durationMinutes} minutes. Isolation will automatically expire at {expiresAtUtc:HH:mm:ss} UTC.", rulesCreated, expiresAtUtc);
     }
 
-    public (bool Succeeded, string ResultCode, string Message) Release(string? reason)
+    public (bool Succeeded, string ResultCode, string Message) Release(string? reason, bool intentAlreadyRecorded = false)
     {
         lock (_gate)
         {
+            if (!intentAlreadyRecorded && !_audit.TryRecordIntent("release-isolation", "host", reason, out var auditProblem))
+                return (false, "denied-audit-unavailable",
+                    $"Isolation release was not attempted because its audit record could not be written ({auditProblem}). {ManualReleaseHint}");
             bool wasIsolated = _currentState?.IsIsolated == true;
             var errors = TryRemoveRules();
             if (errors.Count > 0)
@@ -206,7 +213,8 @@ public sealed class HostIsolationExecutor : IDisposable
                     0, "Recovery required", [RuleBlockOut, RuleBlockIn]);
                 _currentState = _currentState with { IsIsolated = true };
                 try { SaveState(_currentState); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-                _audit.Record("release-isolation", "cleanup-incomplete", "host", string.Join("; ", errors));
+                try { _audit.Record("release-isolation", "cleanup-incomplete", "host", string.Join("; ", errors)); }
+                catch (ActionAuditUnavailableException) { }
                 return (false, "cleanup-incomplete", "Some isolation rules could not be removed or verified. Existing automatic recovery is retained; retry release with administrator access.");
             }
 
@@ -219,7 +227,7 @@ public sealed class HostIsolationExecutor : IDisposable
                 if (_currentState is not null) SaveState(_currentState);
                 _audit.Record("release-isolation", "released", "host", reason);
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ActionAuditUnavailableException)
             {
                 // Rules are gone, but retain the task to retry the durable bookkeeping.
                 return (false, "released-state-error", "Isolation rules were removed; the recovery state or audit could not be saved. The scheduled recovery task is retained.");

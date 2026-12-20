@@ -11,7 +11,7 @@
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <StackPanel Spacing="4">
                 <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Foreground="{StaticResource HudCyanBrush}" Text="DOWNPOUR  /  PROTECTION  /  HARDENING" />
-                <TextBlock Style="{StaticResource TitleTextBlockStyle}" FontSize="30" Text="Hardening" />
+                <TextBlock Style="{StaticResource HudPageTitleStyle}" FontSize="30" Text="Hardening" />
                 <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="43 checks across antivirus and Defender, device security, network and sharing, accounts, credential protection, scripting and patch level: the v29 system hardening and firmware checks plus NSA and CIS recommendations. Each finding says how to fix it and opens the right Windows page." TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">

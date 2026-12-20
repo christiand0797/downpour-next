@@ -23,6 +23,10 @@ jobs:
         with:
           global-json-file: global.json
 
+      # Read-only: fails if any system DllImport lacks the System32 search-path pin (DLL planting in a portable folder).
+      - name: Check native import pins
+        run: python tools/ci/harden-dllimports.py --check
+
       - name: Restore
         run: dotnet restore Downpour.slnx
 

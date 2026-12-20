@@ -42,6 +42,10 @@ public sealed class FirewallActionHandler(
 
         if (!enabled)
             return Respond(false, "disabled", "Firewall actions are turned off in Settings.");
+        if (request.Operation is FirewallActionOperations.BlockIp or FirewallActionOperations.RemoveRule or FirewallActionOperations.CleanupLegacy &&
+            !audit.TryRecordIntent(request.Operation, request.TargetIp ?? request.RuleName, null, out var auditProblem))
+            return new FirewallActionResponse(1, request.RequestId, false, "denied-audit-unavailable",
+                $"The action was not attempted because its audit record could not be written ({auditProblem}).", enabled);
 
         switch (request.Operation)
         {
@@ -332,7 +336,15 @@ public sealed class FirewallActionPipeWorker(
                 {
                     using var actionTimeout = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
                     actionTimeout.CancelAfter(TimeSpan.FromSeconds(30));
-                    response = await handler.HandleAsync(request, caller.Verify(pipe), actionTimeout.Token);
+                    try
+                    {
+                        response = await handler.HandleAsync(request, caller.Verify(pipe), actionTimeout.Token);
+                    }
+                    catch (ActionAuditUnavailableException exception)
+                    {
+                        logger.LogCritical(exception, "The action outcome could not be written to the audit log; disconnecting the client.");
+                        continue;
+                    }
                 }
 
                 if (response.ResultCode is not "preview")

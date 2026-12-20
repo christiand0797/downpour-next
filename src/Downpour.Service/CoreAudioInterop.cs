@@ -75,6 +75,7 @@ internal static class CoreAudio
         if (com is not null && Marshal.IsComObject(com)) Marshal.ReleaseComObject(com);
     }
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("ole32.dll")]
     private static extern int PropVariantClear(ref PropVariant variant);
 }

@@ -74,6 +74,9 @@ $rsa = Read-Key $KeyPath
 try {
     if ($rsa.KeySize -lt 3072) { throw "The signing key must be RSA-3072 or stronger (found $($rsa.KeySize))." }
     $signature = New-Signature $bytes $rsa
+    if (-not (Test-Signature $bytes $signature $rsa.ExportSubjectPublicKeyInfoPem())) {
+        throw 'The signature did not verify against the key that produced it; nothing was written.'
+    }
     $signaturePath = "$resolvedManifest.sig"
     [IO.File]::WriteAllText($signaturePath, $signature + "`n", [Text.UTF8Encoding]::new($false))
     Write-Output "Signed $resolvedManifest -> $signaturePath (RSA-$($rsa.KeySize), SHA-256)."

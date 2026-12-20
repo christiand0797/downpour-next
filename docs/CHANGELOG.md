@@ -8,6 +8,111 @@ Threat database audit (2026-12-20): all catalog feeds were checked live. Block L
 
 CVE Dashboard helper fix (2026-12-20): source builds reported "The fixer is missing from this Downpour folder" from Install updates now because only the portable package contained `fixer\Downpour.Fixer.exe` and `update-helper\Downpour.UpdateHelper.exe`, and the desktop output kept an old `service\` copy. The desktop build now builds and copies the same layout as the portable package next to `Downpour.Desktop.exe` (`service\` with the scanner and Sigma rules, `fixer\`, `update-helper\`) and fails if any executable is missing. The CVE page footer now says Install updates now installs through Windows Update after the Windows permission prompt instead of claiming Downpour does not install patches. The in-app updater also copies the whole update-helper folder into its per-user cache instead of only the executable, so the multi-file helper of a source build starts as well as the single-file portable helper.
 
+A saved display now survives Windows renumbering its monitors. The window and fullscreen-Visuals display choices are
+stored as the monitor's stable device path instead of `\\.\DISPLAYn`, with a fallback for a cable moved to another port; older
+saves still match and are upgraded when Settings opens, and Settings lists monitors by name (DELL E2422HN). Five
+fully qualified system `DllImport`s that the pin check could not see are now pinned to System32, and the hosted CI job
+runs that check. `tools/launch` adds a one-click desktop shortcut with its own icon that starts the sensor service and
+opens Visuals (`docs/LAUNCHER.md`). Two load-sensitive tests were made robust to thread-pool starvation.
+
+The Performance tab now shows GPU work per process. Windows GPU Engine and GPU Process Memory counters give each process
+its GPU percentage (the busiest engine instance, as Task Manager reports it), its dedicated VRAM and shared GPU memory,
+and the engine types it used; the tab lists the top ten, draws VRAM against the adapter's dedicated limit, and adds a GPU
+line to the utilization history and the CSV export. Kernel GPU time, engine clocks, fan speed, power draw, and GPU die
+temperature have no standard read-only Windows counter and are still not collected. The per-core CPU WMI query no longer
+runs inline: a stalled provider used to hold the whole snapshot (and the snapshot pipe) open, and it now has a 750 ms
+wait with a 5 s stall limit, so a stuck query reports per-core CPU as unknown instead.
+
+## 0.1.45 — packaged 2026-12-03, not yet published
+
+The Visuals clock becomes a catalogue in its own right. It grew from eight styles to **one hundred**, one for every theme, and moved into `Visuals/VisualClock.cs`; `VisualPresentation` forwards `ClockStyle`, `CycleClockStyle` and `ClockStyleNames` and calls `VisualClock.Draw`. Indices 0-7 are unchanged, so a stored `AppPreferences.VisualsClockStyle` still selects the same clock. The ninety-two new styles add five digital, analog, Nixie, Sci-Fi, Steampunk and Flip treatments, four binary, Matrix and Roman treatments, four seven-segment skins, four dot-matrix inks, four orbit, BCD bar, word, Morse, hex, sundial, gauge and compass builds, four progress rings, two stacked builds and four neon signs. Every generator family also gained its own motion and evolution signature, the shared beat halo was replaced by an evolving reactive core (gyro arcs, wobble ring, spectrum spikes) that uses each theme's accent, and audio sync was tightened with a 120 ms beat gap, a 1.25x bass-flux threshold and an 8 ms level attack. N and P (and the arrow keys) change theme in the tab and in the fullscreen overlay, wrapping at both catalogue edges.
+
+All one hundred styles were rendered offscreen at 960 x 540 through the real `VisualPresentation.Render` path and checked for ink outside the 216 x 74 plate. The packaged build has not passed its elevated route/window smoke, so this version is packaged but not published.
+
+## 0.1.44 — 2026-11-27
+
+Local user accounts join the persistence baseline. Every local account is now a trust-on-first-use entry alongside Run keys, scheduled tasks, WMI subscriptions and drivers, and the first sweep records what exists without calling anything new. An account created afterwards is `CRITICAL` when it is an enabled administrator, `HIGH` when it is an enabled standard user and `MEDIUM` when it is disabled; an existing account added to Administrators is reported as a modification with the same `CRITICAL` finding, which is the local half of T1136.001. The Persistence page's category filter includes the new category and the accounts appear in the same list and change digest. Building it exposed and fixed two defects, and the feature deliberately records account names and group membership only.
+
+## 0.1.43 — 2026-11-22
+
+DNS baselines remember *when* a name was first seen. `DomainBaseline` stores SHA-256 hashes plus a first-seen and last-seen date, so the file on disk is still not a browsing history. At capacity it now evicts the least recently resolved name, breaking ties by hash, instead of saving an arbitrary `Take(20_000)` subset; that subset was the defect behind a DGA-like name alerting, dropping out and alerting again. The first capture remains a baseline and calls nothing new, and first sighting is shown on the DNS route.
+
+## 0.1.42 — 2026-11-22
+
+A connection is now described by more than its country. Spamhaus **ASN-DROP** names autonomous systems Spamhaus says should not be routed, is downloaded whole over HTTPS, parsed by a strict NDJSON parser and matched entirely offline. The listing is attached to every established TCP connection rather than only to rows that already matched an indicator, so a clean address on a listed network is visible for what it is; the Network page appends `ASN-DROP: <name>` and the case file records it.
+
+## 0.1.41 — 2026-11-22
+
+A rollback that cannot restore now says so. The update helper replaces every package file through `StagedUpdateApplier` and restores each touched file in reverse when a step fails, but that restore can itself be refused by another process holding the file. 0.1.39 counted those files and nothing reached the branch; the dialog still said "restored where possible" with no number. The counts now produce one factual sentence in `StagedUpdateApplyReport.Describe()`.
+
+## 0.1.40 — 2026-11-21
+
+The retention summary now mentions evictions. The read computed the evicted total one way and then handed an empty list to the code that writes the warnings, so the number was right and the sentence was missing. Storage that is actually managed — quarantine, caches and downloaded updates — reports its own retention where it is managed.
+
+## 0.1.39 — 2026-11-21
+
+A provable update rollback. `StagedUpdateApplier` in Core now owns the replacement step: every relative path is resolved and checked against the install, staging and backup roots and duplicates or missing staged files are refused before anything is written; existing destinations are backed up before the new bytes go in; and a failure restores each touched file in reverse. The step that could previously only be reasoned about can now be run in a test.
+
+## 0.1.38 — 2026-11-21
+
+Portable preferences export and import. Settings → **Storage & cache** gains a **Portable preferences** row with **Export…** and **Import…**, writing one `Downpour-preferences-<date>.dpnb` file containing the eight local appearance and alert switches (`RainEffectsEnabled`, `ReduceMotion`, `AutoStormCycle`, `NotificationsEnabled`, `MinimizeToTray`, `SoundAlarmEnabled`, `SoundAlarmIncludesHigh`, `RansomwareContentSampling`). `PortableSettingsBundle` was the last tested Core shape without a producer.
+
+## 0.1.37 — 2026-11-20
+
+A weekly summary written from the alert store. `WeeklyDigest` was a tested shape with no producer; the service now writes one Markdown file per ISO week to `%LOCALAPPDATA%\DownpourNext\reports\weekly-<ISO year>-W<week>.md`, at start + 2 minutes and then every 6 hours, and only after channel readability has been recorded for seven days so a fresh install is never described as a quiet week. The file is written to a temporary name and moved into place, is readable only by the current user, and is capped at 40 lines / 32 KiB.
+
+## 0.1.36 — 2026-11-20
+
+The two TCP listener enumerations are compared. The capture reads the managed `GetActiveTcpListeners()` list and the native `GetExtendedTcpTable(TCP_TABLE_OWNER_PID_LISTENER)` table, both keyed on `IPEndPoint.ToString()` so a difference is a real difference in the enumeration. One to ten one-sided endpoints produce one warning naming at most three; more than ten is treated as a view mismatch and stays silent.
+
+## 0.1.35 — 2026-11-20
+
+First-run guidance on the Dashboard. A new install is legitimately quiet, which reads as "it does not work". A **Setup** card under the sensor status card advances as feeds arrive and alerts start watching, and it distinguishes a first download that did not finish from the expected quiet of a working install.
+
+## 0.1.34 — 2026-11-20
+
+IDN and lookalike names in the DNS cache view. `mіcrosoft.com` with a Cyrillic `і` is a different domain from `microsoft.com`, and name-based blocks do not catch it. The resolver-cache capture now assesses every cached name through `DomainConfusables.Describe`, a bounded inventory wrapper around the tested `Assess`: empty, whitespace, over-253-character and unparseable names return nothing instead of throwing, so one hostile cache entry cannot fail the capture.
+
+## 0.1.33 — 2026-11-20
+
+The update staging journal is wired into the updater and its standalone helper. `UpdateJournalStore` persists the existing `UpdateStagingJournal` state machine, so a staged update that is interrupted can be identified and resumed or discarded rather than re-planned from scratch. No screen or detection rule changed.
+
+## 0.1.32 — 2026-11-20
+
+No runtime behaviour changed in this build. It adds the **offline alert replay gate** that release verification now runs: the alert store's event-to-alert identity moved into Core as `AlertProjection.DedupKey`, so recorded event batches can be replayed against the current projection and compared with `AlertReplayDiff`.
+
+## 0.1.31 — 2026-11-20
+
+Exploit mitigations are per image and now visible. The Hardening page checks machine-wide settings; none of them shows whether a browser was built with Control Flow Guard, whether a mail client still loads non-Microsoft DLLs, or whether an editor allows dynamically generated executable memory. The sensor reads six per-image controls with `GetProcessMitigationPolicy`, reports one row per image rather than one per process, and treats a refused read as an unreadable control rather than as exposure.
+
+## 0.1.30 — 2026-11-20
+
+A quiet rule and a blind rule are no longer the same thing. An event-ID rule that cannot read its channel produces exactly the same result as a rule that is working and finding nothing. Every capture now records whether each of the seven allow-listed channels could be opened, and the alert snapshot carries an `AlertRuleCoverageSummary` built by `RuleCoverageMap`, so Alerts can say a channel is unreadable instead of implying it is quiet.
+
+## 0.1.29 — 2026-11-20
+
+Listening ports name their owning process. The service resolves each listener's owner from the Windows TCP owner tables (`GetExtendedTcpTable` with `TCP_TABLE_OWNER_PID_LISTENER`) for IPv4 and IPv6 from the same table snapshot rather than a per-port query; each entry carries optional `OwningProcessId` and `ProcessName` and the Network page shows a `PROCESS` column. Image-name lookups are capped at 128 per snapshot.
+
+## 0.1.28 — 2026-11-20
+
+Listening ports on the Network page. The service snapshot carries a bounded list of up to 64 TCP listeners with local endpoint, address scope and port, and the page counts how many appeared after it was opened so a port that shows up while you watch is visible without a diff. It is read-only and, in this version, has no process attribution.
+
+## 0.1.27 — 2026-11-19
+
+Service and driver inventories are compared against a second view of the same data. The services inventory enumerates the Service Control Manager and the `Services` registry key independently and adds a bounded warning naming up to three of the 1-10 entries that exist in only one view, worded as a consistency anomaly and never as proof of tampering; more than 10 differences is treated as a view mismatch and stays silent. The driver inventory does the same for running driver services. This release also fixed a desktop crash and added the route smoke harness.
+
+## 0.1.26 — 2026-11-19
+
+Suppressions became visible and reversible, and detection continuity became a stated fact. Alerts lists active false-positive suppressions with their confirmation count, hidden-match count and expiry, and **Re-arm** clears the rule and reopens the alerts it hid. Per-channel event-log cursors are stored only after a successful ingest and can never rewind; on start each cursor is compared with the log's oldest surviving record, so a rolled-out or cleared window becomes a warning instead of a silent gap, a cleared channel that restarts its numbering is re-baselined, and a backwards clock jump of more than five minutes is reported. Pruning records evictions per day and the snapshot carries retained, capacity, oldest and eviction counts. Clicking an alert opens a "why this fired" explanation that names the rule, channel, record, first/last seen, occurrence count, unavailable evidence and the boundary that set the severity, and states plainly that no confidence score is inferred.
+
+## 0.1.25 — 2026-11-19
+
+Alerts groups repeated findings: rows that share a source and subject collapse into one line with severity, count and time span, and a Filter button narrows the list to that exact finding without touching individual triage state. Investigation draws an evidence graph for a correlation finding from the snapshot already loaded; it is bounded and never persisted. Persistence review reports added and removed autostart, scheduled-task and driver entries rather than only what the service baseline can see. False-positive suppressions expire after 90 days, every match a suppression hid is counted, and re-arming clears the count.
+
+## 0.1.24 — 2026-11-19
+
+The threat catalog became honest about which sources still work. Every catalogued endpoint was exercised end to end (download plus strict parse) rather than assumed to work; six **TweetFeed** CC0 lists were added for malicious and corroborated domains and IPs, full URLs and SHA-256 hashes; `threatfox`, `urlhaus` and `malwarebazaar` answer HTTP 410 without a free abuse.ch `Auth-Key` and PhishTank redirects to an expiring signed CDN URL, so those four are retired — still catalogued so historical alerts keep their source name, but never downloaded, cached or listed. A malformed URL can no longer escape the parser as `IndexOutOfRangeException`, and URL-column CSV parsing handles quoted fields containing commas so a URL cannot shift the host column.
+
 ## 0.1.23 — 2026-10-19
 
 Full HaGeZi domain coverage replaces the mini subset, with compact exact indexing and complete local feed pagination. Source publication age is distinct from download age; expired and historical network data remains browsable but is excluded from current matching. Preserves complete source IDs for overlapping matches and rejects results from obsolete index generations. Malformed manual URL lookups fail safely. The update installer requires complete successful searches before downloading/installing and no longer reports an incomplete search as no updates. See RELEASE_0.1.23.md for verification and limits.
@@ -26,7 +131,16 @@ Starts maximized with normal restore/resize/minimize controls. Adds a service-ow
 
 ## Unreleased
 
+- **N and P change theme.** In the Visuals tab and in the fullscreen overlay, N / the right arrow move to the next theme and P / the left arrow to the previous one, wrapping across the 100 themes (shuffle stays a picker choice, and the Next theme button does the same as N) and applying immediately while the show runs. The keys also work when the navigation pane has focus; Ctrl/Alt, an open picker and text fields keep their keys.
+- **Every control matches the HUD.** Combo boxes, toggle buttons and switches, sliders, scroll bars, check boxes, list and grid rows, menus, tooltips, hyperlinks, expanders and navigation chrome now use the same cyan-glass default, hover, pressed, checked and disabled states as the rest of the shell instead of Fluent grey. Page titles on every route share one Bahnschrift type scale. The rain, Visuals scenes and reduced-motion behavior are unchanged.
 - **Downpour now fixes things itself.** A new administrator helper (Downpour.Fixer) applies hardening fixes, Defender settings, attack surface reduction rules and firewall changes, and downloads and installs Windows security updates and Microsoft-signed driver updates, after a single Windows permission prompt. Hardening has a **Fix** button on every fixable finding and **Fix all recommended** (fixes without side effects); fixes with side effects explain them first. Every changed setting is backed up, a fix that fails part-way is rolled back, every run is written to a tamper-evident log in an administrator-only folder, and **Undo last fixes** restores everything. **Install updates now** on the CVE Dashboard and Hardening, and **Install driver updates** / **Find and install driver** on Devices & Drivers, replace the links to Windows Settings and vendor download pages. Downpour never restarts the PC itself and never runs vendor installers downloaded from websites.
+
+- **Fullscreen visuals answer the audio on the next frame.** Loopback taps now request a 20 ms engine buffer (50/100 ms fallbacks), poll at 1 ms and run above normal priority; the analyzer weights the freshest samples instead of the oldest and attacks in 5-10 ms. A measured 60 Hz onset reaches the bass, level and kick output on the first 60 fps frame that contains it, so hits no longer trail the music by a tenth of a second.
+- **Sharper fullscreen visuals and new bass instruments.** Restores 960 x 540 compositing after the soft 720 x 405 experiment, paints the fullscreen HUD at native resolution and replaces two full-screen chromatic copies with an edge-only fringe (about 10 ms/frame saved). Wiggle Ring is now a gyroscopic reactor with counter-rotating orbital cages, a plasma iris, spectrum spikes, hexagonal kick shockwaves and sentinels; Bass Reactor gains segmented containment arcs, live vents, shockwaves and a tri-blade core.
+- **Every Visuals theme gets a richer shared finish.** Out-of-focus bokeh is now a soft pre-rendered lens disc tinted by the theme accent, dust drifts toward the louder stereo channel, and a low-alpha top key light gives all 100 scenes the same light direction. Strong low end adds a thin anamorphic streak; sparks pick up the theme accent; glitch bursts became shorter segmented tears instead of full-width seams. The HUD gains accent corner brackets and a filled waveform area. The mandala family gains guide rings, radial filigree, orbit beads and a layered core; the constellation family gains a dust field and a five-star hero asterism. Every addition is element-level and stays within the existing no-flash exposure rule.
+- **Fullscreen Visuals from the Dashboard.** A **FULLSCREEN VISUALS** button beside **Update Downpour** opens the Visuals tab, starts the audio-reactive show and enters the borderless overlay in one click; Esc or F11 returns to the Visuals tab.
+
+- **Kuro acts like a cat.** The dashboard and Visuals Kuro now loaf with tucked paws and a wrapped tail, wash a shoulder, stretch when getting up, show pale hind socks with pink toe beans and a pale tail tip, knead while purring, and glance over his shoulder for a moment instead of staring. The dashboard scene also lifts his tail when on guard and curls it around him while he rests.
 
 - **Settings → Storage & cache**: shows how much space Downpour's caches use (leftover temporary files, downloaded app updates, logs, the vulnerability catalog, the 45 threat databases, emergency snapshots, learned baselines) and cleans the ones you select after confirmation. Files in use are skipped; the tamper-evident action log, quarantine, alert history and settings are never removed, and links or junctions are never followed.
 

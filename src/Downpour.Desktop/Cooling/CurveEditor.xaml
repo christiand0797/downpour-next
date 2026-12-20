@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Downpour_Desktop.Cooling.CurveEditor"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <Border Style="{StaticResource HudCardStyle}" Padding="0" CornerRadius="3">
+        <Grid x:Name="HostGrid" Background="#33040C1A" SizeChanged="HostGrid_SizeChanged">
+            <Canvas x:Name="PlotCanvas"
+                    Background="Transparent"
+                    PointerPressed="PlotCanvas_PointerPressed"
+                    PointerMoved="PlotCanvas_PointerMoved"
+                    PointerReleased="PlotCanvas_PointerReleased"
+                    PointerCaptureLost="PlotCanvas_PointerReleased"
+                    PointerExited="PlotCanvas_PointerExited" />
+        </Grid>
+    </Border>
+</UserControl>

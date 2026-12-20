@@ -1,6 +1,7 @@
 using System.Globalization;
 using Downpour.Contracts;
 using Downpour.Core;
+using Downpour_Desktop.Cooling;
 using Downpour_Desktop.Pages;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -15,6 +16,7 @@ namespace Downpour_Desktop;
 public sealed partial class MainWindow : Window
 {
     private readonly IReadOnlyList<CapabilityDefinition> _capabilities;
+    private readonly SciFiEffects _effects;
     private readonly Dictionary<string, NavigationViewItem> _routeItems = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<StormDrop> _rainDrops = [];
     private readonly List<Ellipse> _stars = [];
@@ -52,12 +54,17 @@ public sealed partial class MainWindow : Window
         Grid.SetRowSpan(_impactLayer, 2);
         ShellRoot.Children.Add(_impactLayer);
         ShellRoot.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(ShellRoot_PointerPressed), true);
+        // N/P and the arrow keys must change the Visuals theme even when focus sits in the navigation
+        // pane (a page only sees keys while one of its own controls has focus).
+        ShellRoot.PreviewKeyDown += ShellRoot_PreviewKeyDown;
+        _effects = new SciFiEffects(ShellRoot, FxLayer, NavFrame);
         Closed += Window_Closed;
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
         AppWindow.SetIcon("Assets/AppIcon.ico");
         FitToWorkArea();
+        ApplySavedWindowMonitor();
         AppWindow.Changed += AppWindow_Changed;
         UpdateMaximizedInset();
         InitializeStorm();
@@ -69,6 +76,12 @@ public sealed partial class MainWindow : Window
         NavFrame.Navigated += NavFrame_Navigated;
         BuildNavigation();
         Navigate(_capabilities[0]);
+    }
+
+    private void ShellRoot_PreviewKeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
+    {
+        if (e.Handled) return;
+        if (NavFrame.Content is IRouteShortcuts route && route.HandleShortcutKey(e)) e.Handled = true;
     }
 
     private void InitializeStorm()
@@ -115,6 +128,11 @@ public sealed partial class MainWindow : Window
         AppWindow.Changed -= AppWindow_Changed;
         NavFrame.Navigated -= NavFrame_Navigated;
         ShellRoot.RemoveHandler(UIElement.PointerPressedEvent, new PointerEventHandler(ShellRoot_PointerPressed));
+        _effects.Dispose();
+
+        // The fan loop outlives the Cooling tab, so it is released here: it hands the fans back to
+        // the firmware first when that preference is on.
+        CoolingHost.Shutdown();
     }
 
     /// <summary>Fires the manga impact layer for the button or switch that was pressed.</summary>
@@ -134,7 +152,6 @@ public sealed partial class MainWindow : Window
             if (current is T match) return match;
         }
         return null;
-    }
 
     private void ShellRoot_SizeChanged(object sender, SizeChangedEventArgs e)
     {
@@ -462,7 +479,42 @@ public sealed partial class MainWindow : Window
         menuItems.Add(item);
     }
 
-    /// <summary>Navigates to a route by id (used when a notification is clicked).</summary>
+    /// <summary>
+    /// Moves the maximized shell onto the requested display (1-based, in DisplayArea order) before a route is shown.
+    /// A bad index leaves the window where Windows placed it; placement is never worth failing startup over.
+    /// </summary>
+    internal void PlaceOnDisplay(int oneBasedIndex)
+    {
+        try
+        {
+            var monitors = MonitorLayout.All();
+            if (oneBasedIndex < 1 || oneBasedIndex > monitors.Count) return;
+            var monitor = monitors[oneBasedIndex - 1];
+            AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(monitor.X, monitor.Y, monitor.Width, monitor.Height));
+            if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter) presenter.Maximize();
+            UpdateMaximizedInset();
+        }
+        catch { /* the window keeps the display Windows chose */ }
+    }
+
+    /// <summary>
+    /// Moves the shell onto the display saved in Settings before the first maximize. No saved id keeps Windows' own
+    /// placement (the shipped behavior), and a monitor that is no longer attached also keeps it.
+    /// </summary>
+    private void ApplySavedWindowMonitor()
+    {
+        var saved = AppPreferences.WindowMonitorId;
+        if (saved.Length == 0) return;
+        try
+        {
+            var monitor = DisplayChoices.Monitor(saved);
+            if (monitor is not null)
+                AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(
+                    monitor.X, monitor.Y, monitor.Width, monitor.Height));
+        }
+        catch { /* display enumeration must never block startup */ }
+    }
+
     /// <summary>Keeps the first window inside the usable screen area (above the taskbar), centered.</summary>
     private void FitToWorkArea()
     {
@@ -491,108 +543,117 @@ public sealed partial class MainWindow : Window
     private const int SmCySizeFrame = 33;
     private const int SmCxPaddedBorder = 92;
 
+    [System.Runtime.InteropServices.DefaultDllImportSearchPaths(System.Runtime.InteropServices.DllImportSearchPath.System32)]
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern int GetSystemMetrics(int index);
 
-    internal void ShowRoute(string routeId)
+    /// <summary>Navigates to a route by id (used when a notification is clicked).</summary>
+    internal bool ShowRoute(string routeId, object? parameter = null)
     {
-        if (_closed) return;
+        if (_closed) return false;
         var capability = _capabilities.FirstOrDefault(candidate => candidate.RouteId.Equals(routeId, StringComparison.OrdinalIgnoreCase));
-        if (capability is not null) Navigate(capability);
+        if (capability is null) return false;
+        if (string.Equals(_currentRouteId, capability.RouteId, StringComparison.OrdinalIgnoreCase)) return false;
+        Navigate(capability, parameter);
+        return true;
     }
 
-    private void Navigate(CapabilityDefinition capability)
+    private void Navigate(CapabilityDefinition capability, object? parameter = null)
     {
         if (_closed) return;
         if (string.Equals(_currentRouteId, capability.RouteId, StringComparison.OrdinalIgnoreCase)) return;
         _currentRouteId = capability.RouteId;
         NavView.SelectedItem = _routeItems[capability.RouteId];
         if (capability.RouteId.Equals("dashboard", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(HomePage));
+            NavFrame.Navigate(typeof(HomePage), parameter);
         else if (capability.RouteId.Equals("processes", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(ProcessPage));
+            NavFrame.Navigate(typeof(ProcessPage), parameter);
         else if (capability.RouteId.Equals("drivers", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(DriverPage));
+            NavFrame.Navigate(typeof(DriverPage), parameter);
         else if (capability.RouteId.Equals("driver-packages", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(DriverPackagesPage));
+            NavFrame.Navigate(typeof(DriverPackagesPage), parameter);
         else if (capability.RouteId.Equals("services", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(ServicesPage));
+            NavFrame.Navigate(typeof(ServicesPage), parameter);
         else if (capability.RouteId.Equals("network", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(NetworkPage));
+            NavFrame.Navigate(typeof(NetworkPage), parameter);
         else if (capability.RouteId.Equals("performance", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(PerformancePage));
+            NavFrame.Navigate(typeof(PerformancePage), parameter);
+        else if (capability.RouteId.Equals("cooling", StringComparison.OrdinalIgnoreCase))
+            NavFrame.Navigate(typeof(CoolingPage), parameter);
         else if (capability.RouteId.Equals("security-events", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(SecurityEventsPage));
+            NavFrame.Navigate(typeof(SecurityEventsPage), parameter);
         else if (capability.RouteId.Equals("alerts", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(AlertsPage));
+            NavFrame.Navigate(typeof(AlertsPage), parameter);
         else if (capability.RouteId.Equals("intel", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(IntelPage));
+            NavFrame.Navigate(typeof(IntelPage), parameter);
         else if (capability.RouteId.Equals("vulnerabilities", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(VulnerabilitiesPage));
+            NavFrame.Navigate(typeof(VulnerabilitiesPage), parameter);
         else if (capability.RouteId.Equals("scanner", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(ScannerPage));
+            NavFrame.Navigate(typeof(ScannerPage), parameter);
         else if (capability.RouteId.Equals("threat-intel", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(ThreatIntelligencePage));
+            NavFrame.Navigate(typeof(ThreatIntelligencePage), parameter);
         else if (capability.RouteId.Equals("settings", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(SettingsPage));
+            NavFrame.Navigate(typeof(SettingsPage), parameter);
         else if (capability.RouteId.Equals("hardening", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(HardeningPage));
+            NavFrame.Navigate(typeof(HardeningPage), parameter);
         else if (capability.RouteId.Equals("firewall", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(FirewallPage));
+            NavFrame.Navigate(typeof(FirewallPage), parameter);
         else if (capability.RouteId.Equals("hunt", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(PersistencePage));
+            NavFrame.Navigate(typeof(PersistencePage), parameter);
         else if (capability.RouteId.Equals("scheduled-tasks", StringComparison.OrdinalIgnoreCase))
             NavFrame.Navigate(typeof(ScheduledTasksPage));
         else if (capability.RouteId.Equals("remote-access", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(RemoteAccessPage));
+            NavFrame.Navigate(typeof(RemoteAccessPage), parameter);
         else if (capability.RouteId.Equals("usb", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(UsbPage));
+            NavFrame.Navigate(typeof(UsbPage), parameter);
         else if (capability.RouteId.Equals("wifi", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(WifiPage));
+            NavFrame.Navigate(typeof(WifiPage), parameter);
         else if (capability.RouteId.Equals("dns", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(DnsPage));
+            NavFrame.Navigate(typeof(DnsPage), parameter);
         else if (capability.RouteId.Equals("timeline", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(InvestigationTimelinePage));
+            NavFrame.Navigate(typeof(InvestigationTimelinePage), parameter);
         else if (capability.RouteId.Equals("aegis", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(AegisPage));
+            NavFrame.Navigate(typeof(AegisPage), parameter);
         else if (capability.RouteId.Equals("cleanup", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(CleanupPage));
+            NavFrame.Navigate(typeof(CleanupPage), parameter);
         else if (capability.RouteId.Equals("forensics", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(ForensicsPage));
+            NavFrame.Navigate(typeof(ForensicsPage), parameter);
         else if (capability.RouteId.Equals("sandbox", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(SandboxPage));
+            NavFrame.Navigate(typeof(SandboxPage), parameter);
         else if (capability.RouteId.Equals("ransomware", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(RansomwarePage));
+            NavFrame.Navigate(typeof(RansomwarePage), parameter);
         else if (capability.RouteId.Equals("memory", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(MemoryPage));
+            NavFrame.Navigate(typeof(MemoryPage), parameter);
         else if (capability.RouteId.Equals("vpn", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(VpnPage));
+            NavFrame.Navigate(typeof(VpnPage), parameter);
         else if (capability.RouteId.Equals("anti-stalker", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(AntiStalkerPage));
+            NavFrame.Navigate(typeof(AntiStalkerPage), parameter);
         else if (capability.RouteId.Equals("identity-theft", StringComparison.OrdinalIgnoreCase))
             NavFrame.Navigate(typeof(IdentityTheftPage));
         else if (capability.RouteId.Equals("audio", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(AudioPage));
+            NavFrame.Navigate(typeof(AudioPage), parameter);
+        else if (capability.RouteId.Equals("visuals", StringComparison.OrdinalIgnoreCase))
+            NavFrame.Navigate(typeof(VisualsPage), parameter);
         else if (capability.RouteId.Equals("devices", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(DevicesPage));
+            NavFrame.Navigate(typeof(DevicesPage), parameter);
         else if (capability.RouteId.Equals("cve", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(CvePage));
+            NavFrame.Navigate(typeof(CvePage), parameter);
         else if (capability.RouteId.Equals("threat-databases", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(ThreatDatabasesPage));
+            NavFrame.Navigate(typeof(ThreatDatabasesPage), parameter);
         else if (capability.RouteId.Equals("remediation", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(RemediationPage));
+            NavFrame.Navigate(typeof(RemediationPage), parameter);
         else if (capability.RouteId.Equals("iot", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(IoTPage));
+            NavFrame.Navigate(typeof(IoTPage), parameter);
         else if (capability.RouteId.Equals("emergency", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(EmergencyPage));
+            NavFrame.Navigate(typeof(EmergencyPage), parameter);
         else if (capability.RouteId.Equals("parental-controls", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(ParentalControlsPage));
+            NavFrame.Navigate(typeof(ParentalControlsPage), parameter);
         else if (capability.RouteId.Equals("defense", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(DefenseSuitePage));
+            NavFrame.Navigate(typeof(DefenseSuitePage), parameter);
         else if (capability.RouteId.Equals("cognitive-immune-system", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(CognitiveImmuneSystemPage));
+            NavFrame.Navigate(typeof(CognitiveImmuneSystemPage), parameter);
         else if (capability.RouteId.Equals("tools", StringComparison.OrdinalIgnoreCase))
-            NavFrame.Navigate(typeof(ToolsPage));
+            NavFrame.Navigate(typeof(ToolsPage), parameter);
         else if (capability.RouteId.Equals("threats", StringComparison.OrdinalIgnoreCase))
             NavFrame.Navigate(typeof(TriagePage), TriagePage.ThreatsMode);
         else if (capability.RouteId.Equals("possible-threats", StringComparison.OrdinalIgnoreCase))
@@ -639,6 +700,7 @@ public sealed partial class MainWindow : Window
         if (_closed) return;
         // Rows are template content, so nothing names them until the page is on screen.
         if (args.Content is FrameworkElement page) RowNaming.AttachToPage(page);
+        _effects.RouteSweep();
         var routeId = args.Content is CapabilityPage && args.Parameter is CapabilityDefinition capability
             ? capability.RouteId
             : args.Content is HomePage ? "dashboard"
@@ -675,6 +737,8 @@ public sealed partial class MainWindow : Window
         if (routeId is null && args.Content is AntiStalkerPage) routeId = "anti-stalker";
         if (routeId is null && args.Content is IdentityTheftPage) routeId = "identity-theft";
         if (routeId is null && args.Content is AudioPage) routeId = "audio";
+        if (routeId is null && args.Content is VisualsPage) routeId = "visuals";
+        if (routeId is null && args.Content is CoolingPage) routeId = "cooling";
         if (routeId is null && args.Content is DevicesPage) routeId = "devices";
         if (routeId is null && args.Content is CvePage) routeId = "cve";
         if (routeId is null && args.Content is ThreatDatabasesPage) routeId = "threat-databases";

@@ -1,6 +1,6 @@
 # Active agent coordination
 
-Current checkpoint 2026-10-16: codex-primary owns DN-010 release integration and DN-041 feed expansion; feed_tests and feed_review have handed off their focused tests/verdict changes and are idle; root integrated and tested them. See AGENT_REGISTRY.json and SHARED_CONTEXT.md for current activity. The older ownership table below is historical; do not infer live activity from its 2026-10-06 timestamp.
+Current checkpoint 2026-12-02: `buffy-visuals` implemented DN-109, DN-110 and DN-111 and is idle; all three remain `in_progress` in `WORK_QUEUE.json` until committed. No agent currently owns a task. See the **Checkpoint 2026-12-02** section in `SHARED_CONTEXT.md`, plus `AGENT_REGISTRY.json` and `WORK_QUEUE.json`, for the current uncommitted state and verification. The ownership table below is historical; do not infer live activity from its 2026-10-06 timestamp.
 
 
 **Read this before claiming a task.** The following section records the older parallel work arrangement. Edit shared JSON files surgically (re-read the file immediately before writing) so neither agent overwrites the other.

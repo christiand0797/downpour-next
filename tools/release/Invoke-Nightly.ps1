@@ -16,6 +16,11 @@
         8. Record state and write artifacts\nightly\<date>-report.md, including the next queued
            WORK_QUEUE tasks, so the morning starts with a real list instead of a guess.
 
+    A publishing run also requires gh (authenticated) and HEAD to equal origin/main, so a release tag can
+    never point at an unpushed commit; -NoPublish skips both checks and never advances the published state.
+    The packaged smoke needs an elevated shell because the Release desktop requests administrator rights
+    (the scheduled task registers at highest privilege), and that is checked before the build starts.
+
     A failed step leaves the previous nightly and the stable release untouched. Logs and reports live
     under artifacts\nightly\, which is gitignored.
 
@@ -60,7 +65,8 @@ param(
     [switch]$SkipBuild,
     [switch]$SkipSmoke,
     [switch]$NoTestRetry,
-    [switch]$NoPublish
+    [switch]$NoPublish,
+    [string]$SigningKeyPath
 )
 
 $ErrorActionPreference = 'Stop'
@@ -110,6 +116,11 @@ function Fail {
     exit 1
 }
 
+function Test-Elevated {
+    $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+    return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
 function Invoke-Git {
     param([string[]]$Arguments)
     $output = & git -C $repo @Arguments
@@ -126,13 +137,39 @@ function Get-TestCount {
     return [int]$matches[$matches.Count - 1].Groups[1].Value
 }
 
+# Load the previous state before any preflight can call Fail. Fail rewrites state.json, and a failed
+# preflight must not erase the last published commit (that would make the next run rebuild and republish it).
+if (Test-Path -LiteralPath $statePath) {
+    try {
+        $previous = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
+        if ($previous.lastCommit) { $state.lastCommit = [string]$previous.lastCommit }
+        if ($previous.lastTag) { $state.lastTag = [string]$previous.lastTag }
+    } catch {
+        Write-Log "Ignoring unreadable state file: $($_.Exception.Message)"
+    }
+}
+
 Write-Log "Downpour Next nightly $Date starting in $repo"
 
 # --- Preflight and sync ----------------------------------------------------
 
 if (-not (Test-Path -LiteralPath (Join-Path $repo 'Downpour.slnx'))) { Fail "Not a Downpour repository: $repo" }
-if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { Fail 'The GitHub CLI (gh) is not on PATH.' }
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Fail 'git is not on PATH.' }
+if (-not $NoPublish) {
+    if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
+        Fail 'The GitHub CLI (gh) is not on PATH and this run would publish. Pass -NoPublish for a local run.'
+    }
+    & gh auth status *> $null
+    if ($LASTEXITCODE -ne 0) { Fail 'gh is not authenticated and this run would publish. Run gh auth login, or pass -NoPublish.' }
+}
+if ($SkipSmoke -and -not $NoPublish) {
+    Fail '-SkipSmoke cannot publish: a nightly without the packaged smoke is not a verified build. Add -NoPublish, or run the smoke.'
+}
+if (-not $SkipSmoke -and -not (Test-Elevated)) {
+    Fail ('The packaged smoke launches the Release desktop, which embeds a requireAdministrator manifest, so ' +
+        'it would stop at a UAC prompt nobody is there to answer. Run the nightly from an elevated PowerShell ' +
+        '(the scheduled task registers at highest privilege), or pass -SkipSmoke for a build-only run.')
+}
 
 $origin = (& git -C $repo remote get-url origin 2>$null)
 if ($LASTEXITCODE -ne 0 -or -not $origin -or $origin -notmatch 'downpour-next') {
@@ -157,10 +194,11 @@ $head = (& git -C $repo rev-parse HEAD).Trim()
 $shortHead = $head.Substring(0, 12)
 Write-Log "HEAD is $shortHead"
 
-if (Test-Path -LiteralPath $statePath) {
-    $previous = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
-    if ($previous.lastCommit) { $state.lastCommit = [string]$previous.lastCommit }
-    if ($previous.lastTag) { $state.lastTag = [string]$previous.lastTag }
+if (-not $NoPublish) {
+    $originHead = (& git -C $repo rev-parse origin/main).Trim()
+    if ($LASTEXITCODE -ne 0 -or $originHead -ne $head) {
+        Fail "HEAD $shortHead is not origin/main; a published nightly must point at a pushed commit. Push main or pass -NoPublish."
+    }
 }
 
 if ($state.lastCommit -eq $head -and -not $Force) {
@@ -232,14 +270,17 @@ if ($SkipBuild) {
 }
 
 $buildProps = Get-Content -LiteralPath (Join-Path $repo 'Directory.Build.props') -Raw
-if ($buildProps -notmatch '<Version>([^<]+)</Version>') { Fail 'Could not read <Version> from Directory.Build.props.' }
+if ($buildProps -notmatch '<Version>(\d+\.\d+\.\d+)</Version>') {
+    Fail 'Directory.Build.props <Version> must be major.minor.patch; assembly and file versions are derived from it.'
+}
 $version = $matches[1]
 
 # --- Package ---------------------------------------------------------------
 
 Write-Log "Packaging as nightly-$Date"
-$packageOutput = & pwsh -NoProfile -File (Join-Path $repo 'tools/release/Package-Portable.ps1') `
-    -Version $version -Commit $head -TestCount $testCount -Label "nightly-$Date" -AllowExistingArchive *>&1
+$packageArguments = @('-Version', $version, '-Commit', $head, '-TestCount', $testCount, '-Label', "nightly-$Date", '-AllowExistingArchive')
+if ($SigningKeyPath) { $packageArguments += @('-SigningKeyPath', $SigningKeyPath) }
+$packageOutput = & pwsh -NoProfile -File (Join-Path $repo 'tools/release/Package-Portable.ps1') @packageArguments *>&1
 $packageOutput | ForEach-Object { Write-Host $_; Add-Content -LiteralPath $logPath -Value $_ }
 if ($LASTEXITCODE -ne 0) { Fail "Packaging failed with exit code $LASTEXITCODE" }
 
@@ -247,6 +288,16 @@ $evidencePath = Join-Path $artifacts "vnightly-$Date-evidence.json"
 if (-not (Test-Path -LiteralPath $evidencePath)) { Fail "Package evidence was not written: $evidencePath" }
 $evidence = Get-Content -LiteralPath $evidencePath -Raw | ConvertFrom-Json
 if ($evidence.sourceCommit -ne $head) { Fail 'The package evidence names a different commit.' }
+$releaseAssets = @(
+    @{ name = (Split-Path -Leaf $evidence.zip); path = [string]$evidence.zip },
+    @{ name = (Split-Path -Leaf $evidence.sbom); path = [string]$evidence.sbom },
+    @{ name = (Split-Path -Leaf $evidence.sums); path = [string]$evidence.sums }
+)
+if ($evidence.signed) {
+    if (-not $evidence.signature) { Fail 'The package evidence says it is signed but names no signature file.' }
+    $releaseAssets += @{ name = (Split-Path -Leaf $evidence.signature); path = [string]$evidence.signature }
+}
+$releasePaths = @($releaseAssets | ForEach-Object { $_.path })
 
 # --- Smoke -----------------------------------------------------------------
 
@@ -272,6 +323,11 @@ $retrySentence = if ($testRetryUsed) {
 } else {
     ''
 }
+$smokeSentence = if ($SkipSmoke) {
+    '- The packaged smoke was skipped (-SkipSmoke); this build is not release-verified.'
+} else {
+    '- Every packaged route, the YARA helper and the native window smoke passed.'
+}
 $notes = @"
 # Downpour Next nightly $Date
 
@@ -285,8 +341,8 @@ $($commits -join "`n")
 
 - Release build and $validation.
 $retrySentence
-- Every packaged route, the YARA helper and the native window smoke passed.
-- Unsigned portable package; this is a prerelease, not the latest stable build.
+$smokeSentence
+- $(if ($evidence.signed) { 'release-manifest.json is signed with the offline release key; the executables are not Authenticode-signed.' } else { 'Unsigned portable package.' }) This is a prerelease, not the latest stable build.
 
 Full history: https://github.com/$githubRepo/compare/$($state.lastCommit ?? 'main')...$head
 "@
@@ -294,28 +350,43 @@ Full history: https://github.com/$githubRepo/compare/$($state.lastCommit ?? 'mai
 if ($NoPublish) {
     Write-Log 'Not publishing (-NoPublish); the local package and evidence are complete.'
 } else {
-    $existing = & gh release view $tag -R $githubRepo --json tagName 2>$null
+    $createRelease = $true
+    $existing = & gh release view $tag -R $githubRepo --json tagName,targetCommitish 2>$null
     if ($LASTEXITCODE -eq 0) {
-        Write-Log "Release $tag already exists; uploading the rebuilt assets over it"
-        & gh release upload $tag -R $githubRepo --clobber $evidence.zip $evidence.sbom $evidence.sums
-        if ($LASTEXITCODE -ne 0) { Fail "gh release upload failed with exit code $LASTEXITCODE" }
-    } else {
+        $existingRelease = $existing | ConvertFrom-Json
+        if ($existingRelease.targetCommitish -eq $head) {
+            # Same commit: replace the assets and notes in place, so a failed upload cannot leave the day
+            # without a release. Only a release pointing at another commit has to be recreated.
+            $createRelease = $false
+            Write-Log "Release $tag already points at $shortHead; replacing its assets and notes"
+            & gh release upload $tag -R $githubRepo --clobber @releasePaths
+            if ($LASTEXITCODE -ne 0) { Fail "gh release upload failed with exit code $LASTEXITCODE" }
+            & gh release edit $tag -R $githubRepo --notes-file $notesPath
+            if ($LASTEXITCODE -ne 0) { Fail "gh release edit failed with exit code $LASTEXITCODE" }
+        } else {
+            # Uploading over a release whose tag is on another commit would leave the tag behind while the
+            # new assets describe this one. Recreate it so the tag, target and notes move together.
+            Write-Log "Release $tag points at $($existingRelease.targetCommitish); replacing it with a release at $shortHead"
+            & gh release delete $tag -R $githubRepo --yes --cleanup-tag | Out-Null
+            if ($LASTEXITCODE -ne 0) { Fail "Could not remove the previous $tag release; nothing was uploaded." }
+        }
+    }
+    if ($createRelease) {
         Write-Log "Creating prerelease $tag at $shortHead"
         & gh release create $tag -R $githubRepo --title "Downpour Next nightly $Date" `
-            --notes-file $notesPath --prerelease --target $head `
-            $evidence.zip $evidence.sbom $evidence.sums
+            --notes-file $notesPath --prerelease --target $head @releasePaths
         if ($LASTEXITCODE -ne 0) { Fail "gh release create failed with exit code $LASTEXITCODE" }
     }
 
-    Write-Log 'Verifying uploaded assets'
-    $releaseJson = & gh release view $tag -R $githubRepo --json assets
+    Write-Log 'Verifying the published release and its assets'
+    $releaseJson = & gh release view $tag -R $githubRepo --json assets,targetCommitish
     if ($LASTEXITCODE -ne 0) { Fail 'Could not read the published release.' }
-    $remoteAssets = ($releaseJson | ConvertFrom-Json).assets
-    foreach ($local in @(
-        @{ name = (Split-Path -Leaf $evidence.zip); path = $evidence.zip },
-        @{ name = (Split-Path -Leaf $evidence.sbom); path = $evidence.sbom },
-        @{ name = (Split-Path -Leaf $evidence.sums); path = $evidence.sums }
-    )) {
+    $release = $releaseJson | ConvertFrom-Json
+    if ($release.targetCommitish -ne $head) {
+        Fail "Nightly $tag points at $($release.targetCommitish), not $head."
+    }
+    $remoteAssets = $release.assets
+    foreach ($local in $releaseAssets) {
         $remote = $remoteAssets | Where-Object { $_.name -eq $local.name }
         if (-not $remote) { Fail "Published release is missing asset $($local.name)" }
         $localHash = (Get-FileHash -LiteralPath $local.path -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -375,8 +446,11 @@ Logs: ``$logPath``
 "@
 [IO.File]::WriteAllText($reportPath, $report + [Environment]::NewLine)
 
-$state.lastCommit = $head
-$state.lastTag = if ($NoPublish) { $state.lastTag } else { $tag }
+# A local-only run must not look like a published nightly, or the next scheduled run would skip this commit.
+if (-not $NoPublish) {
+    $state.lastCommit = $head
+    $state.lastTag = $tag
+}
 $state.lastRunUtc = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
 $state.lastResult = 'passed'
 $state.lastError = $null

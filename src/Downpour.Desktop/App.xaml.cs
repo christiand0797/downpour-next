@@ -23,6 +23,23 @@ public partial class App : Application
 
     internal static string? NotificationsUnavailable => Current is App app ? app._notifier?.Unavailable : null;
 
+    /// <summary>True when the app was launched straight into the Visuals route, so the show can start itself.</summary>
+    internal static bool AutoStartVisuals { get; private set; }
+
+    /// <summary>True once, when the launch also asked for the borderless Visuals overlay.</summary>
+    internal static bool AutoStartVisualsFullscreen { get; private set; }
+
+    /// <summary>True when a launch shortcut supplied --display, which keeps precedence over the saved display choice.</summary>
+    internal static bool DisplayChosenOnLaunch { get; private set; }
+
+    /// <summary>Reads and clears the one-shot overlay request so leaving and returning to the tab does not reopen it.</summary>
+    internal static bool ConsumeAutoStartVisualsFullscreen()
+    {
+        var requested = AutoStartVisualsFullscreen;
+        AutoStartVisualsFullscreen = false;
+        return requested;
+    }
+
     internal static string SensorServiceStatusHint { get; private set; } =
         "The desktop app is running; sensor-service startup has not completed.";
 
@@ -31,17 +48,27 @@ public partial class App : Application
             ? app._sensorService.EnsureRunningAsync()
             : Task.CompletedTask;
 
+    /// <summary>Raised as the main window closes so overlays can shut down with it.</summary>
+    internal static event Action? MainWindowClosing;
+
+    /// <summary>Bring the main window back after an overlay closes, so the next F11 reaches the page.</summary>
+    internal static void FocusMainWindow()
+    {
+        if (Current is App app) app.RestoreMainWindow();
+    }
+
     internal static void CloseMainWindow()
     {
         if (Current is App app) app._window?.Close();
     }
 
-    internal static void NavigateToRoute(string routeId)
+    internal static bool NavigateToRoute(string routeId, object? parameter = null)
     {
         if (Current is App app && app._window is MainWindow mainWindow)
         {
-            mainWindow.ShowRoute(routeId);
+            return mainWindow.ShowRoute(routeId, parameter);
         }
+        return false;
     }
 
     /// <summary>False while the window is hidden in the tray or minimized, so live refresh can pause.</summary>
@@ -114,6 +141,9 @@ public partial class App : Application
         _sensorService = sensorService;
         _window.Closed += (_, _) =>
         {
+            // A fullscreen overlay is a separate top-level window; without this it would keep the
+            // process alive after Downpour is closed.
+            MainWindowClosing?.Invoke();
             _notifier?.Dispose();
             _tray?.Dispose();
             sensorService.Dispose();
@@ -145,8 +175,17 @@ public partial class App : Application
         _ = _sensorService.EnsureRunningAsync();
         // A shortcut may open a registered route. ShowRoute resolves only catalogued pages;
         // arguments never become commands, paths, or service operations.
-        var launchArguments = Environment.GetCommandLineArgs();
-        if (launchArguments.Length == 3 && launchArguments[1] == "--open-route" && launchArguments[2].Length <= 64)
-            NavigateToRoute(launchArguments[2]);
+        var launch = Downpour.Core.DesktopLaunchOptions.Parse(Environment.GetCommandLineArgs());
+        if (launch.RouteId is { } route)
+        {
+            AutoStartVisuals = route.Equals("visuals", StringComparison.OrdinalIgnoreCase);
+            AutoStartVisualsFullscreen = launch.VisualsFullscreen;
+            if (launch.DisplayIndex is { } display)
+            {
+                DisplayChosenOnLaunch = true;
+                (_window as MainWindow)?.PlaceOnDisplay(display);
+            }
+            NavigateToRoute(route);
+        }
     }
 }

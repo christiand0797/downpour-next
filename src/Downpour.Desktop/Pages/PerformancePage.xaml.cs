@@ -17,7 +17,7 @@ namespace Downpour_Desktop.Pages;
 
 public sealed partial class PerformancePage : Page
 {
-    private const int HistoryLimit = 120; // 120 × 1 second = two minutes at the default rate.
+    private const int HistoryLimit = 240; // 240 samples: two minutes at the 0.5 s default rate.
     private readonly SystemSnapshotClient _client = new();
     private readonly NetworkInventoryClient _networkClient = new();
     private readonly DispatcherQueueTimer _timer;
@@ -51,6 +51,7 @@ public sealed partial class PerformancePage : Page
     private ChartLineRenderer? _sendSeries;
     private ChartLineRenderer? _diskReadSeries;
     private ChartLineRenderer? _diskWriteSeries;
+    private ChartLineRenderer? _gpuSeries;
     private readonly List<ChartLineRenderer> _perCoreHistorySeries = [];
     private readonly List<Queue<double?>> _perCoreHistory = [];
     private readonly List<CircularGauge> _perDiskReadGauges = [];
@@ -67,6 +68,7 @@ public sealed partial class PerformancePage : Page
     private ChartLineRenderer? _processCpuHistorySeries;
 
     public ObservableCollection<PerformanceProcessRow> Processes { get; } = [];
+    public ObservableCollection<PerformanceGpuProcessRow> GpuProcesses { get; } = [];
 
     public PerformancePage()
     {
@@ -150,7 +152,7 @@ public sealed partial class PerformancePage : Page
         CpuCount.Text = Environment.ProcessorCount.ToString("N0");
         CpuDetail.Text = "Logical processors · Windows reports topology only";
         _timer = DispatcherQueue.GetForCurrentThread().CreateTimer();
-        _timer.Interval = TimeSpan.FromSeconds(1);
+        _timer.Interval = TimeSpan.FromMilliseconds(500);
         _timer.IsRepeating = true;
         _timer.Tick += async (_, _) => await RefreshAsync();
         _timer.Start();
@@ -247,7 +249,7 @@ public sealed partial class PerformancePage : Page
         // Touching _timer then threw a NullReferenceException that crashed the app when Performance was opened.
         if (_timer is null || PauseButton is null) return;
         if (IntervalCombo?.SelectedItem is not ComboBoxItem item) return;
-        if (!int.TryParse(item.Tag?.ToString(), out var seconds)) return;
+        if (!double.TryParse(item.Tag?.ToString(), out var seconds)) return;
         _timer.Interval = TimeSpan.FromSeconds(seconds);
         PauseButton.Content = _samplingPaused ? "▶  Resume" : $"Ⅱ  Pause ({seconds}s)";
         ToolTipService.SetToolTip(PauseButton, _samplingPaused
@@ -277,7 +279,7 @@ public sealed partial class PerformancePage : Page
                 return;
             }
 
-            var csv = new System.Text.StringBuilder("captured_at_local,cpu_percent,memory_percent,commit_percent,committed_bytes,commit_limit_bytes,receive_bytes_per_second,send_bytes_per_second,disk_read_bytes_per_second,disk_write_bytes_per_second\r\n");
+            var csv = new System.Text.StringBuilder("captured_at_local,cpu_percent,memory_percent,commit_percent,committed_bytes,commit_limit_bytes,receive_bytes_per_second,send_bytes_per_second,disk_read_bytes_per_second,disk_write_bytes_per_second,gpu_percent\r\n");
             foreach (var sample in samples)
             {
                 csv.Append(sample.CapturedAtUtc.ToLocalTime().ToString("O"))
@@ -290,6 +292,7 @@ public sealed partial class PerformancePage : Page
                     .Append(',').Append(sample.Send?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "")
                     .Append(',').Append(sample.DiskRead?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "")
                     .Append(',').Append(sample.DiskWrite?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "")
+                    .Append(',').Append(sample.Gpu?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) ?? "")
                     .Append("\r\n");
             }
             await FileIO.WriteTextAsync(file, csv.ToString());
@@ -344,11 +347,12 @@ public sealed partial class PerformancePage : Page
                 PageFileSummary.Text = "Pagefile counters unavailable";
                 DiskIoSummary.Text = "Physical disk counters unavailable with the sensor offline";
                 ShowGpuAndThermal(null);
+                UpdateGpuWorkloadRows(null);
                 ProcessCount.Text = "—";
                 ConnectionCount.Text = "—";
                 UptimeValue.Text = FormatUptime(TimeSpan.FromMilliseconds(Math.Max(0, Environment.TickCount64)));
                 CollectionReconciler.Apply(Processes, Array.Empty<PerformanceProcessRow>(), row => row.ProcessId, (_, _) => { });
-                _history.Enqueue(new PerformanceSample(DateTimeOffset.UtcNow, null, null, null, null, null, null, null, null, null));
+                _history.Enqueue(new PerformanceSample(DateTimeOffset.UtcNow, null, null, null, null, null, null, null, null, null, null));
                 TrimHistory();
                 DrawHistory();
                 DrawNetworkHistory();
@@ -411,6 +415,7 @@ public sealed partial class PerformancePage : Page
                 PageFileSummary.Text = "Pagefile counters unavailable";
             }
             ShowGpuAndThermal(snapshot);
+            UpdateGpuWorkloadRows(snapshot);
             ProcessCount.Text = snapshot.ProcessCount.ToString("N0");
             UptimeValue.Text = FormatUptime(TimeSpan.FromMilliseconds(Math.Max(0, Environment.TickCount64)));
             StatusHeadline.Text = $"Live system sample · captured {captured:HH:mm:ss}";
@@ -441,7 +446,7 @@ public sealed partial class PerformancePage : Page
             }
 
             _history.Enqueue(new PerformanceSample(snapshot.CapturedAtUtc, snapshot.CpuPercent, memoryPercent, commitPercent,
-                snapshot.MemoryCommittedBytes, snapshot.MemoryCommitLimitBytes, receive, send, diskRead, diskWrite));
+                snapshot.MemoryCommittedBytes, snapshot.MemoryCommitLimitBytes, receive, send, diskRead, diskWrite, snapshot.GpuPercent));
             TrimHistory();
 
             // Record per-core CPU history
@@ -521,6 +526,7 @@ public sealed partial class PerformancePage : Page
         {
             ServiceState.Text = "SAMPLE UNAVAILABLE";
             ShowGpuAndThermal(null);
+            UpdateGpuWorkloadRows(null);
             ServiceDot.Fill = new SolidColorBrush(Color.FromArgb(255, 255, 180, 85));
             StatusHeadline.Text = "Performance sample could not be read · values cleared";
             StatusDescription.Text = exception.Message.Length > 240 ? exception.Message[..240] : exception.Message;
@@ -540,7 +546,7 @@ public sealed partial class PerformancePage : Page
             ConnectionCount.Text = "—";
             UptimeValue.Text = "—";
             CollectionReconciler.Apply(Processes, Array.Empty<PerformanceProcessRow>(), row => row.ProcessId, (_, _) => { });
-            _history.Enqueue(new PerformanceSample(DateTimeOffset.UtcNow, null, null, null, null, null, null, null, null, null));
+            _history.Enqueue(new PerformanceSample(DateTimeOffset.UtcNow, null, null, null, null, null, null, null, null, null, null));
             TrimHistory();
             DrawHistory();
             DrawNetworkHistory();
@@ -632,11 +638,13 @@ public sealed partial class PerformancePage : Page
         _gpuGauge.SetMetric(snapshot?.GpuPercent, snapshot?.GpuPercent is { } gpu ? $"{gpu:0}%" : null);
         var dedicated = snapshot?.GpuDedicatedMemoryBytes;
         var shared = snapshot?.GpuSharedMemoryBytes;
-        // Windows does not expose total GPU memory through these counters, so the ring stays empty and only usage is shown.
-        _gpuMemoryGauge.SetMetric(null, dedicated is { } d ? FormatBytes(d) : null);
+        var limit = snapshot?.GpuDedicatedLimitBytes;
+        double? vramPercent = dedicated is { } used && limit is { } total && total > 0 ? Math.Clamp(used * 100d / total, 0, 100) : null;
+        // VRAM percentage uses the adapter's dedicated limit; the ring stays empty when that counter is missing.
+        _gpuMemoryGauge.SetMetric(vramPercent, dedicated is { } d ? (limit is { } l && l > 0 ? $"{FormatBytes(d)} / {FormatBytes(l)}" : FormatBytes(d)) : null);
         GpuSummary.Text = snapshot is null ? "GPU counters unavailable with the sensor offline"
             : snapshot.GpuPercent is null && dedicated is null ? "GPU counters are warming up or unavailable on this PC"
-            : $"GPU · busiest engine {(snapshot.GpuPercent is { } p ? $"{p:0}%" : "warming up")} · dedicated memory in use {(dedicated is { } dd ? FormatBytes(dd) : "unknown")} · shared {(shared is { } s ? FormatBytes(s) : "unknown")}";
+            : $"GPU · busiest engine {(snapshot.GpuPercent is { } p ? $"{p:0}%" : "warming up")} · VRAM {(dedicated is { } dd ? FormatBytes(dd) : "unknown")}{(limit is { } ll && ll > 0 ? $" of {FormatBytes(ll)}" : "")} · shared {(shared is { } s ? FormatBytes(s) : "unknown")} · {snapshot.GpuProcesses?.Count ?? 0} process rows";
 
         if (snapshot?.ThermalZoneCelsius is { } celsius)
         {
@@ -648,6 +656,41 @@ public sealed partial class PerformancePage : Page
             _thermalGauge.SetMetric(null, null);
             ThermalSummary.Text = "Temperature unavailable · this PC's firmware exposes no ACPI thermal zones to Windows";
         }
+    }
+
+    /// <summary>Per-process GPU rows. An empty list is a measured "no process used the GPU", not a failure.</summary>
+    private void UpdateGpuWorkloadRows(SystemHealthSnapshot? snapshot)
+    {
+        if (GpuWindowLabel is null) return;
+        var reported = snapshot?.GpuProcesses;
+        if (reported is null || reported.Count == 0)
+        {
+            CollectionReconciler.Apply(GpuProcesses, Array.Empty<PerformanceGpuProcessRow>(), row => row.ProcessId, (_, _) => { });
+            GpuWindowLabel.Text = snapshot is null
+                ? "SENSOR OFFLINE"
+                : "NO PROCESS REPORTED GPU USE IN THIS SAMPLE";
+            return;
+        }
+        var rows = reported
+            .Take(10)
+            .Select(row => new PerformanceGpuProcessRow(row.ProcessId, row.Name, DescribeGpuRow(row), Math.Clamp(row.GpuPercent ?? 0, 0, 100)))
+            .ToArray();
+        CollectionReconciler.Apply(GpuProcesses, rows, row => row.ProcessId, (current, incoming) =>
+        {
+            current.Name = incoming.Name;
+            current.Detail = incoming.Detail;
+            current.GpuShare = incoming.GpuShare;
+        });
+        GpuWindowLabel.Text = $"TOP {rows.Length:N0} · {reported.Count:N0} PROCESSES REPORTED";
+    }
+
+    private static string DescribeGpuRow(GpuProcessUsageSnapshot row)
+    {
+        var parts = new List<string> { $"PID {row.ProcessId}" };
+        if (row.Engines is { Count: > 0 } engines) parts.Add(string.Join(", ", engines.Take(3)));
+        parts.Add(row.GpuPercent is { } percent ? $"{percent:0.0}% GPU" : "GPU share unknown");
+        parts.Add(row.DedicatedMemoryBytes is { } dedicated && dedicated > 0 ? $"{FormatBytes(dedicated)} VRAM" : "no dedicated VRAM");
+        return string.Join(" · ", parts);
     }
 
     private static string FormatBytes(ulong bytes)
@@ -749,13 +792,15 @@ public sealed partial class PerformancePage : Page
         _cpuSeries ??= new ChartLineRenderer(HistoryChart, Color.FromArgb(255, 80, 219, 241));
         _memorySeries ??= new ChartLineRenderer(HistoryChart, Color.FromArgb(255, 180, 122, 248));
         _commitSeries ??= new ChartLineRenderer(HistoryChart, Color.FromArgb(255, 255, 174, 92));
+        _gpuSeries ??= new ChartLineRenderer(HistoryChart, Color.FromArgb(255, 80, 240, 120));
         _performanceGrid.Update(width, height, ["100%", "75%", "50%", "25%", "0%"]);
         var samples = _history.ToArray();
         _cpuSeries.Update(MapSeries(samples.Select(sample => sample.Cpu).ToArray(), width, height, insetX, insetY), width - 8.1);
         _memorySeries.Update(MapSeries(samples.Select(sample => sample.Memory).ToArray(), width, height, insetX, insetY), width - 8.1);
         _commitSeries.Update(MapSeries(samples.Select(sample => sample.CommitPercent).ToArray(), width, height, insetX, insetY), width - 8.1);
+        _gpuSeries.Update(MapSeries(samples.Select(sample => sample.Gpu).ToArray(), width, height, insetX, insetY), width - 8.1);
         ExportButton.IsEnabled = samples.Length > 0 && !_exportInFlight;
-        HistoryEmpty.Visibility = samples.Any(sample => sample.Cpu.HasValue || sample.Memory.HasValue || sample.CommitPercent.HasValue)
+        HistoryEmpty.Visibility = samples.Any(sample => sample.Cpu.HasValue || sample.Memory.HasValue || sample.CommitPercent.HasValue || sample.Gpu.HasValue)
             ? Microsoft.UI.Xaml.Visibility.Collapsed : Microsoft.UI.Xaml.Visibility.Visible;
     }
 
@@ -1080,7 +1125,7 @@ public sealed partial class PerformancePage : Page
     }
 
     private sealed record PerformanceSample(DateTimeOffset CapturedAtUtc, double? Cpu, double? Memory, double? CommitPercent,
-        ulong? CommittedBytes, ulong? CommitLimitBytes, long? Receive, long? Send, long? DiskRead, long? DiskWrite);
+        ulong? CommittedBytes, ulong? CommitLimitBytes, long? Receive, long? Send, long? DiskRead, long? DiskWrite, double? Gpu = null);
     private sealed record SystemVolumeReading(double? UsagePercent, string? DisplayValue, string Value, string Detail);
 }
 
@@ -1102,6 +1147,22 @@ public sealed class PerformanceProcessRow : ObservableRow
     public Microsoft.UI.Xaml.Visibility Visibility { get => _visibility; set => SetProperty(ref _visibility, value); }
 }
 
+public sealed class PerformanceGpuProcessRow : ObservableRow
+{
+    private int _processId;
+    private string _name = "";
+    private string _detail = "";
+    private double _gpuShare;
+
+    public PerformanceGpuProcessRow() { }
+    public PerformanceGpuProcessRow(int processId, string name, string detail, double gpuShare) =>
+        (ProcessId, _name, _detail, _gpuShare) = (processId, name, detail, gpuShare);
+    public int ProcessId { get => _processId; set => SetProperty(ref _processId, value); }
+    public string Name { get => _name; set => SetProperty(ref _name, value); }
+    public string Detail { get => _detail; set => SetProperty(ref _detail, value); }
+    public double GpuShare { get => _gpuShare; set => SetProperty(ref _gpuShare, value); }
+}
+
 /// <summary>Selects a file in File Explorer through the documented shell API (no process or command line is started by Downpour).</summary>
 internal static class ShellSelect
 {
@@ -1113,12 +1174,15 @@ internal static class ShellSelect
         finally { ILFree(item); }
     }
 
+    [System.Runtime.InteropServices.DefaultDllImportSearchPaths(System.Runtime.InteropServices.DllImportSearchPath.System32)]
     [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
     private static extern IntPtr ILCreateFromPathW(string path);
 
+    [System.Runtime.InteropServices.DefaultDllImportSearchPaths(System.Runtime.InteropServices.DllImportSearchPath.System32)]
     [System.Runtime.InteropServices.DllImport("shell32.dll")]
     private static extern void ILFree(IntPtr pidl);
 
+    [System.Runtime.InteropServices.DefaultDllImportSearchPaths(System.Runtime.InteropServices.DllImportSearchPath.System32)]
     [System.Runtime.InteropServices.DllImport("shell32.dll")]
     private static extern int SHOpenFolderAndSelectItems(IntPtr folder, uint count, IntPtr items, uint flags);
 }

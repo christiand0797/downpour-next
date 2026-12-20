@@ -11,7 +11,10 @@
     (maximized startup, resize styles, Restore, resize bounds, graceful close) is tested.
 
     Both modes refuse to run while a Downpour.Desktop or Downpour.Service process already exists, so a
-    live install is never disturbed and a leaked process is reported instead of hidden.
+    live install is never disturbed and a leaked process is reported instead of hidden. The portable
+    desktop is the Release build, which embeds a requireAdministrator manifest (the Cooling tab needs
+    PawnIO), so the script also refuses to start unelevated: otherwise the first launch would sit on a
+    UAC prompt no unattended run can answer.
 
 .PARAMETER Version
     Product version; selects the default package folder and log folder.
@@ -32,6 +35,10 @@
 .PARAMETER SkipScanner
     Skip the YARA helper check.
 
+.PARAMETER Display
+    One-based display the visuals overlay must open on. Defaults to 1; pass 2 for a second monitor. The
+    smoke fails when a non-primary display was requested and the overlay stayed on the primary monitor.
+
 .EXAMPLE
     pwsh ./tools/release/Test-Portable.ps1 -Version 0.1.44
 #>
@@ -43,6 +50,8 @@ param(
     [string[]]$Routes,
     [switch]$SkipRoutes,
     [switch]$SkipWindow,
+    [ValidateRange(1, 16)]
+    [int]$Display = 1,
     [switch]$SkipScanner
 )
 
@@ -55,6 +64,11 @@ function Fail {
     param([string]$Message)
     Write-Host "SMOKE FAILED: $Message" -ForegroundColor Red
     exit 1
+}
+
+function Test-Elevated {
+    $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+    return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 }
 
 if (-not $Version) {
@@ -76,8 +90,17 @@ $package = (Resolve-Path -LiteralPath $PackagePath).Path
 $logs = Join-Path $artifacts "v$Label-smoke"
 [IO.Directory]::CreateDirectory($logs) | Out-Null
 
-if (Get-Process -Name Downpour.Desktop, Downpour.Service -ErrorAction SilentlyContinue) {
-    Fail 'An existing Downpour process is running; this smoke never stops a process it did not start.'
+$stale = @(Get-Process -Name Downpour.Desktop, Downpour.Service -ErrorAction SilentlyContinue)
+if ($stale.Count -gt 0) {
+    Fail ('An existing Downpour process is running (' + (($stale | ForEach-Object { "$($_.ProcessName):$($_.Id)" }) -join ', ') +
+        '); this smoke never stops a process it did not start. Close the app, or from an elevated PowerShell stop ' +
+        'the leftovers with: Get-Process Downpour.Desktop, Downpour.Service -ErrorAction SilentlyContinue | Stop-Process -Force')
+}
+
+if ((-not $SkipRoutes -or -not $SkipWindow) -and -not (Test-Elevated)) {
+    Fail ('The packaged desktop requests administrator rights, so every launch raises a UAC prompt that an ' +
+        'unattended smoke cannot answer. Run this from an elevated PowerShell; the scheduled nightly ' +
+        'registers at highest privilege for the same reason. Nothing was started.')
 }
 
 function Read-Snapshot {
@@ -229,6 +252,22 @@ public static class WindowProbe {
  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hwnd,int command);
  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hwnd,out RECT rectangle);
  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hwnd,IntPtr after,int x,int y,int width,int height,uint flags);
+ public delegate bool EnumProc(IntPtr hwnd, IntPtr parameter);
+ [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc callback, IntPtr parameter);
+ [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+ [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hwnd);
+ [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
+ public static IntPtr[] WindowsOf(int processId) {
+  var found = new System.Collections.Generic.List<IntPtr>();
+  EnumWindows((hwnd, parameter) => {
+   uint owner; GetWindowThreadProcessId(hwnd, out owner);
+   if (owner == (uint)processId && IsWindowVisible(hwnd)) found.Add(hwnd);
+   return true;
+  }, IntPtr.Zero);
+  return found.ToArray();
+ }
+ public static bool HasBorder(IntPtr hwnd) { return (GetWindowLongPtr(hwnd, -16).ToInt64() & 0x00800000L) != 0; }
+ public static bool RequestClose(IntPtr hwnd) { return PostMessage(hwnd, 0x0010, IntPtr.Zero, IntPtr.Zero); }
 }
 "@
     $app = $null
@@ -279,8 +318,86 @@ public static class WindowProbe {
         }
         Write-Host 'Window smoke passed: maximized startup, Restore, resize, graceful close.' -ForegroundColor DarkGray
     } finally {
+        # Query the children first: WMI re-parents them to 0 once the desktop has exited, so the owned
+        # service would leak if the parent were stopped before this lookup.
+        if ($app) {
+            Get-CimInstance Win32_Process -Filter "Name='Downpour.Service.exe' AND ParentProcessId=$($app.Id)" -ErrorAction SilentlyContinue |
+                ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        }
         if ($app -and -not $app.HasExited) { Stop-Process -Id $app.Id -Force }
         foreach ($processId in $owned) {
+            if (Get-Process -Id $processId -ErrorAction SilentlyContinue) { Stop-Process -Id $processId -Force }
+        }
+    }
+
+    # --- Visuals fullscreen launch -----------------------------------------
+
+    $visuals = $null
+    $visualsOwned = @()
+    try {
+        $visuals = Start-Process -FilePath (Join-Path $package 'Downpour.Desktop.exe') -WorkingDirectory $package `
+            -WindowStyle Hidden -PassThru -ArgumentList @('--open-route', 'visuals', '--visuals-fullscreen', '--display', "$Display")
+        $deadline = [DateTime]::UtcNow.AddSeconds(30)
+        do {
+            Start-Sleep -Milliseconds 250
+            $visuals.Refresh()
+        } while (-not $visuals.HasExited -and $visuals.MainWindowHandle -eq 0 -and [DateTime]::UtcNow -lt $deadline)
+        if ($visuals.HasExited -or $visuals.MainWindowHandle -eq 0) { Fail 'Main window unavailable for the visuals fullscreen smoke.' }
+
+        # The launch switch opens a second top-level window: the borderless overlay. WinUI keeps the
+        # caption bits on both windows, so the two are told apart by the frame border: the main desktop
+        # window keeps it, the overlay does not. Each window is named once, so the close below is
+        # unambiguous, and anything other than one of each fails closed. The frame style is a WinUI
+        # implementation detail: if a WinUI update changes it, re-verify this smoke before trusting it.
+        $mainWindow = [IntPtr]::Zero
+        $overlay = [IntPtr]::Zero
+        for ($wait = 0; $wait -lt 40 -and ($overlay.ToInt64() -eq 0 -or $mainWindow.ToInt64() -eq 0); $wait++) {
+            Start-Sleep -Milliseconds 250
+            $windows = [WindowProbe]::WindowsOf($visuals.Id)
+            if ($overlay.ToInt64() -eq 0) {
+                $borderless = @($windows | Where-Object { -not [WindowProbe]::HasBorder($_) })
+                if ($borderless.Count -eq 1) { $overlay = $borderless[0] }
+            }
+            if ($mainWindow.ToInt64() -eq 0) {
+                $bordered = @($windows | Where-Object { [WindowProbe]::HasBorder($_) })
+                if ($bordered.Count -eq 1) { $mainWindow = $bordered[0] }
+            }
+        }
+        if ($overlay.ToInt64() -eq 0) { Fail 'The visuals fullscreen overlay did not open from the launch switch.' }
+        if ($mainWindow.ToInt64() -eq 0) { Fail 'The visuals main window was not found beside the overlay.' }
+        if (-not [WindowProbe]::IsZoomed($overlay)) { Fail 'The visuals overlay did not maximize.' }
+        $bounds = [WindowProbe+RECT]::new()
+        [WindowProbe]::GetWindowRect($overlay, [ref]$bounds) | Out-Null
+        if (($bounds.Right - $bounds.Left) -lt 800 -or ($bounds.Bottom - $bounds.Top) -lt 600) {
+            Fail 'The visuals overlay did not fill the display work area.'
+        }
+        if ($Display -gt 1) {
+            Add-Type -AssemblyName System.Windows.Forms
+            $primary = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $onPrimary = $bounds.Left -ge $primary.Left -and $bounds.Top -ge $primary.Top -and
+                $bounds.Right -le $primary.Right -and $bounds.Bottom -le $primary.Bottom
+            if ($onPrimary) { Fail "The visuals overlay stayed on the primary display instead of display $Display." }
+        }
+        $visualsOwned = @(
+            Get-CimInstance Win32_Process -Filter "Name='Downpour.Service.exe' AND ParentProcessId=$($visuals.Id)" |
+                Select-Object -ExpandProperty ProcessId
+        )
+        if (-not [WindowProbe]::RequestClose($mainWindow)) { Fail 'Could not close the visuals main window.' }
+        if (-not $visuals.WaitForExit(15000)) { Fail 'The visuals smoke did not close gracefully.' }
+        if ($visuals.ExitCode -ne 0) { Fail "Visuals desktop exit failed: $($visuals.ExitCode)" }
+        Start-Sleep -Seconds 1
+        if ($visualsOwned | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue }) {
+            Fail 'The visuals owned service survived the desktop close.'
+        }
+        Write-Host 'Visuals fullscreen smoke passed: launch switch opened a borderless maximized overlay, then closed cleanly.' -ForegroundColor DarkGray
+    } finally {
+        # Same re-parenting rule as the window smoke: look the service up while the desktop is alive.
+        if ($visuals) {
+            Get-CimInstance Win32_Process -Filter "Name='Downpour.Service.exe' AND ParentProcessId=$($visuals.Id)" -ErrorAction SilentlyContinue |
+                ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        }
+        if ($visuals -and -not $visuals.HasExited) { Stop-Process -Id $visuals.Id -Force }
+        foreach ($processId in $visualsOwned) {
             if (Get-Process -Id $processId -ErrorAction SilentlyContinue) { Stop-Process -Id $processId -Force }
         }
     }

@@ -15,7 +15,7 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Spacing="4">
                     <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Foreground="{StaticResource HudCyanBrush}" Text="DOWNPOUR  /  OPERATIONS  /  CLEANUP CENTER" />
-                    <TextBlock Style="{StaticResource TitleTextBlockStyle}" FontSize="30" Text="System &amp; Disk Cleanup Center" />
+                    <TextBlock Style="{StaticResource HudPageTitleStyle}" FontSize="30" Text="System &amp; Disk Cleanup Center" />
                     <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Audit and inspect temporary data, crash dumps, system caches, and reclaimable space. Strictly read-only preview." TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">

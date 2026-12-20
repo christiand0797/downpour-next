@@ -21,7 +21,7 @@
 - [x] Verification: Debug build 0 warnings / 0 errors; full Debug suite 1,694 passed; Debug, Release and Platform=x64 outputs contain matching helper binaries; clean Release Desktop publish succeeded with no nested helper folders.
 - [ ] An elevated fixer run (UAC prompt), the CVE page after the fix, and an in-app update were not exercised; the running desktop and service were not restarted. `docs/BUILD_WINDOWS.md` "Current local package" still names 0.1.22 as newest verified staging while artifacts go up to 0.1.44; this change did not re-verify those artifacts.
 
-## 2026-12-20 threat databases refreshed and auto-start files fingerprinted (buffy, DN-121)
+## 2026-12-20 threat databases refreshed and auto-start files fingerprinted (buffy, DN-125)
 
 - [x] Catalog audit: all 59 active sources were downloaded and freshness-evaluated live. Six were already excluded from matching by the publication-age policy: abuse.ch Feodo Tracker (last updated 2026-03-04) and the five Block List Project lists (data frozen July 2026, repository archived 2026-10-27). Both are retired with the reason kept in `Purpose`; historical alert labels stay. `docs/RESEARCH_2026-12-20.md`.
 - [x] Re-enabled Threatview MD5 (60 hashes on 2026-12-20; 0 bytes on 2026-11-23). abuse.ch ThreatFox, URLhaus and MalwareBazaar stay key-gated; PhishTank stays retired.
@@ -33,86 +33,242 @@
 - [ ] The Threat Databases page, Settings text, Threat Intel Feeds banner, coverage card and an auto-start match row were not viewed in the running app; the service and window were not restarted.
 - [ ] Auto-start fingerprinting does not resolve shortcuts (`.lnk`/`.url`) or scheduled-task actions, and `ReadHeader` still identifies the two malware-filter feeds by id rather than catalog metadata.
 
-## 2026-11-29 ransomware posture stops claiming protection it did not check (buffy, DN-120)
+## 2026-12-09: Stable display choice, gate gaps and a Dell launcher (DN-121)
 
-- [x] Overall status: the page mapped every status other than UNDER_ATTACK/ELEVATED_RISK to "PROTECTED" and the headline said "Ransomware Defense Active & Protected" even when no directory was readable, the only canaries were `Not Deployed`, the VSS state was unknown and the alert store never answered. `ComputeOverallStatus` now returns `LIMITED` when any of those happened; the page shows `LIMITED VISIBILITY` / "Partially Checked".
-- [x] Continuous-monitoring claim: the security notice, the XAML subtitle and the rollback dialog said canary monitoring and entropy detection were active in real time. They run only when the assessment runs; all three now say so, and the metric is **Files Read** instead of "Files Monitored".
-- [x] Canary wording: "Canary decoys verified intact" appeared with zero deployed decoys and with read errors. The page now states the deployed/intact/read-error counts and says a missing decoy cannot detect disruption.
-- [x] Alert store: a null snapshot was treated as "no tampering". `VolumeShadowCopyPosture.AlertsChecked` records whether the store answered; the page and report say "Not fully checked" instead of "Nominal"/"No tampering detected". 33 focused tests pass; Debug build 0 warnings / 0 errors. `docs/RANSOMWARE_POSTURE.md`.
-- [ ] The page, status colours and report were not viewed in a running build. The `LIMITED` path is unit-tested against the pure status function, not forced on screen.
+- [x] Display choices survive `\\.\DISPLAYn` renumbering and a moved cable; Settings shows EDID names and cannot throw on a
+  mismatched save.
+- [x] Five fully qualified system imports pinned; the gate recognises both spellings and hosted CI runs it.
+- [x] Two load-sensitive tests made robust to thread-pool starvation.
+- [x] `tools/launch` shortcut, launcher and icon; the shortcut is centred on the Dell and opens Visuals.
+- [ ] Look at Settings > Display on screen and confirm the Dell entry reads `DELL E2422HN` and is selected.
+- [ ] Coordinated .NET 11 package bump so Dependabot #10 and #7 restore (NU1605 on `System.Diagnostics.EventLog` and
+  `Microsoft.Extensions.Logging.Abstractions`).
+- [ ] Decide whether a minimized first show should still hide straight to the tray (see SHARED_CONTEXT 2026-12-09).
 
-## 2026-11-29 IoT discovery no longer calls every device clean (buffy, DN-119)
+## 2026-12-07: Whole-project analysis and native-import hardening (buffy)
 
-- [x] Discovery labels: `ScanLocalNetwork` read the ARP cache and stamped every device `ThreatLevel: "CLEAN"`, `RiskScore: 0`, so an unprobed device showed a green CLEAN badge, "No botnet signatures detected" and "Standard network device. No isolation needed." while no port had been touched. `IoTDeviceScanner.UnprobedThreatLevel` (`UNKNOWN`) is now the discovery state; the page badge reads `NOT PROBED`, per-device detail says "Not probed", and the report says `Devices Probed: 0 of N`. `docs/IOT_INSPECTION.md`.
-- [x] Probe results now reach the summary: `ProbeDeviceAsync` updated only the row, so metrics, badge and the exported report kept the discovery snapshot. `IoTDeviceScanner.Summarize` recomputes from the current devices, and probing refreshes the metrics, badge and `_snapshot`.
-- [x] Discovery failure is distinct from an empty cache: `GetIpNetTable` failures previously returned an empty list and the page said CLEAN. `IoTSummary.DiscoveryFailed`, a `DISCOVERY FAILED` badge and a finding sentence now name it; `ERROR_NO_DATA` remains a readable empty cache.
-- [x] 14 focused IoT tests pass; Debug build 0 warnings / 0 errors.
-- [ ] The page badges, per-device detail and exported report were not viewed in a running build; the live scan test exercised the discovery path but did not record how many devices this machine's cache listed. The probe and discovery-failure branches are unit-tested only.
-
-## 2026-11-29 a defense check that could not run is not called clean (buffy, DN-118)
-
-- [x] Defense Suite watchers: every catch block returned a clean finding with "Inspection skipped: …", and an unreadable IFEO key, certificate store, startup folder or SMB shares key fell through to "clean" as well. "All baseline tolerances verified clean" counted checks that never ran. `DefenseWatcherFinding.IsChecked` now separates *ran and found nothing* from *could not look*; unread checks are severity `Unknown`, counted in `UnknownFindingsCount` instead of `CleanFindingsCount`, shown as `NOT CHECKED`, and the page badge reads `PARTIALLY VERIFIED`. The report gains "checks that ran", a `NOT CHECKED` cell and a warning instead of a baseline note. `docs/DEFENSE_SUITE.md`.
-- [x] Defender: a missing `Real-Time Protection` policy key was reported as "Real-Time Protection enabled". The check now requires the disable policy value; absent means `NOT CHECKED`, and a clean result says only that Group Policy does not disable monitoring. Retitled "Defender Real-Time Protection Policy".
-- [x] `DEP_ASLR`: returned "System-wide hardware DEP and bottom-up ASLR active" without reading anything. Removed rather than shown as a passing check; per-process evidence stays on Hardening.
-- [x] Pillars: the four cards displayed invented `ACTIVE 95%`, `PROTECTED 92%`, `HARDENED 90%` and `ARMED 100%` values, and `DefensePillarStatus.Score` carried them into the report. They now state `AVAILABLE` and the report says module state is availability, not protection. 8 focused tests pass; Debug build 0 warnings / 0 errors.
-- [ ] The page and the report were not viewed in a running build; the states and sentences are covered by tests only. The score still reads 100/100 when every check ran and none flagged, which is the intended meaning of the number but is easy to misread beside `PARTIALLY VERIFIED`; captions were added under the metrics.
-
-## 2026-11-29 the scanner refuses a rule set it cannot vouch for (buffy)
-
-- [x] YARA rule integrity (DN-111): `TrustedContentIntegrity` had no call site and `yara_rules.sha256` was stale for **22 of 33** rule files since the DN-026 import, so it could not honestly act as a baseline. The manifest is regenerated, copied next to the helper, and checked before YARA-X compiles anything: a missing, changed or unexpected `.yar` file (or a link, an oversized file, more than 200 files, a malformed manifest) stops the load and the helper exits 5 without building a compiler. The rules are a trust input, not configuration. The reason reaches the Scanner page through a new bounded `EngineProblem` field; the client caps it at 600 characters. The check detects drift and dropped rules, not publisher authenticity or same-user malware, and runs once at helper start. 8 new tests, including the bundled manifest matching the shipped files; the helper integration test exercises the real path. `docs/YARA_RULE_INTEGRITY.md`.
-- [x] Pipe ACL policy (DN-112): `ServiceIdentityPolicy` had no call site. The one factory every named pipe uses (`PipeSecurityFactory`) now validates its own DACL before creating the pipe and refuses to hand back an ACL that grants Everyone, Authenticated Users, Anonymous, Users or Guests; deny rules are not treated as grants. A future convenience edit that widens IPC now fails closed at startup instead of shipping. 3 new tests; all YARA, pipe and ACL tests pass; Debug build 0 warnings / 0 errors.
-- [x] Rule-quality integrity (DN-113): `rule_quality.json` decides which YARA matches can raise alerts, and `RuleQuality.Load` marked **every** rule low confidence when the file was missing, unreadable or malformed — deleting it could silently suppress every YARA finding. It is now pinned in the same regenerated manifest, `RuleIntegrity` requires it and fails closed, and `RuleQuality.Load` parses through `DetectionQualityBudget`, requires the recorded rule count to match the loaded engine and throws instead of failing quiet (helper exits 6). 6 new tests; the helper integration test exercises the intact path.
-- [x] Encrypted DNS context (DN-114): `EncryptedDnsDetector` had no call site outside its tests. Every Network connection whose remote endpoint is port 853 now shows `· encrypted DNS port`, and the detail pane explains that 853 is the registered DNS-over-TLS port and that this is a port observation, not proof the traffic is DNS. A new endpoint-string overload parses `host:port` (including bracketed IPv6) without resolving anything; 8 new cases cover it. Read-only, nothing persisted. `docs/ENCRYPTED_DNS.md`.
-- [x] Sigma rule integrity (DN-115): the 19 bundled Sigma rule files were loaded from a user-writable folder with no pin, and the loader ignored `.json` even though the README said it was loaded. `sigma_rules.sha256` now pins every `.yml`/`.yaml`/`.json` file, `SigmaRuleIntegrity` verifies it before compilation, and any missing/changed/extra file skips the whole bundled set (built-ins stay), stores a CRITICAL `Downpour/Integrity` finding and publishes a source warning. `SigmaEngine.EnumerateRuleFiles` is now the one list both the loader and the check use. 9 new tests, including the JSON rule path and the processor refusing a tampered set. `docs/SIGMA_RULE_INTEGRITY.md`.
-- [x] Package trust inputs (DN-116): `Build-Portable.ps1` verified the executables but not the new manifests, so a content-item regression could ship a scanner that refuses every YARA rule or a service that skips every bundled Sigma rule. `service/scanner/yara_rules.sha256`, `service/scanner/rule_quality.json` and `service/sigma_rules.sha256` are now required package files; the package fails before the smoke rather than shipping a silently disabled detector.
-- [ ] The full package build was not rerun under the machine's 100% CPU load; the paths were verified in the Debug publish output and the script change is a required-file list.
-- [x] Audio engine truthfulness (DN-117): `AudioEngineInstances > 0` with an unreadable `AudioEnginePath` made the Audio page say "not running (no audio in use)" and "audio engine idle", and the case file say "not running". Both now say "running, path unavailable", the monitor adds a warning, and the unreadable consent/CPU-sample catches are warnings instead of silent "not set"/0.0% claims. 1 new test, 33 focused tests passed.
-- [ ] The audio path-unreadable branch was not forced in a running build; the UI strings were not viewed.
-- [ ] The Sigma integrity finding and source warning were not viewed on the Alerts page; the tampered processor path is tested, not hand-run.
-- [ ] The row suffix and the detail field were not viewed in a running build; only the parser and detector are tested.
-- [ ] The Scanner page's integrity-failure line was not viewed in a running build; the failure path is covered by the helper and page-message tests, not by hand.
-
-## 2026-11-29 a support bundle anyone can read (buffy)
-
-- [x] Support bundle (DN-105): `DiagnosticsBundle` shipped in the first foundation round with Build/Redact/Render but no producer, so nothing in the app could emit one. Settings → Storage & cache → **Support bundle → Export diagnostics…** now writes one local text file: app version, runtime, process architecture, the service sentence, and a live database snapshot (capture time, source count, indicators, updates on/off, per-source state/entries/freshness/matching, warning count) fetched once on an eight-second deadline. An absent service is written as **unknown** with the client's reason; a live answer says it answered instead of echoing only the startup sentence. Feed rows are sorted and capped at 12 with an explicit remainder, and control characters cannot reflow a line. `DiagnosticsBundle` still redacts `C:\Users\…`, key headers and 40+ character tokens and bounds 50 lines per section / 400 total. 7 unit tests pass; Debug build 0 warnings / 0 errors. `docs/SUPPORT_BUNDLE.md`.
-- [ ] The Settings row, the save picker and the written file were not opened in a running build; the service was not running during verification, so only the offline branch is covered by the app path.
-- [x] Change history made durable (DN-110): `ChangeLedger` had no store, so the persistence page's digest restarted with the app. `ChangeLedgerStore` now gives it `%LOCALAPPDATA%\DownpourNext\state\change-ledger.v1.json`: a save writes a temporary file and replaces the real one with a move, appends are serialized and run off the UI thread, and a corrupt or unreadable file starts an empty history that names the problem instead of failing the page. The page appends each scan's ranked changes and states how many are kept (2,000 / 90 days) and how many happened in the last 24 hours. A failed save is reported while the session digest stays correct. 4 new store tests and 9 foundation tests pass; Debug build 0 warnings / 0 errors. `docs/CHANGE_LEDGER.md`.
-- [x] Rescue kit wired (DN-109): `RescueKitPlan` had no call site. The Emergency page now shows a read-only rescue kit: seven steps for triage, change digest, volatile evidence, a verifiable case pack, network intent, and "hand over, do not clean up". Steps adapt to whether a network is available, and the plan is validated before display so a step that would change the system is refused instead of shown as read-only. Desktop build 0 warnings / 0 errors; not viewed in a running build.
-- [x] Detection value wired (DN-108): `DetectionValueLedger` had no call site. The alert snapshot now measures only reviewed outcomes — alerts the person confirmed as a threat (`alert_verifications`) or as a false positive (`alert_fp_applied`) — per `channel:event id`, over at most 2,000 reviewed alerts. A rule with fewer than five reviews stays `insufficient-evidence` rather than judged; at 60%+ precision it is `promote`, at half or more false positives `demote`, otherwise `keep`. The Alerts page names a rule worth demoting and states that these are recommendations, nothing changes automatically; with no reviews it says so instead of printing zeroes. 3 new tests and all 99 alert-related tests pass; Debug build 0 warnings / 0 errors. `docs/ALERT_OPERATIONS.md`.
-- [x] Alert operations metrics wired (DN-107): `AlertOperationsMetrics` was unused and its comment claimed the store does not record when a state changed — `alert_state_events.created_at_utc` does. The alert snapshot now carries open/acknowledged counts, median time from first sighting to the first acknowledgement, p95 open age and up to ten noisiest `channel:event id` rules, computed over the newest 2,000 alerts with a stated sample count. A store with nothing acknowledged reports `null` ("not yet measured"), and an immediately acknowledged alert legitimately reports zero. The Alerts page shows one line; the client rejects impossible counts. 3 new repository/contract tests and all 96 alert-related tests pass; Debug build 0 warnings / 0 errors. `docs/ALERT_OPERATIONS.md`.
-- [x] Blind spots and refresh cost in the bundle (DN-106): `BlindSpotDiagnosis` and `RefreshBudget` had no call site either. The alert store's rule coverage is mapped (CannotFire → BLIND, Unknown → DEGRADED, Silent excluded as observed-but-quiet), ranked and written with channel and reason; without coverage the section says it makes no claim. `LiveRefresh` now records bounded per-page refresh durations (32 pages × 64 samples) and the bundle lists pages whose p95 refresh work misses the 250 ms budget with the quiet-mode factor; measurement only, refresh cadence unchanged. 18 unit tests pass across the bundle and blind-spot classes; Debug build 0 warnings / 0 errors.
-- [ ] The other first-round foundations still have no call site: ChangeLedger, DetectionValueLedger, AlertProvenance, DetectionExplanation, BlindSpotDiagnosis, AlertOperationsMetrics, ComponentVulnerabilityMatcher, RescueKitPlan, RefreshBudget, ServiceIdentityPolicy, AuditAnchorPolicy, TrustedContentIntegrity, CasePackRedaction/Signature, ScannerArchitectureSupport and ReleaseTrustPolicy.
-
-## 2026-11-29 list rows speak their own content (buffy)
-
-- [x] Screen-reader row names (DN-104): every table is template content, so a `ListViewItem` carried no automation name and a screen reader announced only "list item" — only the scheduled-task page had been fixed by hand. `RowName.Compose` (Core) turns a row's visible text into one bounded sentence, and `RowNaming` hooks every `ListViewBase` on the page the frame just navigated to: icon-glyph and collapsed text is skipped, recycling clears the name, re-realizing or a new data context recomputes it, and the walk is capped at 6 levels / 24 pieces. Dash-and-bullet placeholders, blanks and repeats are dropped; 8 pieces / 240 characters max; a surrogate pair is never split. A page that names its own rows keeps that wording: the behavior never overwrites an existing name and clears only names it wrote, which keeps the scheduled-task rows' richer state-and-folder wording. 7 unit tests pass; Debug build 0 warnings / 0 errors. Not observed with Narrator. `docs/ROW_ACCESSIBILITY.md`.
-- [ ] Observe a named row with Narrator or a UI Automation client on a portable build; the debug build has no bundled service, so most tables only render their offline state.
-- [ ] `ItemsRepeater`-hosted rows, code-built cards and lists realized after the page loads (inside an unopened tab) are not named, and a late property update on an unchanged row object keeps the previous name until the row is re-realized.
-
-## 2026-11-29 daily enhancement: the Parental header reflows, and DN-042 closes (buffy)
-
-- [x] Parental header crowding (DN-103): the header put three auto-width buttons in a second column, so at a narrow window the star-sized title column collapsed and the non-wrapping title clipped. The title and badge now share a wrapping grid, the description wraps, and a `SizeChanged` handler drops the three actions below the title (left-aligned) under 760 px of content width and puts them back beside it above that. Debug build 0 warnings/0 errors; layout not viewed by hand.
-- [x] DN-042 search-completion checkbox verified against the call site: `WindowsUpdateInstaller.RunSta` routes every software/driver scope through `WindowsUpdateSearchBatch` and returns a failed run with the reason and "No updates were downloaded or installed." on any partial, warned, aborted or unreadable search. An incomplete result cannot reach the "offered no applicable updates" branch, and a later bad scope discards earlier offers. `WindowsUpdateSearchBatchTests` covers it (5 tests, 15 cases), including the preserved `COMException` HResult. Remaining DN-042 scope stays open: targeted driver install, cancellable WUA search, privileged rescan.
-- [ ] Visual check of the Parental header at a narrow and a wide width (not viewed).
-- [ ] Full test gate and the 179-route sweep remain blocked by DN-100: seven `pagentactivationruntimestarter` processes still hold this machine at 100% CPU.
-
-## 2026-11-28 daily enhancement: the consent preview tells the truth (buffy)
-
-- [x] Task-action previews now report the resulting enabled state instead of the inverse (DN-102): `preview-enable-task` said the task would be disabled and `preview-disable-task` said enabled. The consent dialog prints **After this change: enabled / disabled / removed** from that field, so an inversion is visible to the person confirming. The row action button now has a screen-reader name (`Manage <task>`) instead of an unnamed glyph. 21 scheduled-task tests pass; Debug build 0 warnings/errors.
-- [x] The shell impact layer is capped at four concurrent bursts and refuses a press whose anchor is outside the visual tree (ArgumentException, InvalidOperationException, COMException) instead of letting a decorative effect throw out of a pointer handler.
-- [x] Service-backed pages no longer wait out a 45-second read budget to discover the service is absent: the persistence and device clients connect within 5 seconds, then keep the 45-second budget for a slow first capture. Runtime check on the Scheduled tasks route showed the truthful offline state within ~20 seconds; before the change it was still "Reading Task Scheduler" at 45 seconds.
-- [x] Scheduled task rows expose a readable name to UI Automation (task, state, folder), and the per-row action button names its task. The row-name announcement could not be observed because this debug build has no bundled service and therefore no rows; the offline state it did show was used to verify the timeout change instead.
-- [ ] Visual check of the new "After this change" line and the row button's accessible name in a real dialog (not viewed).
-- [ ] Full 1,547-test gate and the 179-route sweep remain blocked by DN-100 (100% CPU from Power Automate Desktop).
+- [x] DN-120: every `DllImport` of a system DLL is pinned to `DllImportSearchPath.System32` (analyzer rule CA5392).
+      139 declarations across 40 files gained the attribute, matching what `AmsiSession` already did for `amsi.dll`.
+      The portable build is normally extracted into a user-writable folder, where the default order would let a planted
+      `pdh.dll`, `psapi.dll`, `tbs.dll` or `cfgmgr32.dll` load in place of the Windows one.
+- [x] `src/Downpour.Scanner/YaraX.cs` was deliberately left alone: it imports the bundled `yara_x_capi` helper through
+      `NativeLibrary.SetDllImportResolver`, and pinning it to System32 would break the scanner. The script skips any
+      import whose DLL name is not a string literal and reports the 18 declarations it skipped.
+- [x] Added `tools/ci/harden-dllimports.py` (idempotent, preserves BOM and line endings) and a guarded
+      **Native import pins** step in `tools/ci/run-gates.ps1` that fails the gate when a new system import omits the pin.
+      The step skips itself when Python is unavailable.
+- [x] Analyzer sweep: `AnalysisLevel=latest-recommended` over the solution reports 0 findings; `latest-all` on
+      `Downpour.Core` reports 1,778 style/validation findings, recorded with the reason each was left alone in
+      `docs/ANALYSIS_2026-12-07.md`.
+- [x] Docs: `docs/CHANGELOG.md` was 22 releases behind; it now carries entries for 0.1.24 through 0.1.45 with the real
+      tag dates. The README no longer calls committed FULLSCREEN VISUALS work "uncommitted", and `SECURITY.md` states the
+      native-import rule and the YARA exception.
+- [ ] Not verified: no packaged run. The v0.1.45 package was built from `64aca76` and therefore **predates this
+      change**; it must be rebuilt before anything is published, and the elevated route/window smoke is still the
+      blocker on publishing at all.
 
 
-## 2026-11-28 one release path, two channels (buffy)
+## 2026-12-03: One hundred clock styles, one per theme (buffy)
 
-- [x] Reusable release tooling (DN-099): `Package-Portable.ps1` verifies each executable names the built commit, writes the SBOM and manifest, and re-hashes the archive; `Test-Portable.ps1` sweeps every packaged route, the YARA helper and the native window; `Cut-Release.ps1` runs the stable gates and verifies uploaded digests; `Invoke-Nightly.ps1` builds and publishes a dated prerelease from `main`, skipping unchanged HEAD and pruning older nightlies; `Register-NightlyTask.ps1` bootstraps the clone and registers `DownpourNightly`. Package re-ran against the 0.1.44 output (1,078 entries, 52 components) and the window smoke passed.
-- [x] `DownpourNightly` registered at 03:30, limited privilege, interactive only, two-hour limit, against `C:\Users\purpl\DownpourNext`.
-- [ ] First full nightly publish and route sweep: blocked by 100% CPU from six Power Automate Desktop `pagentactivationruntimestarter` processes on this machine. Five timing tests fail per full-suite run and pass 5/5 in one second alone; no nightly release was published. Run on an idle machine, or after those processes end (DN-100).
-- [ ] The 179-route sweep has not been timed from the scheduled task; it is the longest gate and may need splitting for the two-hour limit if a quiet run approaches it.
+- [x] DN-119: the Visuals clock grew from eight styles to a **one-hundred-style** catalogue, one for every theme.
+      Indices 0-7 are unchanged, so a stored `AppPreferences.VisualsClockStyle` still selects the same clock; the new
+      ninety-two add five digital, analog, Nixie, Sci-Fi, Steampunk and Flip treatments (mono, wire, halo, glow, rule,
+      Roman, minimal, crosshair, twin, compass, cyan, rose, mint, violet, ice, HUD grid/beam/holo/reactor/vector,
+      brass gauge, copper, patina, clockwork, iron, compact, wide, board, ticket, rail), four binary, Matrix and Roman
+      treatments, four seven-segment skins, four dot-matrix inks, four orbit, BCD bar, word, Morse, hex, sundial, gauge
+      and compass builds, four progress rings, two stacked builds and four neon signs.
+- [x] The clock moved to its own `Visuals/VisualClock.cs` (zone constants, catalogue, per-second string cache and
+      renderers); `VisualPresentation` keeps only forwarding members (`ClockStyle`, `CycleClockStyle`,
+      `ClockStyleNames`) and calls `VisualClock.Draw`. The plate and the photosafe rules are unchanged.
+- [x] Verified with a throwaway offscreen harness in the temp folder (not committed) that links `VisualClock.cs`,
+      renders all 100 styles at 960 x 540 on the 216 x 74 plate and checks every frame's ink: all 100 styles paint
+      **nothing outside the plate** and each keeps a visible peak. Two weak styles were fixed from the renders (Matrix
+      Stream columns moved clear of the numerals, Bars Split bars enlarged with a BCD label) and the harness montage was
+      found to crop its tiles and corrected. Debug build 0 warnings/0 errors; 1,597 tests pass.
+- [ ] Not verified: the 100 styles on the monitor by hand, and the fullscreen overlay. The packaged Release
+      build now exists for v0.1.45, rebuilt on 2026-12-07 from `2f8206f` (Release 0 warnings/0 errors, 1,597 tests); its
+      elevated route/window smoke is the remaining check.
+- [ ] v0.1.45 is not tagged, pushed or published yet: the only blocker is the packaged smoke
+      (`tools/release/Test-Portable.ps1`), which must run from an elevated PowerShell the owner opens, because the
+      packaged desktop embeds `requireAdministrator` and a filtered shell can neither close it nor stop its elevated
+      child service. Automated elevation on this host is reported approved and never starts. Stop leftover Downpour
+      processes first, then run `pwsh -NoProfile -File tools/release/Test-Portable.ps1 -Version 0.1.45`. The package
+      was rebuilt at `2f8206f` on 2026-12-07 (377,136,252 bytes, SHA-256 `d4304073…`); the unelevated smoke passed,
+      the three elevated checks (routes, native window, visuals fullscreen) did not run.
 
+## 2026-12-03: Eight clock styles, a reserved clock zone and cheaper frames (buffy)
+
+- [x] DN-118: the Visuals clock now has eight styles cycled with **C**: Digital, Analog, Nixie, Sci-Fi, Steampunk
+      (brass digits in a toothed bezel with two gears), Flip (split-flap cards that fold on the second), Binary
+      (twenty-four BCD bits with the digits underneath) and Matrix (green readout over seeded glyph rain).
+- [x] The clock owns a fixed top-centre zone (a constant low-alpha plate) and the HUD trims the track title and
+      every right-hand readout to the columns beside it, so a long `Artist — Title (Mix)` can no longer run under the
+      numerals. Trimming is cached per title/source, so it is measured once instead of every frame.
+- [x] The chosen style persists (`AppPreferences.VisualsClockStyle`, clamped to the catalogue) and the bottom hint
+      names the style on screen.
+- [x] Per-frame allocations cut without changing how anything looks: the reactive core reuses two stroke paints
+      instead of allocating about forty per beat, the spectrum reflection draws two solid steps instead of a shader per
+      loud bar, the LED row reuses its three paints, and the clock strings are formatted once per second.
+- [x] Verified offscreen at the 960 x 540 design resolution through the same `VisualPresentation.Render` path: one
+      PNG per style with a 47-character track title, inspected at 4x in the clock zone; no title or source text
+      touches the plate and every style stays legible. The Debug app is running the Visuals route live (UI Automation
+      reports STATUS Live, following the NVIDIA HDMI loopback); the canvas itself was not viewed on the monitor by hand.
+
+## 2026-12-02: N/P change theme in the tab and overlay (buffy)
+
+- [x] DN-114: N / P and the right / left arrow keys now choose the next / previous Visuals theme. They were never
+      wired: the page handled only F11 and Esc, it subscribed `PreviewKeyDown` twice (XAML plus the constructor),
+      and a page only sees keys while one of its own controls has focus.
+- [x] The step-and-wrap rule lives in `Downpour.Core/ThemeCycle.cs`, shared by the picker, the page and the
+      fullscreen overlay; a theme change applies immediately while the show runs and prepares the next start while it
+      is stopped. The overlay reports N/P through `ThemeStepRequested`; the shell routes the keys when the navigation
+      pane holds focus; Ctrl/Alt, an open picker and focused text fields keep their keys, and auto-repeat is ignored.
+- [x] Final audit pass: removed the now-unused `VisualShow.Skip`, kept the capture source in the theme status
+      line (`Theme · X · Following …`), and brought the handoff records to 1,597 tests and the real three-pass
+      audit history. The selection boundaries are covered by the twelve tests.
+- [x] Verified: Debug solution build 0 warnings/0 errors; full suite 1,597/1,597 (twelve new `ThemeCycle` selection tests).
+- [x] First audit pass: while shuffling, N/P now step from the theme actually on screen instead of pinning the
+      first catalogue entry; the shell owns the keys through `IRouteShortcuts`, the key map, modifier check and
+      blocked-control rule live in one `VisualsShortcuts` helper, and the stale "uncommitted" FULLSCREEN VISUALS
+      sentence in `docs/VISUALS_TAB.md` was corrected.
+      The keys were not exercised with real key presses on the desktop; the wrap rule is unit-tested and the wiring is
+      compile-checked only.
+
+## 2026-12-02: HUD control coverage and one title scale (buffy)
+
+- [x] DN-113: Finished the remaining per-control coverage for DN-032. `HudTheme.xaml` now supplies the Fluent brush
+      keys that combo boxes, toggle buttons, toggle switches, sliders, scroll bars, check boxes, list and grid rows,
+      menus, tooltips, hyperlinks, expanders and navigation chrome read, including hover, pressed, checked and
+      disabled states, so a page no longer falls back to Fluent grey next to the HUD panels.
+- [x] Every page title that still used the stock WinUI title style now uses `HudPageTitleStyle`: Bahnschrift, the
+      30 px HUD scale, consistent tracking and wrapping, so no route opens with a second title scale.
+- [x] Verified: Debug solution build 0 warnings/0 errors; full suite 1,585/1,585; the theme parses with 337 unique
+      keys and no duplicates; all 45 page XAML files parse. The previous fullscreen instance was closed to unlock the
+      build output. The pages were not visually inspected on the display; the release smoke is the next check.
+
+## 2026-12-02: Documentation and skill handoff (buffy)
+
+- [x] DN-111: Updated the user README, `SHARED_CONTEXT.md`, `docs/CONTINUATION.md`,
+      `docs/AGENT_COORDINATION.md`, `docs/CONTINUATION_AUDIT.md` and `docs/UPDATES.md` for the current sharp fullscreen
+      path and the Dashboard **FULLSCREEN VISUALS** quick start.
+- [x] Added the account skill `downpour-next` covering repository boundaries, build/test, Visuals/fullscreen rules,
+      security constraints and release/handoff practice.
+- [x] Corrected the release boundary: v0.1.44 contains **START VISUALS**, not **FULLSCREEN VISUALS**; the latter is
+      DN-110 work, committed as a9ae0ae. Recorded the known load-sensitive `ThreatDatabaseResilienceTests` timeout instead of
+      claiming every audit run is clean. `git diff --check` passes.
+- [x] Committed as a9ae0ae on `main` and pushed: DN-109 through DN-112 are now completed in `WORK_QUEUE.json`;
+      a successful working tree alone was not treated as completion.
+
+- [x] DN-112: Enhanced every Visuals theme through the shared presentation path: soft pre-tinted lens-disc bokeh,
+      a constant accent key light, an anamorphic low-end streak, segmented glitch tears, stereo-aware dust drift,
+      accent-tinted beat sparks, HUD corner brackets and a filled waveform area. The mandala family gained guide
+      rings, radial filigree, orbit beads and a layered core; the constellation family gained a dust field and a hero
+      asterism. No beat-driven full-frame brightness step was added. Build 0 warnings/0 errors; suite 1,585/1,585;
+      probe ThemeCount=100, catalog-rendered=100 with zero errors; representative 1920x1080 snapshots inspected;
+      enhanced build running fullscreen on the Dell (PID 35040, 1926x1086 at 1917,-3). Source and docs remain
+      uncommitted.
+
+## 2026-12-02: Dashboard fullscreen quick start (buffy)
+
+- [x] DN-110: Added **FULLSCREEN VISUALS** beside **Update Downpour** in the Dashboard header. It sends a typed
+      `VisualsOpenRequest(Start: true, Fullscreen: true)` through the normal route; VisualsPage starts the show and
+      enters the borderless overlay in one click. No global quick-start state remains, so a no-op or failed
+      navigation cannot arm a later visit. The launch-only CLI flag is still consumed once per page visit.
+- [x] Verified through Windows UI Automation: the button is present, enabled and on-screen; invoking it opened
+      `WIGGLE RING · Speakers (4- DX3 Pro+) loopback` at `-3,-3 1926x1086`; closing the overlay leaves the main
+      window on the Visuals tab, as F11 does. Full solution build 0 warnings/0 errors; suite 1,585/1,585.
+
+## 2026-12-02: Sharp fullscreen and live bass instruments (buffy)
+
+- [x] DN-109: Restored the compositor to 960 x 540 after the 720 x 405 experiment made the fullscreen show look
+      soft. The fullscreen surface paints at the window's native size again, so the HUD text is native-resolution and
+      the scene is upscaled once.
+- [x] Replaced the always-on two-pass chromatic aberration with a clipped edge fringe; the profiler attributed about
+      10 ms/frame to the old full-frame copies. Kept the 20 ms audio buffer, 1 ms loopback polling and fast analyzer
+      attacks from DN-108.
+- [x] Wiggle Ring rebuilt as a sci-fi gyro: three flattened counter-rotating orbital cages, a plasma iris, 64 spectrum
+      spikes with echoes, hexagonal kick shockwaves, containment hex, sweep line and orbital sentinels. Bass Reactor
+      rebuilt with segmented rotating containment arcs, bass-driven vents, shockwaves, a live plasma core and a
+      tri-blade aperture.
+- [x] Offscreen full-resolution renders of both themes were inspected at 1920 x 1080; the ring and reactor read as
+      machines rather than a plain circle, and the 960 scene keeps text and spikes crisp. Fullscreen overlay opens at
+      1917,-3 1926x1086 with the real Speakers loopback label.
+- [x] Debug solution build 0 warnings/0 errors; full suite 1,585/1,585 on the final run. Frame pacing in automated
+      background launches is capped near 30 fps by the compositor; active-window 60 fps was not instrumented.
+
+## 2026-12-02: Fullscreen visuals respond to audio on the next frame (buffy)
+
+- [x] DN-108: WASAPI loopback taps now ask for a 20 ms shared-mode buffer instead of 100 ms, with 50 ms and 100 ms
+      fallbacks for drivers that refuse it. The capture thread polls at 1 ms and runs above normal priority.
+- [x] The analyzer window is now a rising half-cosine weighted toward the newest samples instead of a symmetric Hann
+      window whose peak was already ~21 ms old. Attack constants dropped from 10/25/25 ms to 5/8/10 ms for bands,
+      regions and level; release times are unchanged so decays stay smooth.
+- [x] Measured with a synthetic live-like stream (48 kHz, 60 fps, silence then a 60 Hz tone): an onset in the newest
+      16.7 ms reached Bass 0.738, Level 0.720, Kick=true and Pulse=1.000 on the same first frame. This measures the
+      analyzer and buffer request, not the physical speaker-to-screen delay.
+- [x] Debug solution build 0 warnings/0 errors; full suite 1,585/1,585. Live start confirms the 20 ms tap opens
+      "Speakers (4- DX3 Pro+) loopback (4 outputs)" rather than the demo track; the fullscreen overlay opens at 1926x1086 on the second display.
+
+## 2026-12-02: Kuro behaves like the reference cats (buffy)
+
+- [x] DN-107: Dashboard Kuro and Visuals Kuro now use a cat vocabulary instead of a single sit: loafing with tucked
+      paws and a wrapped tail, washing a shoulder, stretching when he gets up, kneading while petted, an over-the-
+      shoulder glance with one amber eye and a pale chin, and a pale tail tip. Paws show pale sock tips and pink beans.
+- [x] Dashboard activity scheduler now leads with loafing/washing on a quiet PC and still prioritizes pouncing and
+      guard duty under load or open threats. Petting wakes a loafing or curled cat and he stretches before settling.
+- [x] Visuals scheduler uses the same poses; a short glance happens every 13-30 s and never while he is washing or
+      stretching, so he still watches the show with the viewer instead of staring back.
+- [x] Verified with offscreen renders of the dashboard scene (sit, loaf, glance) and the Visuals cat at twelve clocks;
+      paw placement, tail wrap, white tip, beans and the glance face were checked and corrected from those frames.
+- [x] Debug build 0 warnings/0 errors. Full suite 1,583/1,585 (the two SnapshotPipeIntegration pipe timeouts reproduce
+      with a filtered rerun on this host and are unrelated; a ThreatDatabaseResilience timing failure passed alone).
+      App relaunched fullscreen on the Dell at 1917,-3 1926x1086.
+
+## 2026-12-02: Display choices for the window and fullscreen Visuals (buffy)
+
+- [x] DN-106: Settings → Displays now lists every attached monitor for the Downpour window and for the fullscreen
+      Visuals overlay. Both default to Automatic (Windows placement / follow the window), so the existing Dell setup
+      is unchanged; each saved choice applies the next time that window opens.
+- [x] Display ids are Windows monitor device names, stored locally with the other preferences and never exported in a
+      portable bundle. A disconnected saved monitor is shown as "Saved display — not connected" and placement falls
+      back to automatic. An explicit `--display` launch option still takes precedence.
+- [x] Monitor enumeration and `--display` placement use Win32 EnumDisplayMonitors because DisplayArea.FindAll returns
+      an empty list in this unpackaged host; the picker and shortcut now share one left-to-right order.
+- [x] Verified: Debug 0 warnings/0 errors; 1,583/1,585 tests (the two SnapshotPipeIntegration timeouts reproduce with
+      a filtered rerun and are unrelated to these files); saved window opened on the Dell at 1912,-8 1936x1048;
+      saved fullscreen opened on DISPLAY6 at -2,-2 1541x869 and on the Dell at 1917,-3 1926x1086; `--display 2`
+      overrode a saved primary choice for both windows; default preferences still open Visuals fullscreen on the Dell.
+
+## 2026-12-02: Visuals reaches one hundred themes, Kuro listens along (buffy)
+
+- [x] DN-105: expanded the Visuals catalogue from 48 to 100 themes (`VisualThemesPack.cs`, `VisualThemesPack2.cs`),
+      keeping the glitch, bloom, trails and grain effects.
+- [x] Added the wiggle ring, hex rings, spectrum HUD, neural storm and sci-fi bass reactor, plus 47 more scene
+      studies and family variants (mandala, constellation, ribbon, pixel, orbit).
+- [x] Added Kuro, the dashboard cat, as a Skia companion (`VisualCat.cs`), then resized him to dashboard scale and
+      turned him to face the show from behind, the way he sits in the dashboard scene, so he watches the visuals
+      instead of staring at the viewer: no face toward the person, breathing, tail swish, head bob and tilt, ear
+      flicks and drifting notes. No caption at his new size. Reduce motion is not coupled to him.
+- [x] The old beat flash is replaced by a soft beat halo, and every other effect (camera, glitch, lens tear, bloom,
+      trails, sparks, Kuro) stays at full strength. Reduce motion remains a dashboard preference and is not coupled to
+      the Visuals show.
+- [x] Verified: Debug 0 warnings/0 errors, 1,585/1,585 tests, probe ThemeCount=100, ten rendered snapshots with no
+      exception, app relaunched fullscreen on the Dell (WIGGLE RING).
+- [ ] Visual check of the resized side-profile Kuro and the new themes on the Dell over a longer session, and a
+      real-music listen.
+
+## 2026-12-01 audit: release line merged, visuals line preserved
+
+- [x] DN-103 whole-project audit: reconciled `main` with the published `v0.1.44` release line (82 previously orphaned commits, releases 0.1.24-0.1.44), preserving the dashboard/visuals/weather work.
+- [x] Renumbered the visuals tasks that collided with shipped DN-045..049 to DN-099..DN-103; queue and agent registry updated.
+- [x] Release integrity: confirmed `v0.1.44` is GitHub Latest and that its tag is now an ancestor of `main`; capability catalog unioned to 45 routes.
+- [x] Fixed the conflict in `ThreatFeedExpansionTests` by restoring the live-feed download test that `main` had reduced to a comment.
+- [x] Merged tree verified at merge time: Debug build 0 errors, 1,564 tests pass (the published line had 1,563); the 10 obsolete Skia warnings were fixed by compositing through an SKSurface snapshot and SKSamplingOptions, leaving 0 warnings.
+- [ ] Publish a successor release from the merged tree only after the full build, tests and release gates pass.
+- [x] DN-103 audit: privileged-action audit fails closed. A chained "requested" record is written before quarantine, firewall, USB, process termination or host isolation; lock/key/append failure refuses the action. Fault-injection tests cover a held mutex and an unwritable path. Automatic/scheduled release is covered too, and the package gate now uses tracked `tools/ci/smoke-package.ps1`; 1,567 tests pass with 0 warnings.
+- [x] Removed dead `ActionBrokerPipeWorker`/`QuarantineManager`, nine unreferenced machine-specific root scripts, and the hardcoded v0.1.23 package-smoke path in `run-gates.ps1`.
+- [ ] DN-104: the release-channel scripts named in this chat's project instructions are absent from `tools/release`; implement and test them, or correct the instructions after owner review. Do not publish from unverified scripts.
+- [ ] Resolve the remaining open acceptance items from 0.1.44 (signed release, clean-machine recovery, targeted driver install, protected-log broker, real in-app update).
 
 ## 2026-11-23 0.1.41: a rollback that cannot restore says so (buffy)
 
@@ -254,7 +410,7 @@
 - [ ] Persisted destination history across service restarts (the Network page digests new remote destinations per page lifetime only; no persistence claim).
 - [ ] Sign releases: key custody, signed manifest, updater enforcement (see `docs/RELEASE_TRUST.md`).
 - [x] Settings accepts a free abuse.ch Auth-Key (DPAPI, feed-only so lookups never see it). ThreatFox, URLhaus and MalwareBazaar activate, download with the `Auth-Key` header and appear with their real state; without a key they are never requested and the snapshot says why. PhishTank stays retired because no key fixes its expiring redirect. Verified with a fake key against a recording handler; a real key is not exercised in CI.
-- [ ] Run the self-hosted workflow after registering a runner; hosted Actions remains billing-blocked.
+- [ ] Run the self-hosted workflow after registering a runner; hosted Actions is running again (47741004888 passed).
 
 ## 2026-11-19 feed truthfulness slice (buffy)
 
@@ -279,7 +435,7 @@
 ## 2026-10-18 active milestone
 
 - [ ] DN-041: finish publication-age policy, full HaGeZi coverage, compact index and complete paged local browsing; verify actual full payload, source attribution and resource use.
-- [x] DN-042: reject incomplete WUA installer searches before claiming no updates or installing a partial set. Verified wired in `WindowsUpdateInstaller` on 2026-11-29.
+- [ ] DN-042: reject incomplete WUA installer searches before claiming no updates or installing a partial set.
 - [x] Validate and publish v0.1.23 from exact committed source (`4dc86b7`) as Latest; 1,397 tests, window and 43-route smoke passed, ZIP/SBOM/SHA256SUMS digests verified. ZIP SHA-256 `4327397a1d31772e9e6c19acd3800ce850f1388e5d12a2bf9538b4e51dbd2c33`.
 - [ ] Add durable source provenance to persisted central alerts so expired evidence from earlier service sessions can be re-evaluated without guessing identities.
 - [ ] Direct-operation follow-ups: protected-log access through a typed UAC broker; exact-offer driver installation and cancellable WUA search; SMB1 optional-feature servicing with native DISM. Implement denial, audit, timeout and rollback behavior before enabling privileged operations.
@@ -746,7 +902,12 @@ This checklist tracks current implementation state; the detailed order, dependen
 - [x] Add read-only Windows Services inventory with service state/startup type, bounded IPC, search, freshness, and explicit permission/partial status.
 - [ ] Visually and interactively validate online/offline dashboard, process, and driver pages on the native app.
 - [x] Configure Windows CI and Dependabot; pin wildcard package dependencies.
-- [ ] Resolve GitHub's account billing/spending-limit notice, then verify remote CI and Dependabot runs.
+- [x] Hosted CI is unblocked: GitHub Actions run 47741004888 (`Windows build and tests`) completed success on
+      `3e8c757` (2026-12-07), so remote CI and the local gates now agree. Dependabot is producing PRs again, but three
+      cannot be merged as proposed: #10 (`Microsoft.Extensions.Hosting` 11.0.0) fails restore with NU1605 because
+      `System.Diagnostics.EventLog` and `Microsoft.Extensions.Logging.Abstractions` stay on 10.0.12, #7
+      (`Microsoft.Data.Sqlite` 11.0.0) is the same .NET 11 wave for a net10.0 project, and #8 jumps coverlet from
+      6.0.4 to 10.1.1. They need coordinated bumps or to be closed.
 
 ## Feature parity
 
@@ -764,6 +925,7 @@ This checklist tracks current implementation state; the detailed order, dependen
 ## Product quality and self-security
 
 - [x] Add explicit dashboard release check and staged portable update with strict asset validation; [ ] add code signing or independently signed update manifest before production use.
+- [x] Restore the five named release-channel scripts on the existing `Build-Portable.ps1`/`sign-release.ps1` foundations, with an elevation preflight instead of a UAC hang, a nightly task at highest privilege, optional signed manifests and `docs/NIGHTLY.md` (DN-104; 1,585 Release tests; nightly package and signed-manifest test verified; elevated smoke and online publish remain unexercised).
 - [ ] Security review of IPC, service identity, installer/service permissions, updates, feeds, storage, parsers, and response broker.
 - [ ] Verify driver signatures/packages, add driver install/update/reinstall/remove with an audited recovery-first broker.
 - [ ] Add fuzz/property tests for untrusted contracts, rule formats, manifests, and file metadata.
@@ -782,7 +944,5 @@ This checklist tracks current implementation state; the detailed order, dependen
 - [x] Package and publish v0.1.17 with measured CIS and verify actual whole-package integrity and remote asset hashes (e8ce959; 870 clean Release tests; all remote assets match).
 - [x] Publish v0.1.29 from `c942195` with listener process attribution and verify tag, Latest, and all three asset digests (1,481 Release tests; package, full route smoke and window smoke passed).
 - [ ] Continue complete v29 parity: real detection/correlation and sensors, admin elevation, recovery-safe actions, driver lifecycle, operational AEGIS/advanced workflows, installer/signing/accessibility. Demonstration metrics do not count as protection. Host-isolation draft remains gated by the four merge blockers in `docs/AGENT_COORDINATION.md`.
-
-- [x] Add the scheduled-tasks Monitoring route and consent-gated enable/disable/delete through the action broker (DN-101; 67 tests pass; COM mutation path and row menu not yet exercised).
 
 Resume from the newest SHARED_CONTEXT checkpoint; do not treat historical completion claims or route presence as full functional parity.

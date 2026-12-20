@@ -10,13 +10,13 @@ namespace Downpour.Fixer;
 /// </summary>
 internal static class WindowsUpdateInstaller
 {
-    public static FixRunResult Run(string scope, Action<FixerStatus> report)
+    public static FixRunResult Run(string scope, Action<FixerStatus> report, CancellationToken cancellationToken = default)
     {
         FixRunResult? result = null;
         Exception? failure = null;
         var thread = new Thread(() =>
         {
-            try { result = RunSta(scope, report); }
+            try { result = RunSta(scope, report, cancellationToken); }
             catch (Exception ex) { failure = ex; }
         });
         thread.SetApartmentState(ApartmentState.STA);
@@ -26,7 +26,7 @@ internal static class WindowsUpdateInstaller
         return result!;
     }
 
-    private static FixRunResult RunSta(string scope, Action<FixerStatus> report)
+    private static FixRunResult RunSta(string scope, Action<FixerStatus> report, CancellationToken cancellationToken)
     {
         var outcomes = new List<FixOutcome>();
         dynamic session = Activator.CreateInstance(Type.GetTypeFromProgID("Microsoft.Update.Session", throwOnError: true)!)!;
@@ -42,10 +42,11 @@ internal static class WindowsUpdateInstaller
         var searches = new WindowsUpdateSearchBatch<object>();
         foreach (var query in criteria)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             dynamic found = searcher.Search(query);
             // A partial or failed search must not turn an empty list into "up to date", or install
             // only the successful half of a combined software/driver search.
-            if (!searches.AddResult((int)found.ResultCode, (int)found.Warnings.Count, () => ReadUpdates(found)))
+            if (!searches.AddResult((int)found.ResultCode, (int)found.Warnings.Count, () => ReadUpdates(found), cancellationToken))
             {
                 var message = searches.Failure + " No updates were downloaded or installed.";
                 report(new("done", 100, message, true, DateTimeOffset.UtcNow));
@@ -71,6 +72,7 @@ internal static class WindowsUpdateInstaller
         var reboot = false;
         for (var i = 0; i < pending.Count; i++)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var update = pending[i];
             var title = Title(update);
             var basePercent = 5 + i * 95 / pending.Count;
@@ -86,6 +88,7 @@ internal static class WindowsUpdateInstaller
                 dynamic downloaded = downloader.Download();
                 if ((int)downloaded.ResultCode is not (2 or 3)) { outcomes.Add(new(title, false, $"Download failed (code {(int)downloaded.ResultCode}).")); continue; }
 
+                cancellationToken.ThrowIfCancellationRequested();
                 report(new("installing", basePercent + 95 / pending.Count / 2, $"Installing {i + 1} of {pending.Count}: {title}", false, DateTimeOffset.UtcNow));
                 dynamic installer = session.CreateUpdateInstaller();
                 installer.Updates = collection;
@@ -99,6 +102,10 @@ internal static class WindowsUpdateInstaller
                     3 => "Installed with warnings.",
                     _ => $"Install failed (code {code}, 0x{(int)installed.HResult:X8}).",
                 }));
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
             }
             catch (COMException ex)
             {

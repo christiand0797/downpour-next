@@ -41,6 +41,10 @@ public sealed class ProcessTerminationActionHandler(
 
         if (!enabled)
             return Respond(false, "disabled", "Process termination actions are turned off in Settings.");
+        if (request.Operation == ProcessTerminationOperations.Terminate &&
+            !audit.TryRecordIntent(request.Operation, request.ProcessId.ToString(), null, out var auditProblem))
+            return new ProcessTerminationResponse(1, request.RequestId, false, "denied-audit-unavailable",
+                $"The action was not attempted because its audit record could not be written ({auditProblem}).", enabled);
 
         switch (request.Operation)
         {
@@ -189,7 +193,15 @@ public sealed class ProcessTerminationActionPipeWorker(
                 {
                     using var actionTimeout = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
                     actionTimeout.CancelAfter(TimeSpan.FromSeconds(15));
-                    response = await handler.HandleAsync(request, caller.Verify(pipe), actionTimeout.Token);
+                    try
+                    {
+                        response = await handler.HandleAsync(request, caller.Verify(pipe), actionTimeout.Token);
+                    }
+                    catch (ActionAuditUnavailableException exception)
+                    {
+                        logger.LogCritical(exception, "The action outcome could not be written to the audit log; disconnecting the client.");
+                        continue;
+                    }
                 }
 
                 if (response.ResultCode is not "preview")

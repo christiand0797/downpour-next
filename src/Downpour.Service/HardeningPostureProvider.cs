@@ -214,6 +214,7 @@ public sealed partial class HardeningPostureProvider
         public uint TpmImpRevision;
     }
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("tbs.dll")]
     private static extern uint Tbsi_GetDeviceInfo(uint size, ref TpmDeviceInfo info);
 }

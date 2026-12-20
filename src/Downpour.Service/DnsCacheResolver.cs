@@ -53,9 +53,11 @@ internal static class DnsCacheResolver
         }
     }
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("dnsapi.dll", CharSet = CharSet.Unicode, EntryPoint = "DnsQuery_W")]
     private static extern int DnsQuery_W(string name, ushort type, uint options, IntPtr extra, out IntPtr results, IntPtr reserved);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("dnsapi.dll", EntryPoint = "DnsRecordListFree")]
     private static extern void DnsRecordListFree(IntPtr records, int freeType);
 }

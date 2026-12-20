@@ -11,7 +11,7 @@
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel Spacing="4">
                     <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Foreground="{StaticResource HudCyanBrush}" Text="DOWNPOUR  /  PROTECTION  /  REMOTE ACCESS" />
-                    <TextBlock Style="{StaticResource TitleTextBlockStyle}" FontSize="30" Text="Remote access" />
+                    <TextBlock Style="{StaticResource HudPageTitleStyle}" FontSize="30" Text="Remote access" />
                     <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Remote Desktop configuration, listening and connected remote-access ports with their owning processes, and running remote-access tools. Read-only." TextWrapping="Wrap" />
                 </StackPanel>
                 <Button Grid.Column="1" x:Name="RefreshButton" Content="Scan" Click="Refresh_Click" VerticalAlignment="Center" />
