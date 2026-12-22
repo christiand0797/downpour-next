@@ -1,5 +1,12 @@
 # Downpour Next shared context
 
+## 2026-12-21 Release 0.1.46 prepared; blocked on elevation approval (buffy)
+
+- `docs/RELEASE_0.1.46.md` written with the changes since `v0.1.44`; the stale `docs/RELEASE_0.1.45.md` (packaged 2026-12-07, never tagged) now says it was superseded. Version stays 0.1.45 in `Directory.Build.props`; `tools/release/Cut-Release.ps1 -Version 0.1.46 -KeepWorktree` bumps it, commits `Release v0.1.46`, builds, packages, smokes, tags, pushes and publishes as Latest.
+- `artifacts/cut-release-0.1.46.ps1` (ignored) is the elevated wrapper: stops `Downpour.Desktop`/`Downpour.Service`, runs `Cut-Release.ps1 -Version 0.1.46 -KeepWorktree`, writes `artifacts/cut-release-0.1.46.log` and `.exit`. The owner's desktop (PID 13240) is closed; an orphaned elevated `Downpour.Service` (PID 23312) is still running and cannot be stopped from an unelevated shell, so `Test-Portable.ps1`, the release and the Desktop rebuild all wait for it to stop.
+- Three `request_elevation` prompts for the wrapper timed out with no approval, so nothing elevated ran, no release commit, tag, push or GitHub release exists, and the 0.1.46 package/smoke are not run yet. To finish, approve the prompt or run from an elevated PowerShell: `pwsh -NoProfile -File artifacts/cut-release-0.1.46.ps1` in this worktree.
+- Desktop checkout `C:\Users\purpl\Desktop\downpour v2` was updated: the owner's Fractal Tree Visuals work (growing/fading season in `VisualThemesPack2.cs` plus `SHARED_CONTEXT.md`, `docs/CHANGELOG.md`, `docs/VISUALS_TAB.md`) is committed as `0353e2f`, and `origin/main` was merged as `ce0889c` with both sides kept in the two docs conflicts. The Debug rebuild is blocked by the elevated service locking `src/Downpour.Service\bin\Debug`; rerun `dotnet build Downpour.slnx -c Debug` in that folder after the service stops.
+
 ## 2026-12-20 Pushed to main; build artifacts updated (buffy)
 
 - Merged `origin/main` (display, GPU and fullscreen work) with the feature branch and pushed to `main`: `9ff14e1` merge, `28bbb0e` brace fix, `b758a00` docs/limit follow-up. Main history includes `7435c6b` (Identity Theft, threat catalog refresh, CVE helper fix).
